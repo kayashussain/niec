@@ -127,9 +127,65 @@ function withAnswers(html, answers) {
   return at < 0 ? html : html.slice(0, at) + blocks + html.slice(at);
 }
 
+// Speed round 3 (10 Dec 2026): the questions All Students asks the server the moment session.js runs (its students and its Source list)
+// are named at the top of the page as well (<link rel="preload" as="fetch">), so the browser asks them as soon as the page arrives. Before,
+// session.js could only run once the style sheets and the scripts above it had come: on a first visit over the office line that held the
+// students back 1 to 1.5 s, while the server sat idle (live, 10 Dec 2026: the list asked for at 2.4 s, the page at 0.9 s). The answers are
+// the same, asked with the same login; session.js hands the page the one the browser asked (the same address, asked the same way).
+// Not with ?backup= (an old copy is read from elsewhere) and not for an answer already written into the page.
+// Speed round 4 (10 Dec 2026): the same for the other main pages, measured on live (read only) and in the demo. Today, the card, the
+// Dashboard, Partners and Events ask nothing late: their first answers already come inside the page (version 1.5). What was still
+// asked only after the scripts, and is asked once on every opening, is named here too:
+//   Universities (the list): the data readings line (readings-line.js asks /api/readings on every opening, every account: Admin sees a
+//     line when a reading fails, the others are told "nothing to show"), and for a branch its own students per university
+//     (/api/branch-universities, universities-page.js; 403 for every other account, so named only for a branch: `extra`, server.js).
+//   Interview guidelines: the Word guideline the page opens first (the first file of the University it opens on, read as words:
+//     /api/guidelines/<id>?view=1), worked out from the list that came inside the page exactly as interview-guidelines-page.js does.
+//     A PDF or a picture is shown by the browser in a frame or a picture, not asked by a script, so it is not named.
+// Not named, though asked late: the card's list of partners (asked only when the card offers Add application or the application's Edit,
+// and only so that window opens at once; the card draws without it), and Universities' intake counts (the question is asked only when
+// this tab has no intake chosen, which the server cannot know).
+const FETCH_EARLY = { sheet: ['/api/data', '/api/event-tags'], universities: ['/api/readings'] };
+function fetchesFor(page, search, extra) {
+  const q = new URLSearchParams(search || '');
+  if (q.get('backup')) return [];
+  return [...(FETCH_EARLY[page] || []), ...(extra || [])];
+}
+function withEarlyFetches(html, page, search, extra) {
+  const urls = fetchesFor(page, search, extra).filter((u) => !html.includes(`data-early-url="${u}"`));
+  if (!urls.length) return html;
+  const attr = (u) => u.replace(/[&"<>]/g, (c) => `&#${c.charCodeAt(0)};`);
+  const links = urls.map((u) => `<link rel="preload" href="${attr(u)}" as="fetch" crossorigin data-early-fetch />`).join('\n');
+  const m = /<meta charset="[^"]*" \/>\n?/i.exec(html);
+  if (!m) return html;
+  const at = m.index + m[0].length;
+  return html.slice(0, at) + links + '\n' + html.slice(at);
+}
+
+// Interview guidelines: the address of the Word guideline the page reads first, or null. The same choice as
+// interview-guidelines-page.js (load, uniCard, reader): the University named in the address (?university=, from a task on Today), else
+// the first University of the list with a file; its first file in the order of the kinds; read by a script only when it is a Word file.
+function firstGuidelineRead(text, search) {
+  let data = null;
+  try { data = JSON.parse(text || 'null'); } catch (e) { return null; }
+  if (!data || !Array.isArray(data.universities) || !Array.isArray(data.files) || !Array.isArray(data.kinds)) return null;
+  const filesOf = (name) => data.files.filter((f) => String(f.university).toLowerCase() === String(name).toLowerCase());
+  const asked = String(new URLSearchParams(search || '').get('university') || '').trim().toLowerCase();
+  let chosen = '';
+  if (asked) chosen = (data.universities.find((u) => String(u.name).toLowerCase() === asked) || {}).name || '';
+  if (!chosen) chosen = (data.universities.find((u) => filesOf(u.name).length) || {}).name || '';
+  if (!chosen) return null;
+  const files = filesOf(chosen);
+  const ordered = [...data.kinds.flatMap((kind) => files.filter((f) => f.kind === kind)), ...files.filter((f) => !data.kinds.includes(f.kind))];
+  const file = ordered[0];
+  if (!file || !/^[a-f0-9]{12}$/.test(String(file.id))) return null;
+  const type = String(file.type).toUpperCase();
+  return type === 'DOC' || type === 'DOCX' ? `/api/guidelines/${file.id}?view=1` : null;
+}
+
 // The page's HTML with its first answers in it, or null to send it as it is.
 // `more(page)`: questions this person's page asks too (the Mock Team's All Students asks for its four numbers).
-async function pageWithAnswers(handle, req, html, search, file, more) {
+async function pageWithAnswers(handle, req, html, search, file, more, early) {
   const page = (/<script src="session\.js[^"]*" data-early="([a-z-]+)"/.exec(html) || [])[1];
   if (!page) return null;
   const urls = [...questionsFor(page, search, file), ...((more && more(page)) || [])];
@@ -155,7 +211,10 @@ async function pageWithAnswers(handle, req, html, search, file, more) {
     }
   }
   if (!texts.some((t) => t != null)) return null;
-  return withAnswers(html, urls.map((u, i) => [u, texts[i]]));
+  // Speed round 4: what this person's page asks late (`early(page)`, server.js), and Interview guidelines' first Word guideline.
+  const extra = [...((early && early(page)) || [])];
+  if (file === '/interview-guidelines.html') { const read = firstGuidelineRead(texts[urls.indexOf('/api/guidelines')], search); if (read) extra.push(read); }
+  return withEarlyFetches(withAnswers(html, urls.map((u, i) => [u, texts[i]])), page, search, extra);
 }
 
-module.exports = { questionsFor, pageWithAnswers, withAnswers, askInside };
+module.exports = { questionsFor, pageWithAnswers, withAnswers, askInside, withEarlyFetches, fetchesFor, firstGuidelineRead };

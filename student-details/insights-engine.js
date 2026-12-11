@@ -494,25 +494,25 @@ function buildInsights({ workbook, cards = {}, planning = {}, partners = [], b2b
     add('P2', 'Data', 'There are no students in this intake yet', ['0 students recorded.'], 'Nothing can be measured or planned without the records.', 'Record every inquiry as a student at the Inquiry stage, from the first call or visit.', 'Students recorded each week.', 'High');
   }
   if (targetView && targetView.status === 'missed') {
-    add('P2', 'Target', `${scopeName} ended ${plural(targetView.visas - targetView.visasNow, 'visa', 'visas')} short of its target`, [`Target: ${targetView.visas} visas. Reached: ${targetView.visasNow}.`],
+    add('P2', 'Target', `${scopeName} ended ${plural(targetView.visas - targetView.visasNow, 'visa', 'visas')} short of its target`, [`Target: ${plural(targetView.visas, 'visa', 'visas')}. Reached: ${targetView.visasNow}.`],
       'The reasons for the shortfall are the most useful input for the next plan.', 'Write the outcome and the lesson in the Decision log, and carry the lesson into the plan of the next intake.', 'Target against result, intake by intake.', 'High');
   }
   if (targetView && targetView.status === 'behind') {
     add('P1', 'Target', `The intake is forecast to miss its target by about ${plural(targetView.gap, 'visa', 'visas')}`,
-      [`Target: ${targetView.visas} visas. Visas so far: ${targetView.visasNow}.`, `The ${fc.counted} students in progress are likely to add about ${fc.expected} (between ${fc.low} and ${fc.high}), from your own past rates.`,
+      [`Target: ${plural(targetView.visas, 'visa', 'visas')}. Visas so far: ${targetView.visasNow}.`, `The ${plural(fc.counted, 'student', 'students')} in progress are likely to add about ${fc.expected} (between ${fc.low} and ${fc.high}), from your own past rates.`,
         ...(targetView.applicationsNeeded !== null ? [`To close the gap about ${targetView.applicationsNeeded} more applications are needed${targetView.perWeek ? `, about ${targetView.perWeek} a week for the ${targetView.weeksLeft} weeks before applications should close (${targetView.applicationsClose})` : ''}.`] : [])],
       'A gap seen now can still be closed with new applications; seen after applications close, it cannot.',
       targetView.weeksLeft === 0 ? 'Applications should already be closed for a safe visa timeline: concentrate on converting every offer and payment in progress, and move the remaining target to the next intake.' : 'Agree this week where the extra applications come from: the offers not yet paid, the warm inquiries with no follow-up, and one extra push on the best channel.',
       'Applications submitted each week against the weekly number above.', fc.counted >= MIN_SAMPLE ? 'Medium' : 'Low');
   } else if (targetView && targetView.status === 'none' && n > 0) {
-    add('P2', 'Target', `No visa target is set for ${scopeName}`, [`${summary.visas} visas so far from ${n} students.`, ...(comparable ? [`${comparable.label} ended with ${comparable.visas} visas.`] : [])],
+    add('P2', 'Target', `No visa target is set for ${scopeName}`, [`${plural(summary.visas, 'visa', 'visas')} so far from ${plural(n, 'student', 'students')}.`, ...(comparable ? [`${comparable.label} ended with ${plural(comparable.visas, 'visa', 'visas')}.`] : [])],
       'Without a target there is no weekly number to steer by, and no way to say whether the intake is on track.',
       'Set the target on the Intake plan page. The plan there shows what each choice needs in applications and inquiries.', 'Target set, and reviewed every Monday.', 'High');
   }
   if (uniConcentration.applications.total >= MIN_SAMPLE && uniConcentration.applications.topShare >= 40) {
     add(uniConcentration.applications.topShare >= 60 ? 'P1' : 'P2', 'Universities', `${uniConcentration.applications.topShare}% of applications rest on one university`,
       [`${uniConcentration.applications.top}: ${uniConcentration.applications.topShare}% of ${uniConcentration.applications.total} applications.`, `The top three universities hold ${uniConcentration.applications.top3Share}%. Students are placed at ${uniConcentration.applications.count} universities in all.`],
-      'If that university changes its entry rules, its agents in Nepal or its deposit, most of the intake is hit at once. you cannot control that decision.',
+      'If that university changes its entry rules, its agents in Nepal or its deposit, most of the intake is hit at once. You cannot control that decision.',
       'Keep the partnership strong, and open a second and third option for the same kind of student: pick two universities from Universities with similar entry rules and fees, and offer them first in every new counseling this month.',
       'Share of applications at the biggest university, aiming below 40%.', 'High');
   }
@@ -532,7 +532,7 @@ function buildInsights({ workbook, cards = {}, planning = {}, partners = [], b2b
   }
   const offersUnpaid = students.filter((s) => s.active && s.p.reached.offer && !s.p.reached.paid).length;
   if (!over && offersUnpaid >= 5) {
-    add('P2', 'Pipeline', `${offersUnpaid} students hold an offer but have not paid the deposit`, [`${summary.offers} offers so far, ${summary.paid} paid.`, ...(pooled.offerToPayment.value ? [`In the past ${round1(pooled.offerToPayment.value * 100)}% of offers were paid.`] : [])],
+    add('P2', 'Pipeline', `${offersUnpaid} students hold an offer but have not paid the deposit`, [`${plural(summary.offers, 'offer', 'offers')} so far, ${summary.paid} paid.`, ...(pooled.offerToPayment.value ? [`In the past ${round1(pooled.offerToPayment.value * 100)}% of offers were paid.`] : [])],
       'These students have already been through counseling, the application and the offer: they are the cheapest visas left to win.',
       'Call each of them this week with the Tuition deposit template and a clear last day to pay; note the reason of anyone who is not going to pay.',
       'Offers paid within 14 days.', 'High');
@@ -571,7 +571,7 @@ function buildInsights({ workbook, cards = {}, planning = {}, partners = [], b2b
     }
     const reason = q('Why the student did not go on');
     if (reason.of >= 5 && reason.percent !== null && reason.percent < 60) {
-      add('P2', 'Data', `${reason.of - reason.filled} lost students have no reason recorded`, [`${reason.of} students are withdrawn, on hold, deferred or refused; a reason is recorded for ${reason.filled}.`],
+      add('P2', 'Data', `${plural(reason.of - reason.filled, 'lost student has', 'lost students have')} no reason recorded`, [`${plural(reason.of, 'student is', 'students are')} withdrawn, on hold, deferred or refused; a reason is recorded for ${reason.filled}.`],
         'The reasons students leave are the cheapest market research you can get. Without them every fix is a guess.',
         'Ask the reason in the last call and pick it on the card before closing a student.', 'Share of lost students with a reason, aiming above 90%.', 'High');
     }
@@ -675,8 +675,8 @@ function buildInsights({ workbook, cards = {}, planning = {}, partners = [], b2b
 
   // The business in a few sentences, then the money (Admin only: what a visa is worth is Admin's own assumption).
   const headline = [];
-  headline.push(`${scopeName}: ${summary.students} students, ${summary.applied} applied (${pct(summary.applied, summary.students) ?? 0}%), ${summary.offers} with an offer, ${summary.paid} paid and ${summary.visas} with a visa.`);
-  if (targetView && targetView.visas) headline.push(targetView.status === 'reached' ? `The target of ${targetView.visas} visas is reached.` : targetView.status === 'missed' ? `The intake ended ${targetView.visas - targetView.visasNow} visas short of its target of ${targetView.visas}.` : targetView.expectedTotal !== null ? `The target is ${targetView.visas} visas and the forecast is about ${targetView.expectedTotal}: ${targetView.status === 'behind' ? `about ${targetView.gap} short` : 'on track'}.` : `The target is ${targetView.visas} visas; there is not enough history to forecast yet.`);
+  headline.push(`${scopeName}: ${plural(summary.students, 'student', 'students')}, ${summary.applied} applied (${pct(summary.applied, summary.students) ?? 0}%), ${summary.offers} with an offer, ${summary.paid} paid and ${summary.visas} with a visa.`);
+  if (targetView && targetView.visas) headline.push(targetView.status === 'reached' ? `The target of ${plural(targetView.visas, 'visa', 'visas')} is reached.` : targetView.status === 'missed' ? `The intake ended ${plural(targetView.visas - targetView.visasNow, 'visa', 'visas')} short of its target of ${targetView.visas}.` : targetView.expectedTotal !== null ? `The target is ${plural(targetView.visas, 'visa', 'visas')} and the forecast is about ${targetView.expectedTotal}: ${targetView.status === 'behind' ? `about ${targetView.gap} short` : 'on track'}.` : `The target is ${plural(targetView.visas, 'visa', 'visas')}; there is not enough history to forecast yet.`);
   const bestChannel = [...channels.sources].filter((x) => !x.spendOnly && x.students >= MIN_SAMPLE && x.visas >= 3 && x.leadToVisa !== null).sort((a, b) => b.leadToVisa - a.leadToVisa)[0];
   if (bestChannel) headline.push(`${bestChannel.label} is the strongest source: ${bestChannel.leadToVisa}% of its ${bestChannel.students} students reach a visa.`);
   const value = admin && plan.settings && plan.settings.valuePerVisa ? plan.settings.valuePerVisa : 0;

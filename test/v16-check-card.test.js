@@ -81,7 +81,8 @@ async function startServer(t, { sheetName } = {}) {
       return { status: res.status, json };
     };
     const call = (method, url, body) => send(method, url, body, false);
-    call.upload = (rowId, key, ext, bytes) => send('POST', `/api/cards/${rowId}/files/${key}?ext=${encodeURIComponent(ext)}`, bytes, true);
+    // The same made-up PDF goes into several documents here: said yes to at once (answer 85 asks first; test/answer-85.test.js).
+    call.upload = (rowId, key, ext, bytes) => send('POST', `/api/cards/${rowId}/files/${key}?ext=${encodeURIComponent(ext)}&confirm=1`, bytes, true);
     assert.strictEqual((await call('POST', '/api/login', { username, password: PASSWORD })).status, 200, username);
     return call;
   };

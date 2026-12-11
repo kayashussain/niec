@@ -46,7 +46,7 @@ test('finishing a task writes confirmed answers to the sheet and the notes', { t
   const id = (await admin('POST', '/api/students/new', { stage: 'Application Stage', fields: { 'FIRST NAME': 'Gita', 'LAST NAME': 'Demo', 'CONTACT NUMBER': '9800000071', 'UNIVERSITY NAME': 'Example University' } })).json.id;
   const today = (await admin('GET', '/api/tasks')).json.today;
   const add = (n) => new Date(Date.parse(today + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
-  const give = async (text, tag) => (await admin('POST', `/api/cards/${id}/tasks`, { team: 'application', text, tag })).json.card.tasks.find((x) => x.text === text).id;
+  const give = async (text, tag) => (await admin('POST', `/api/cards/${id}/tasks`, { team: 'application', text, tag })).json.card.tasks.find((x) => x.text === require('../shared/text-case').note(text)) /* answer 86: saved as a note is */.id;
   const finish = (tid, f) => app('POST', `/api/cards/${id}/tasks/${tid}`, { done: true, finish: { next: 'none', ...f, confirmed: true } });
   const row = async () => (await admin('GET', `/api/cards/${id}`)).json.student.row;
   const notes = async () => (await admin('GET', `/api/cards/${id}`)).json.card.notes.map((n) => n.text);
@@ -70,7 +70,7 @@ test('finishing a task writes confirmed answers to the sheet and the notes', { t
   // An older "Submitted" counts as Received.
   const n1 = await give('Make the NOC account', 'noc');
   assert.strictEqual((await finish(n1, { noc: 'maybe' })).status, 400);
-  assert.strictEqual((await finish(n1, { noc: 'Pending', note: 'Account created' })).status, 200);
+  assert.strictEqual((await finish(n1, { noc: 'Pending', note: 'Account Created' })).status, 200);
   assert.strictEqual((await row()).NOC, 'Pending');
   const n2 = await give('Submit the NOC', 'noc');
   // (No NOC number is asked when the NOC is received: the owner, 25 Nov 2026.)
@@ -129,7 +129,7 @@ test('finishing a task writes confirmed answers to the sheet and the notes', { t
   const madeB = (await admin('POST', '/api/users', { username: 'chitwanx', name: 'Chitwan Test', email: '', departments: ['chitwan'] })).json;
   const branch = person();
   await branch('POST', '/api/login', { username: 'chitwanx', password: madeB.temporaryPassword }); await branch('POST', '/api/login/new-password', { password: 'Branch-Strong-2026' });
-  const giveB = async (text, tag) => (await admin('POST', `/api/cards/${id}/tasks`, { team: 'chitwan', text, tag })).json.card.tasks.find((x) => x.text === text).id;
+  const giveB = async (text, tag) => (await admin('POST', `/api/cards/${id}/tasks`, { team: 'chitwan', text, tag })).json.card.tasks.find((x) => x.text === require('../shared/text-case').note(text)) /* answer 86: saved as a note is */.id;
   const finishB = (tid, f) => branch('POST', `/api/cards/${id}/tasks/${tid}`, { done: true, finish: { next: 'none', ...f, confirmed: true } });
   const pTeam = await give('Collect the deposit (team)', 'payment');
   const refusedTeam = await finish(pTeam, { paid: true, date: today, amount: '5000', through: 'Flywire' });
@@ -181,30 +181,30 @@ test('finishing a task writes confirmed answers to the sheet and the notes', { t
   assert.match((await row()).REMARKS, /NOC received/, 'Remarks shows the latest progress');
   // (A remark typed on the sheet by hand is no longer possible: All Students changes only the stage, answer 66.)
   const o2 = await give('Send the checklist', 'documents');
-  assert.strictEqual((await finish(o2, { note: 'Checklist sent on WhatsApp' })).status, 200);
-  assert.match((await notes()).join('\n'), /Checklist sent on WhatsApp/);
+  assert.strictEqual((await finish(o2, { note: 'Checklist Sent On WhatsApp' })).status, 200);
+  assert.match((await notes()).join('\n'), /Checklist Sent On WhatsApp/);
   // An application cannot be submitted after the offer on the sheet.
   const id2 = (await admin('POST', '/api/students/new', { stage: 'Application Stage', fields: { 'FIRST NAME': 'Hari', 'LAST NAME': 'Demo', 'CONTACT NUMBER': '9800000072' } })).json.id;
   await adminSheet(admin, (wb2) => { wb2.sheets.forEach((sh) => sh.rows.forEach((r) => { if (r._id === id2) r['OFFER RECEIVED DATE'] = add(-5); })); });
-  const late = (await admin('POST', `/api/cards/${id2}/tasks`, { team: 'application', text: 'Submit late', tag: 'application' })).json.card.tasks[0].id;
+  const late = (await admin('POST', `/api/cards/${id2}/tasks`, { team: 'application', text: 'Submit Late', tag: 'application' })).json.card.tasks[0].id;
   assert.strictEqual((await app('POST', `/api/cards/${id2}/tasks/${late}`, { done: true, finish: { submitted: true, date: today, confirmed: true } })).status, 400, 'not after the offer');
 
   // The owner's case (15 Nov 2026): a student applied to one university, with an offer, now applies to three more at once.
   // (Version 1.6: added at Application Stage and moved to Mock Stage with the application details in the same save.)
   const tId = (await admin('POST', '/api/students/new', { stage: 'Application Stage', fields: { 'FIRST NAME': 'Tara', 'LAST NAME': 'Demo', 'CONTACT NUMBER': '9800000073' } })).json.id;
   await adminSheet(admin, (wbT) => { wbT.sheets.forEach((sh) => sh.rows.forEach((r) => { if (r._id === tId) Object.assign(r, { 'UNIVERSITY NAME': 'First University', 'COURSE NAME': 'BSc Adult Nursing', 'APPLICATION SUBMISSION DATE': add(-30), 'OFFER RECEIVED DATE': add(-5), 'APPLICATION STATUS': 'Mock Stage' }); })); });
-  const giveT = async (text, tag) => (await admin('POST', `/api/cards/${tId}/tasks`, { team: 'application', text, tag })).json.card.tasks.find((x) => x.text === text).id;
+  const giveT = async (text, tag) => (await admin('POST', `/api/cards/${tId}/tasks`, { team: 'application', text, tag })).json.card.tasks.find((x) => x.text === require('../shared/text-case').note(text)) /* answer 86: saved as a note is */.id;
   const finishT = (tid, f) => app('POST', `/api/cards/${tId}/tasks/${tid}`, { done: true, finish: { next: 'none', ...f, confirmed: true } });
   const rowT = async () => (await admin('GET', `/api/cards/${tId}`)).json.student.row;
   const cardT = async () => (await admin('GET', `/api/cards/${tId}`)).json.card;
   const t1 = await giveT('Apply to three more', 'application');
-  assert.strictEqual((await finishT(t1, { app: 'submitted', date: today, unis: [{ university: 'Second University', course: 'BSc Adult Nursing' }, { university: 'Third University', course: 'BSc Adult Nursing' }, { university: 'Fourth University', course: 'BSc Adult Nursing' }], note: 'Backup options' })).status, 200);
+  assert.strictEqual((await finishT(t1, { app: 'submitted', date: today, unis: [{ university: 'Second University', course: 'BSc Adult Nursing' }, { university: 'Third University', course: 'BSc Adult Nursing' }, { university: 'Fourth University', course: 'BSc Adult Nursing' }], note: 'Backup Options' })).status, 200);
   const r = await rowT();
   assert.deepStrictEqual([r['UNIVERSITY NAME'], r['APPLICATION SUBMISSION DATE'], r['OFFER RECEIVED DATE']], ['First University', add(-30), add(-5)], 'the sheet keeps the first application');
   const optsT = (await cardT()).options.map((o) => [o.university, o.course, o.applied]).sort();
   assert.deepStrictEqual(optsT, [['First University', 'BSc Adult Nursing', add(-30)], ['Fourth University', 'BSc Adult Nursing', today], ['Second University', 'BSc Adult Nursing', today], ['Third University', 'BSc Adult Nursing', today]], 'each university its own line, the first one too');
   assert.strictEqual((await cardT()).options.find((o) => o.university === 'First University').offer, add(-5));
-  assert.match((await cardT()).notes.map((n) => n.text).join('\n'), /applied to Second University, Third University and Fourth University \(BSc Adult Nursing\)\. Backup options\./);
+  assert.match((await cardT()).notes.map((n) => n.text).join('\n'), /applied to Second University, Third University and Fourth University \(BSc Adult Nursing\)\. Backup Options\./);
   // An offer from a backup university: in its option and the notes, the sheet's offer stays.
   const t2 = await giveT('Chase the offers', 'application');
   assert.strictEqual((await finishT(t2, { app: 'offer', date: today, unis: [{ university: 'Third University' }] })).status, 200);
@@ -282,11 +282,11 @@ test('finishing a task writes confirmed answers to the sheet and the notes', { t
   // A tracking task closed with words only records nothing: the student then needs a next step with a real day, never "Not needed".
   {
     // With other tasks still open for the student, words alone are enough (nobody is left without a next step).
-    const g = await giveT('Check on the NOC', 'noc');
+    const g = await giveT('Check On The NOC', 'noc');
     assert.strictEqual((await finishT(g, { note: 'Spoke to the student, ok' })).status, 200, 'other tasks are still open: words only are enough');
     // No follow-up question for any task (the owner, 18 Nov 2026): even the student's last open task closes with words only.
     const solo = (await admin('POST', '/api/students/new', { stage: 'Application Stage', fields: { 'FIRST NAME': 'Solo', 'LAST NAME': 'Task', 'CONTACT NUMBER': '9800000099' } })).json.id;
-    const soloTask = (await admin('POST', `/api/cards/${solo}/tasks`, { team: 'application', text: 'Check on the NOC', tag: 'noc' })).json.card.tasks[0].id;
+    const soloTask = (await admin('POST', `/api/cards/${solo}/tasks`, { team: 'application', text: 'Check On The NOC', tag: 'noc' })).json.card.tasks[0].id;
     const soloFinish = (f) => app('POST', `/api/cards/${solo}/tasks/${soloTask}`, { done: true, finish: { next: 'none', ...f, confirmed: true } });
     assert.strictEqual((await soloFinish({ note: 'Spoke to the student, ok' })).status, 200, 'the last open task, words only, no next day asked');
     // A Mock task asks no follow-up day: words are enough, even as the last open task, and none is made.
@@ -369,7 +369,7 @@ test('finishing a task writes confirmed answers to the sheet and the notes', { t
   const fbTask = (await cardT()).tasks.find((x) => /Write the feedback of mock interview 1/.test(x.text));
   assert.ok(fbTask, 'the reminder');
   assert.strictEqual((await finishT(fbTask.id, { mock: 'feedback', slot: 1, feedback: 'Confident answers' })).status, 200);
-  assert.strictEqual((await rowT())['FEEDBACK 1'], 'Confident answers');
+  assert.strictEqual((await rowT())['FEEDBACK 1'], 'Confident Answers', 'answer 86: feedback is written as notes are');
   const mT2 = await giveT('Pre-CAS interview', 'mock');
   assert.strictEqual((await finishT(mT2, { mock: 'precas', result: 'Maybe' })).status, 400);
   assert.strictEqual((await finishT(mT2, { mock: 'precas', result: 'Passed' })).status, 200);

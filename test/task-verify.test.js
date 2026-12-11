@@ -47,7 +47,7 @@ test('answers are checked and confirmed before they are written, and can be put 
   const student = async (first, stage, cols = {}) => {
     // Version 1.6: added, then given the details (and a later stage with the proof it needs) as Admin does on All Students.
     const sid = await addAt(admin, stage, { 'FIRST NAME': first, 'LAST NAME': 'Demo', 'CONTACT NUMBER': `98000001${String(first.length).padStart(2, '0')}${first.charCodeAt(0) % 10}` }, cols);
-    const give = async (text, tag) => (await admin('POST', `/api/cards/${sid}/tasks`, { team: 'application', text, tag })).json.card.tasks.find((x) => x.text === text).id;
+    const give = async (text, tag) => (await admin('POST', `/api/cards/${sid}/tasks`, { team: 'application', text, tag })).json.card.tasks.find((x) => x.text === require('../shared/text-case').note(text)) /* answer 86: saved as a note is */.id;
     const call = (tid, body) => app('POST', `/api/cards/${sid}/tasks/${tid}`, body && body.finish ? { ...body, finish: { next: 'none', ...body.finish } } : body);
     const card = async () => (await admin('GET', `/api/cards/${sid}`)).json;
     return { sid, give, call, card, row: async () => (await card()).student.row };
@@ -151,8 +151,8 @@ test('answers are checked and confirmed before they are written, and can be put 
   assert.match(ec.card.notes.map((n) => n.text).join('\n'), /Application submitted to New University, MSc Data on .*Conditional offer received from New University/s);
   // Assigned but not submitted, with the reason; and taken off the shortlist even after it was given to the team.
   const o2 = (await admin('POST', `/api/cards/${e.sid}/options`, { university: 'Third University', course: 'MSc AI' })).json.option;
-  assert.strictEqual((await app('POST', `/api/cards/${e.sid}/options/${o2.id}`, { skipped: add(-1), reason: 'Not eligible: grades' })).status, 200);
-  assert.match((await e.card()).card.notes.map((n) => n.text).join('\n'), /Not submitted to Third University, MSc AI: Not eligible: grades/);
+  assert.strictEqual((await app('POST', `/api/cards/${e.sid}/options/${o2.id}`, { skipped: add(-1), reason: 'Not Eligible: Grades' })).status, 200);
+  assert.match((await e.card()).card.notes.map((n) => n.text).join('\n'), /Not submitted to Third University, MSc AI: Not Eligible: Grades/);
   const o3 = (await admin('POST', `/api/cards/${e.sid}/options`, { university: 'Fourth University', course: 'MSc AI' })).json.option;
   assert.strictEqual((await admin('POST', `/api/cards/${e.sid}/options/send`, { ids: [o3.id], partners: { [o3.id]: 'Direct' } })).status, 200);
   assert.strictEqual((await admin('POST', `/api/cards/${e.sid}/options/${o3.id}/delete`, {})).status, 200);

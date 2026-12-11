@@ -185,7 +185,7 @@
 
   // The sheet's columns in the groups the card shows them in (the card never changes them: the sheet does).
   const SHEET_SECTIONS = [
-    { title: 'Application', columns: ['APPLICATION STATUS', 'APPLICATION SUBMISSION DATE', 'OFFER RECEIVED DATE', 'UNIVERSITY NAME', 'COURSE NAME', 'RECEIVING PARTNER', 'UNIVERSITY PARTNER', 'LANGUAGE TEST DATE', 'STUDENT ID'] },
+    { title: 'Application', columns: ['APPLICATION STATUS', 'APPLICATION SUBMISSION DATE', 'OFFER RECEIVED DATE', 'DEFER OFFER REQUESTED DATE', 'DEFER OFFER RECEIVED DATE', 'UNIVERSITY NAME', 'COURSE NAME', 'RECEIVING PARTNER', 'UNIVERSITY PARTNER', 'LANGUAGE TEST DATE', 'STUDENT ID'] },
     { title: 'Interviews and documents', columns: ['NOC', 'NOC NUMBER', 'MOCK SCHEDULE 1', 'FEEDBACK 1', 'MOCK SCHEDULE 2', 'FEEDBACK 2', 'MOCK SCHEDULE 3', 'FEEDBACK 3', 'MOCK SCHEDULE 4', 'FEEDBACK 4', 'PRE CAS INTERVIEW', 'MEDICAL REPORT'] },
     // Version 1.6, task J: four installments, each with its day and how it was paid; the UKVI interview and the visa refused day.
     { title: 'Fees and payment', columns: ['GROSS FEE', 'SCHOLARSHIP', 'FEE AFTER SCHOLARSHIP', 'EARLY BIRD DISCOUNT', 'ADDITIONAL DISCOUNT', 'TUITION FEE DEPOSIT(1st Installment)', 'TUITION FEE DEPOSIT(2nd Installment)', 'TUITION FEE DEPOSIT(3rd Installment)', 'TUITION FEE DEPOSIT(4th Installment)', 'REMAINING TUITION FEE', 'PAYMENT DATE', 'PAID THROUGH (1ST INSTALLMENT)', '2ND INSTALLMENT DATE', 'PAID THROUGH (2ND INSTALLMENT)', '3RD INSTALLMENT DATE', 'PAID THROUGH (3RD INSTALLMENT)', '4TH INSTALLMENT DATE', 'PAID THROUGH (4TH INSTALLMENT)'] },
@@ -202,7 +202,7 @@
     '4TH INSTALLMENT DATE': '4th installment date', 'PAID THROUGH (1ST INSTALLMENT)': 'Paid through (1st installment)',
     'PAID THROUGH (2ND INSTALLMENT)': 'Paid through (2nd installment)', 'PAID THROUGH (3RD INSTALLMENT)': 'Paid through (3rd installment)',
     'PAID THROUGH (4TH INSTALLMENT)': 'Paid through (4th installment)', 'UKVI INTERVIEW': 'UKVI interview', 'UKVI INTERVIEW RESULT': 'UKVI interview result',
-    'VISA REFUSED DATE': 'Visa refused date',
+    'VISA REFUSED DATE': 'Visa refused date', 'DEFER OFFER REQUESTED DATE': 'Defer offer requested', 'DEFER OFFER RECEIVED DATE': 'Defer offer received',
   };
   const KEEP_CAPS = new Set(['CAS', 'NOC', 'UK', 'VFS', 'ID', 'UKVI']);
   const columnLabel = (col) => COLUMN_LABELS[col] || String(col).split(' ')
@@ -309,19 +309,32 @@
 
   // ---- Each student's documents (version 1.6, task J; the owner, 4 Dec 2026, answer 34) ----
   // A fixed list of types per tab of the student card, in the owner's words and capitals; nothing is typed. Each type holds one
-  // file; a new upload replaces it (View, Download, Upload; no Remove). Every type but Additional / Supporting Document counts as
+  // file; a new upload replaces it, and a file can be removed (answer 83: View, Change, Upload). Every type but Additional / Supporting Document counts as
   // needed, so a tab's badge shows how many of its documents are still missing.
+  // Answer 80 (the owner, 10 Dec 2026): one document "English Test Report / Medium Of Instruction" in place of the two (a student who
+  // applied with an MOI showed "English Test Report" missing). Either kind of file completes it. It keeps the English Test Report's key,
+  // so every file kept under it stays where it is; a Medium Of Instruction kept before stays readable under its own key (`olderOf`:
+  // shown in the one slot, never listed or uploaded on its own). A new upload is kept under the one key.
+  // Answer 84 (the owner, 10 Dec 2026): "Offer Letter" (needed once an offer is recorded on the card, optional before) and "Deferred
+  // Offer Letter" (listed and needed only for a deferred student, `when: 'deferred'`), named "Offer Letter_<Student Name>" as the others.
+  // Not `required` in general: `when` says when each counts as missing (documentWhen), so the card says "Optional" until then.
   const DOCUMENT_TYPES = Object.freeze([
-    ...['Academics', 'Passport', 'English Test Report', 'Curriculum Vitae', 'Letter Of Recommendation', 'Medium Of Instruction', 'Statement Of Purpose', 'Additional / Supporting Document']
-      .map((name) => ({ name, tab: 'application' })),
+    ...['Academics', 'Passport', ['English Test Report / Medium Of Instruction', 'english-test-report'], 'Curriculum Vitae', 'Letter Of Recommendation',
+      ['Medium Of Instruction', 'medium-of-instruction', 'english-test-report'], 'Statement Of Purpose', { name: 'Offer Letter', when: 'offer' },
+      { name: 'Deferred Offer Letter', when: 'deferred' }, 'Additional / Supporting Document']
+      .map((x) => (Array.isArray(x) ? { name: x[0], key: x[1], tab: 'application', ...(x[2] ? { olderOf: x[2] } : {}) } : typeof x === 'object' ? { ...x, tab: 'application' } : { name: x, tab: 'application' })),
     { name: 'Pre-CAS Interview Result', tab: 'mock' },
     ...['1st', '2nd', '3rd', '4th'].map((n) => ({ name: `Payment Receipt ${n} Installment`, tab: 'payment' })),
     // The CAS tab also holds what the university asks for before the CAS (the owner, 5 Dec 2026): the medical report and the
     // education loan or bank statement.
     { name: 'CAS Letter', tab: 'cas' }, { name: 'Medical Report', tab: 'cas' }, { name: 'Education Loan / Bank Statement', tab: 'cas' },
     { name: 'E-Visa', tab: 'visa' }, { name: 'Share Code', tab: 'visa' },
-  ].map((d) => Object.freeze({ ...d, key: d.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), required: d.name !== 'Additional / Supporting Document' })));
+  ].map((d) => Object.freeze({ ...d, key: d.key || d.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), required: d.name !== 'Additional / Supporting Document' && !d.olderOf && !d.when })));
   const documentType = (key) => DOCUMENT_TYPES.find((d) => d.key === key || d.name === key) || null;
+  // The document types a tab lists (an older type kept only to be read, `olderOf`, is shown inside the type it was joined into).
+  const documentTypesOf = (tab) => DOCUMENT_TYPES.filter((d) => d.tab === tab && !d.olderOf);
+  // The keys whose files fill one listed type: its own, then the older ones joined into it (answer 80).
+  const documentKeysOf = (key) => [key, ...DOCUMENT_TYPES.filter((d) => d.olderOf === key).map((d) => d.key)];
   // The name a document is saved under: "<Document Type>_<Student Name>.<ext>" (the owner: "Academics_Sarita Adhikari.pdf"), the
   // student's name with its own spaces and no underscore in it. A character no file name may hold (a slash, a colon ...) becomes a dash.
   // Up to three files of one type (the owner, 5 Dec 2026): the 2nd and 3rd are "<Type>_<Name> (2).pdf" and "(3)".
@@ -332,6 +345,60 @@
     const n = Number(slot) > 1 ? ` (${Number(slot)})` : '';
     return `${clean(t)}_${clean(studentName) || 'Student'}${n}${String(ext || '').toLowerCase()}`;
   }
+
+  // ---- A deferred student keeps its progress (answer 84, the owner, 10 Dec 2026) ----
+  // A student with an application (a course applied to or an offer on the card, or an application or offer day on All Students) who is
+  // deferred moves to the intake Admin or the Manager chooses (the next one first) at Application Stage, everything kept; the row holds
+  // where from and when (`_deferredFrom`), and the card asks for the two days below and the Deferred Offer Letter. Nothing is filled in by
+  // itself: a day is what was saved for the event (decision 2). A student with no application is deferred as before (Inquiry, next intake).
+  const DEFER_REQUESTED = 'DEFER OFFER REQUESTED DATE';
+  const DEFER_RECEIVED = 'DEFER OFFER RECEIVED DATE';
+  const DEFER_COLUMNS = Object.freeze([DEFER_REQUESTED, DEFER_RECEIVED]);
+  const DEFER_LABELS = Object.freeze({ [DEFER_REQUESTED]: 'Defer Offer Requested Date', [DEFER_RECEIVED]: 'Defer Offer Received Date' });
+  const isoDay = (v) => {
+    const t = String(v ?? '').trim();
+    let m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(t); let y; let mo; let d;
+    if (m) { y = +m[1]; mo = +m[2]; d = +m[3]; } else if ((m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(t))) { y = +m[3]; mo = +m[1]; d = +m[2]; } else return '';
+    const x = new Date(Date.UTC(y, mo - 1, d));
+    return x.getUTCFullYear() === y && x.getUTCMonth() === mo - 1 && x.getUTCDate() === d ? `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}` : '';
+  };
+  const optionList = (options) => (Array.isArray(options) ? options.filter(Boolean) : []);
+  // Whether the student has an application: a course applied to or an offer on the card, or an application or offer day on All Students.
+  const hasApplication = (row, options) => optionList(options).some((o) => o.applied || o.offer)
+    || Boolean(isoDay(row && row['APPLICATION SUBMISSION DATE'])) || Boolean(isoDay(row && row['OFFER RECEIVED DATE']));
+  // Whether an offer is recorded (an application with an offer on the card, or the offer day of an older student on All Students).
+  const hasOffer = (row, options) => optionList(options).some((o) => o.offer) || Boolean(isoDay(row && row['OFFER RECEIVED DATE']));
+  // The deferral kept on the row, or null: { from, to, on, by } (intake names, the office day, who chose it).
+  const deferredOf = (row) => {
+    const d = row && row._deferredFrom;
+    return d && typeof d === 'object' && String(d.from || '').trim() && String(d.to || '').trim() ? d : null;
+  };
+  const MONTH_WORDS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const dayInWords = (v) => { const d = isoDay(v); if (!d) return String(v ?? '').trim(); const [y, m, x] = d.split('-').map(Number); return `${x} ${MONTH_WORDS[m - 1]} ${y}`; };
+  // The card's banner: "Deferred from Sep Intake 2026 to Jan Intake 2027 on 10 Dec 2026".
+  const deferBanner = (d) => (d ? `Deferred from ${d.from} to ${d.to}${isoDay(d.on) ? ` on ${dayInWords(d.on)}` : ''}` : '');
+  // The two days still missing on a deferred student (none on any other student).
+  const deferMissing = (row, deferred) => (deferred ? DEFER_COLUMNS.filter((c) => !isoDay(row && row[c])) : []);
+  // Why the two days as they will be saved (`after`) are refused, or '': a real day, not after `today`, received not before requested.
+  function deferDatesProblem(after, today) {
+    const a = after || {};
+    for (const c of DEFER_COLUMNS) {
+      const v = String(a[c] ?? '').trim();
+      if (v && !isoDay(v)) return `${DEFER_LABELS[c]}: choose a real date.`;
+      if (v && today && isoDay(v) > today) return `${DEFER_LABELS[c]} ${dayInWords(v)} is in the future. Save the day it really happened.`;
+    }
+    const req = isoDay(a[DEFER_REQUESTED]); const rec = isoDay(a[DEFER_RECEIVED]);
+    if (req && rec && rec < req) return `The deferred offer cannot be received before it was requested: Defer Offer Received Date ${dayInWords(rec)} is before Defer Offer Requested Date ${dayInWords(req)}.`;
+    return '';
+  }
+  // Whether a document of the Application tab counts as missing now (only those with `when`; every other type as before).
+  //   Offer Letter: once an offer is recorded. Deferred Offer Letter: on a deferred student only (and listed only for one).
+  const documentWhen = (t, { row, options, deferred } = {}) => {
+    if (!t || !t.when) return true;
+    if (t.when === 'offer') return hasOffer(row, options);
+    if (t.when === 'deferred') return Boolean(deferred);
+    return true;
+  };
 
   // Money on the student card (the full check of version 1.6, finding 10): always two decimals, the minus before the pound sign
   // ("£11,750.00", "-£95,249.50"). One function for the card page and for the server's "Check before saving" words.
@@ -362,7 +429,8 @@
   return {
     pounds, agentReply, TASK_TAGS, TASK_TAG_IDS, TASK_TAGS_CHOOSABLE, isMockTag, guessTaskTag, WITH_TEAM, onShortlist, taskTag, isReportCheck, TASK_PRIORITIES, TASK_PRIORITY_IDS, taskPriorityOf, BRANCHES, STORED_SOURCES, branchValue, isBranchValue, plainPartner, sourceGroup, branchName, storedSource, sourceWords, sourceChange,
     SOURCE_DETAILS, SOURCE_DETAIL_LABEL, SOURCE_CAN_ADD, STUDY_LEVELS, QUALIFICATIONS, ENGLISH_TESTS, LOST_REASONS, LOST_STAGES,
-    DOCUMENT_TYPES, documentType, documentName, MAX_DOCUMENT_FILES,
+    DOCUMENT_TYPES, documentType, documentTypesOf, documentKeysOf, documentName, MAX_DOCUMENT_FILES, documentWhen,
+    DEFER_REQUESTED, DEFER_RECEIVED, DEFER_COLUMNS, DEFER_LABELS, hasApplication, hasOffer, deferredOf, deferBanner, deferMissing, deferDatesProblem,
     OLDER_STUDY_LEVELS, DISTRICTS, districtOf, NATIONALITIES, SOURCE_WAYS, NOTE_KINDS, FOLLOW_TAGS, PROFILE_FIELDS, GENDERS, SHEET_SECTIONS, columnLabel, whatsappNumber, cleanPhone, phoneLooksRight,
   };
 });

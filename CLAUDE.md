@@ -612,9 +612,91 @@ works), `niec-release` (merge, test, upload, check), `niec-live-check` (live, re
     the intake shown** (the season worked now unless Admin switches), as it does since answer 73; the window names the intake.
 
 
-## The owner's answer (10 Dec 2026, answer 80: the agent portal, the best of our partners' portals)
+## The owner's answer (10 Dec 2026, answer 80: All Students looks complete)
 
-80. **"Take the reference ... make it the best ... should not be drastically changed."** After a read-only look at the agent portals
+80. **All Students looks complete; the UK contact number in the Visa tab's Edit; one English test / MOI document** (the owner, 10 Dec
+    2026). Display only, nothing written (decision 2): on All Students an empty number cell shows **0** and an empty text cell (or one
+    holding only "NA", "N/A" or "-") **"Not provided"**, in grey, drawn from `data-ph` by the style sheet (`showPlain` in app.js,
+    all-students.css), so search, filters, sorting, copying, Excel and every count read the cell as before; dates and dropdowns keep their
+    look. The card says "Not provided" for such a detail and the UK contact number, £0.00 for an installment not paid. The Visa tab's Edit
+    has the **UK contact number** (same column, 40 characters, same rights as Edit profile). The Application tab has **one document
+    "English Test Report / Medium Of Instruction"** (the English Test Report's key): either kind of file completes it; a Medium Of
+    Instruction kept before shows in it and stays readable under its own key (`olderOf`), never uploaded to again. See `test/answer-80.test.js`.
+
+## The owner's answer (10 Dec 2026, backups)
+
+81. **Back up and restore the cards too.** The daily backup (same gzip, same 30 days, one dated set per day) holds the student cards,
+    the course links (course-links.json) and each student's documents list (the files themselves stay in their folders, as before);
+    accounts, sessions, mailbox passwords and keys are never in it. Admin's Restore (the Manager too, as Admin) offers "Student cards"
+    beside Students, Universities and Partner Universities: with All Students or alone, asked first in plain words ("Bring back the
+    student cards as they were on 9 Dec 2026? Today's cards are kept aside as a copy first."); today's data is saved as a "before
+    restore" copy first, and Activity records it. See `test/answer-81-backup-cards.test.js`.
+
+## The owner's answer (10 Dec 2026, answer 82: impossible visa data and four words)
+
+82. **Flag impossible visa data; four small words.** (1) A saved Visa Received Date on a student at Withdrawn, Visa Rejected, Hold, Defer
+    or Inquiry ("Visa received, but the student is <stage>: check the stage or the date"), or both a Visa Received and a Visa Refused Date
+    ("Both a visa received and a visa refused date: check which is right"), is listed under Details to check (the card, Admin's work list,
+    a branch's Missing details), as "Payment Date missing" is; nothing is changed by itself (live has none today). (2) The Application
+    Team's Today tile "Applied" reads "Waiting for an answer"; its Dashboard keeps "Applied". (3) Universities counts "109 universities",
+    not "places". (4) Interview guidelines writes "university" in small letters mid-sentence. (5) The intake tiles, the suggested one
+    too, show the green focus ring only from the keyboard (:focus-visible), never on opening or a mouse press. See `test/answer-82.test.js`.
+
+## The owner's answer (10 Dec 2026, answer 83: remove a document)
+
+83. **Remove a document; "Change" in place of "Replace"** (the owner, 10 Dec 2026, replacing answer 34's "no Remove": a team put a
+    student's MOI in her SOP and could not take it off). On the card a document line shows **View** (the file in the card's viewer, with
+    **Download** and **Close** at its top; a Word .doc, which cannot be shown, keeps **Download** on its line), **Upload** when empty, and
+    with a file kept **Change**: "Upload a new file (replaces this one)", "Add another file" (fewer than three kept) and "Remove this
+    file" (red), asked first: "Remove <file> from <student>'s <type>? It is deleted and cannot be brought back." (Cancel / Remove).
+    Whoever may upload on the tab may remove; others see View only. `POST /api/cards/:id/files/:key/remove?slot=N` writes the index
+    first, then deletes the file; later files move down (2 to 1, 3 to 2), renamed; an older Medium Of Instruction (answer 80) too. One
+    Activity line; no stage, no date (decision 2). See `test/answer-83.test.js`.
+
+## The owner's answer (10 Dec 2026, answer 85: warn about the wrong document)
+
+85. **Warn when the wrong document is uploaded** (the owner, 10 Dec 2026: an MOI went into a Statement Of Purpose). Warn, never block.
+    (1) **The same file twice:** the server compares a new file with the student's other kept files (size, then SHA-256); the same as
+    a file kept under another document is not saved (409 "same-file") until the person says so (`&confirm=1`); Activity adds
+    "uploaded although it matched <type> (<file>)". (2) **The words:** before sending, the page reads a PDF's first two pages or a
+    Word .docx's text (at most about 4000 characters and 1.5 seconds; nothing read, nothing said) and `student-details/doc-kind.js`
+    warns only when a strong phrase of another kind is found and nothing of the chosen one. Both ask in the portal's own question
+    window ("Check the document": "This looks like a <kind>, not a <type>. Please check the document before you upload." or "This
+    is the same file as <student>'s <type> (<file>). Check that you chose the right document."), with **Choose another file** and
+    **Upload anyway**. Nothing stored changes shape. See `test/answer-85.test.js`.
+
+## The owner's answer (10 Dec 2026, answer 84: a deferral keeps the progress)
+
+84. **A deferred student who has an application keeps its progress** (approved as multiple choice, the stored data too). Admin or the
+    Manager choosing Defer on All Students for a student with an application (an applied course or an offer on the card, or an
+    application or offer day) is asked **"Defer to which intake?"** (the later intakes, the next one chosen), then what will be saved;
+    the student moves there at **Application Stage**, every cell and the card kept, the row marked `_deferredFrom` {from, to, on, by};
+    one line in Notes and history ("Deferred from ... to ..., kept at Application Stage") and one in Activity. A Defer set by a team on
+    such a student waits (a ⚠ in its stage cell, for Admin a button to the same question). **A student with no application is deferred
+    as before** (the next intake, back at Inquiry, the Follow-up Team's own, answer 40). The card says "Deferred from Sep Intake 2026 to
+    Jan Intake 2027 on 10 Dec 2026" on top and, on the Application tab ("Deferred offer"), asks in red for the **Defer Offer Requested
+    Date** and **Defer Offer Received Date** (new columns beside the offer day, kept off the All Students view as the offer days are; a
+    real day, not in the future, received not before requested; Check before saving; never filled in by itself) and the document
+    **"Deferred Offer Letter"**; the first offer's days stay as history. **"Offer Letter"** is a new Application tab document, optional
+    until an offer is recorded. Who edits: as the Offer received day (the Application Team, Admin, the Manager, a branch on its own
+    students). Nothing moves a stage by itself. `GET|POST /api/cards/:id/defer`, `POST /api/cards/:id/deferral`; see `test/answer-84.test.js`.
+
+## The owner's answer (11 Dec 2026, answer 86: proper capitals)
+
+86. **Whatever a team types and saves is written in proper capitals** (approved as multiple choice: "clean and organized data rather than
+    mess"). On every save, server side (`shared/text-case.js`, `student-details/caps.js`): names and places (first and last name,
+    university, course, Receiving and University Partner, the card's address, Where in the UK, subject, "Where exactly", platform;
+    university options; partners, their towns and contacts; events and their places) get a capital on each word, small joining words
+    (of, and, the ...) inside, the known short forms (UK, BSc, (Hons), IELTS, KC ...), Mc / O' / hyphens; a known university, course or
+    partner name takes its list's spelling; only words typed all small or ALL CAPITALS change ("McDonald", "LSBU" stay); emails, phones,
+    IDs, dates, money, dropdowns and words with digits never change. Notes, remarks, feedback and task words: up to 4 words every word
+    capital ("Not Interested"), longer as sentences (I, countries, months, days, short forms). Only what a save changes is touched;
+    what was saved before is tidied once by `scripts/tidy-capitals.js <data folder> [--write]` (names and places only, never notes,
+    "Where exactly" or the platform; a dated copy first and a change list). See `test/answer-86-capitals.test.js`.
+
+## The owner's answer (10 Dec 2026, answer 87: the agent portal, the best of our partners' portals)
+
+87. **"Take the reference ... make it the best ... should not be drastically changed."** After a read-only look at the agent portals
     of Route2Uni, Adventus and Apply Board (AGENT-PORTAL-BENCHMARK.md), the agent portal keeps its pages and look and gains, chosen by
     Claude on the owner's word: (1) **What NIEC needs from you** (chosen by the owner): Admin, the Manager and the Application Team give
     the agent a task on one of its students; the agent sees it on Today, answers it (shown and confirmed before it is written,
@@ -623,11 +705,11 @@ works), `niec-release` (merge, test, upload, check), `niec-live-check` (live, re
     fixed document types (answer 34); (4) **each application on its own line** with offer, payment, CAS and visa (saved events only,
     decision 2), the journey line with what waits on the agent, filters and Export. Built in the demo first, shown before live.
 
-## The owner's answer (10 Dec 2026, answer 81: the agent portal after Study Info Centre's)
+## The owner's answer (10 Dec 2026, answer 88: the agent portal after Study Info Centre's)
 
-81. **"You make it as per what looks best as per the B2B partners portal ... You have all the reference now."** Built in the canvas look
+88. **"You make it as per what looks best as per the B2B partners portal ... You have all the reference now."** Built in the canvas look
     (SIC-REFERENCE.md), same pages, nothing drastic. Server: `student-details/agent-sic.js`; pages: `agent-sic-page.js`, `agent-sic.css`,
-    `agent-pay-admin.js` (`apply.html`, `agent-apply.js` and `agent-apply.css` were removed by answer 82). See `test/agent-81.test.js`.
+    `agent-pay-admin.js` (`apply.html`, `agent-apply.js` and `agent-apply.css` were removed by answer 89). See `test/agent-81.test.js`.
     1. **Commission, Download** (agent owner only): an Excel file of the rates the owner sees, by intake (Intake, University, Level, Your
        commission). Never NIEC's rate, the partner or the share.
     2. **All Students by outcome:** tabs Active (default), Visa received, Visa refused, Withdrawn, All, with counts, from saved data only
@@ -646,49 +728,49 @@ works), `niec-release` (merge, test, upload, check), `niec-live-check` (live, re
        (name, email, phone, intake, course, consent, a hidden trap); a sign-up becomes the agent's own student at Inquiry exactly as its
        Add student, with a task to Admin and a line in What's new; a student already in the portal is answered "Thank you" too
        (nothing revealed). A QR code (`student-details/qr.js`), Copy link, and On/Off for the owner (members see and copy); Admin and the Manager
-       switch it on Partners, Agents. Limits: 5 a day per address, 50 a day per agent; off reads "This form is closed". (Removed by answer 82.)
+       switch it on Partners, Agents. Limits: 5 a day per address, 50 a day per agent; off reads "This form is closed". (Removed by answer 89.)
     **Stored data added (approved, "you make it"):** on the agent's entry in the agents store, `agentPayments: { earned: [{studentId,
     amount, currency, at, by}], paid: [{id, date, amount, currency, studentId, note, at, by}], requests: [{id, amount, currency,
     studentId, note, invoice, status, answer, at, by, decidedAt, decidedBy}] }` and `signupLink: { token, on, at, by, recent }`
-    (`recent`: the sign-ups of the last days, for the daily limit and What's new; no longer read since answer 82); invoices in `agent-invoices/<agentId>/<id>.pdf` in the
+    (`recent`: the sign-ups of the last days, for the daily limit and What's new; no longer read since answer 89); invoices in `agent-invoices/<agentId>/<id>.pdf` in the
     data folder. Old agents without them read as empty.
 
-## The owner's answer (10 Dec 2026, answer 82: no student sign-up)
+## The owner's answer (10 Dec 2026, answer 89: no student sign-up)
 
-82. **No student sign-up link.** "Why should an agent's student sign up? ... We are making it for our team and partners, not students." The agent's public student sign-up link and QR code of answer 81 (point 5) are removed completely (decision 5: no student access); an agent adds its students itself with Add student. The Mock Team's booking page stays (answer 11). An old `signupLink` stored on an agent is ignored, not rewritten.
+89. **No student sign-up link.** "Why should an agent's student sign up? ... We are making it for our team and partners, not students." The agent's public student sign-up link and QR code of answer 88 (point 5) are removed completely (decision 5: no student access); an agent adds its students itself with Add student. The Mock Team's booking page stays (answer 11). An old `signupLink` stored on an agent is ignored, not rewritten.
 
-## The owner's answer (10 Dec 2026, answer 83: an agent registers with its legal name, bank details, logo and certificate)
+## The owner's answer (10 Dec 2026, answer 90: an agent registers with its legal name, bank details, logo and certificate)
 
-83. **Registration asks for the Company legal name, bank details, the logo and the business registration certificate** (the owner, on the design board, 10 Dec 2026). Bank details: account holder, bank, branch, account number (stored sealed, as partner portal passwords), SWIFT optional. Logo (PNG/JPG/WEBP, 2 MB) and certificate (PDF/JPG/PNG, 5 MB), checked by content. On Approve they move to the agent: the logo shows on Partners; bank details and certificate are seen and changed by Admin and the Manager only; the agent's owner sees its own read-only (account number masked); team members and NIEC's teams see nothing. Every change writes Activity. The new stored data was asked for by the owner.
+90. **Registration asks for the Company legal name, bank details, the logo and the business registration certificate** (the owner, on the design board, 10 Dec 2026). Bank details: account holder, bank, branch, account number (stored sealed, as partner portal passwords), SWIFT optional. Logo (PNG/JPG/WEBP, 2 MB) and certificate (PDF/JPG/PNG, 5 MB), checked by content. On Approve they move to the agent: the logo shows on Partners; bank details and certificate are seen and changed by Admin and the Manager only; the agent's owner sees its own read-only (account number masked); team members and NIEC's teams see nothing. Every change writes Activity. The new stored data was asked for by the owner.
 
-## The owner's answers (10 Dec 2026, answer 84: the agent works in the same portal as NIEC's teams)
+## The owner's answers (10 Dec 2026, answer 91: the agent works in the same portal as NIEC's teams)
 
-84. **Agents are partners, and use the same pages as NIEC's teams** (the owner, on the design board, 10 Dec 2026). No "What NIEC needs from you": tasks between NIEC and an agent are tasks, on the portal's own Today ("Assigned to you", "Assigned by you"). "Your contact at NIEC" is **"Your account manager"** (the Business Development person at NIEC). The agent's **Today, Dashboard and All Students are the portal's own pages as a branch has them**, and the agent opens **the same student card** as every team, all scoped to its own students, with no University Partner, partner, NIEC rate or share. The agent changes no cell on All Students; on the card it writes notes, uploads its documents, gives and answers tasks, finds courses and shortlists. **Step by step:** Add student (details only), then Find course and Shortlist, then upload Documents, then **Request application submission** (one task to NIEC with the shortlisted courses, confirmed first). Stages, dates, source and profile changes stay NIEC's.
+91. **Agents are partners, and use the same pages as NIEC's teams** (the owner, on the design board, 10 Dec 2026). No "What NIEC needs from you": tasks between NIEC and an agent are tasks, on the portal's own Today ("Assigned to you", "Assigned by you"). "Your contact at NIEC" is **"Your account manager"** (the Business Development person at NIEC). The agent's **Today, Dashboard and All Students are the portal's own pages as a branch has them**, and the agent opens **the same student card** as every team, all scoped to its own students, with no University Partner, partner, NIEC rate or share. The agent changes no cell on All Students; on the card it writes notes, uploads its documents, gives and answers tasks, finds courses and shortlists. **Step by step:** Add student (details only), then Find course and Shortlist, then upload Documents, then **Request application submission** (one task to NIEC with the shortlisted courses, confirmed first). Stages, dates, source and profile changes stay NIEC's.
 
-## Built overnight for the owner to approve (10 to 11 Dec 2026, answer 85 proposed: Business Development's tools)
+## Built overnight for the owner to approve (10 to 11 Dec 2026, answer 92 proposed: Business Development's tools)
 
-85. *(Proposed, not yet approved by the owner.)* Business Development's tools, from AGENT-PORTAL-RESEARCH.md section 3: an **agent health list** (saved events only), **attention lines** on BD's Today (never automatic messages), an **onboarding checklist** per agent, a **contact log**, an agent's page with quality signals and a printable **intake review**. Admin and the Manager see the health list and checklist under Partners > Agents even while BD is switched off (answer 76.7). New stored data: the checklist ticks and the contact log (agent-bd.json or the agent's entry). Built in the demo; not live until the owner approves.
+92. *(Proposed, not yet approved by the owner.)* Business Development's tools, from AGENT-PORTAL-RESEARCH.md section 3: an **agent health list** (saved events only), **attention lines** on BD's Today (never automatic messages), an **onboarding checklist** per agent, a **contact log**, an agent's page with quality signals and a printable **intake review**. Admin and the Manager see the health list and checklist under Partners > Agents even while BD is switched off (answer 76.7). New stored data: the checklist ticks and the contact log (agent-bd.json or the agent's entry). Built in the demo; not live until the owner approves.
     Built: `student-details/bd-api.js` (routes `/api/bd/health`, `/api/bd/attention`, `/api/bd/agents/:id`, its `checks` and `contacts`),
     `bd-health.js` (BD's Dashboard opens on Agent health, beside Students by stage; `/bd/agents` and `/bd/agent?id=`), `bd-today.js` (the
     lines on a BD login's Today only), `bd-agent-panel.js` (Partners > Agents: an "Agent health" button beside Add agent, and Onboarding in
     an opened agent), `bd.css`. Stored in `agent-bd.json` (`{ agents: { <id>: { checks, contacts } } }`, daily copy `agent-bd-*.json.gz`,
     `agentBd` in every daily backup). See `test/bd-85.test.js`.
 
-## The owner's answers (11 Dec 2026, morning, answer 86: the agent portal approved)
+## The owner's answers (11 Dec 2026, morning, answer 93: the agent portal approved)
 
-86. **The agent portal is approved to go into master and live** (the owner, 11 Dec 2026, after the night's rounds 2 to 13 and the
+93. **The agent portal is approved to go into master and live** (the owner, 11 Dec 2026, after the night's rounds 2 to 13 and the
     design board "Agent portal, every screen"), with Business Development built but **switched off** until the owner asks (76.7).
     1. **The new stored data is approved:** registration requests; each agent's bank details (account number sealed), logo and
-       certificate (answer 83); `agentPayments` (earned, paid, payment requests with invoices, answer 81); and Business Development's
-       `agent-bd.json` (onboarding checklist and contact log, answer 85). Old data is not changed.
+       certificate (answer 90); `agentPayments` (earned, paid, payment requests with invoices, answer 88); and Business Development's
+       `agent-bd.json` (onboarding checklist and contact log, answer 92). Old data is not changed.
     2. **A student an agent adds that NIEC already has** (another agent's or NIEC's own): the agent is told nothing about it; the
        task to sort it out goes to Admin while Business Development is off, then to Business Development.
     3. **The agent sees no Payment, CAS or Visa tab** on the card: only the steps (Payment made, CAS issued, Visa received), never
        their dates, amounts or details.
 
-## The owner's answers (11 Dec 2026, answer 87: the agent and the Mock Team's bookings)
+## The owner's answers (11 Dec 2026, answer 94: the agent and the Mock Team's bookings)
 
-87. **Three decisions on an agent's student and the mock** (the owner, 11 Dec 2026).
+94. **Three decisions on an agent's student and the mock** (the owner, 11 Dec 2026).
     1. **The agent sees its student's mock booking on the card's Mock tab:** the day, the time and with whom (the Mock Team person), as
        the booking saved them, and its state when the Mock Team (or the student) cancels it or the student moves it to another time
        ("Cancelled by the Mock Team", "Cancelled by the student", "Moved to another time"; a mock answered reads Held or Did not join).
@@ -699,3 +781,5 @@ works), `niec-release` (merge, test, upload, check), `niec-live-check` (live, re
        feedback written, or a Mock 5 to 7 on the card; decision 2), never because a payment, a CAS or a later step is saved. Branches
        keep their count (`branchInsights(..., { agent: true })`, `reachedOf` in branch-insights.js).
     3. **Tasks stay closed by hand** (decision 3): no change. See `test/round14.test.js`.
+
+Code comments and test names written on the agent branch before 11 Dec 2026 say answers 80 to 87 for what are now answers 87 to 94.

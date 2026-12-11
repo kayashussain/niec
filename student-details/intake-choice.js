@@ -96,8 +96,17 @@
       box.append(foot);
       host.replaceChildren(box);
       host.hidden = false;
+      // Answer 82.5 (the owner, 10 Dec 2026): the chosen tile has the keyboard when the page opens, but draws its focus ring only once it
+      // is reached with the keyboard (:focus-visible). Chrome counts this first focus as one from the keyboard, so the tile is marked
+      // `data-quiet` (no ring, universities-green.css) until a key is pressed on it or it loses the focus.
       const first = tiles.querySelector('.ic-tile.is-pick');
-      if (first) first.focus({ preventScroll: true });
+      if (first) {
+        first.dataset.quiet = '1';
+        const loud = () => { delete first.dataset.quiet; first.removeEventListener('keydown', loud); first.removeEventListener('blur', loud); };
+        first.addEventListener('keydown', loud);
+        first.addEventListener('blur', loud);
+        first.focus({ preventScroll: true, focusVisible: false });
+      }
       // How many universities have courses for each intake, and whether it is closed everywhere (filled in when the answer comes).
       counts().then((r) => {
         ((r && r.intakes) || []).forEach((x) => {

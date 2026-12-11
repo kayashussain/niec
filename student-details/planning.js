@@ -9,6 +9,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const TextCase = require('../shared/text-case'); // answer 86
 const { writeFileAtomic, snapshotDaily } = require('../shared/server-utils');
 const { isoDay } = require('./cards');
 const { dayWords } = require('../shared/teams');
@@ -168,6 +169,13 @@ function createPlanning(dir, { now = () => new Date() } = {}) {
       if (!spec) return { error: 'No such list.' };
       const data = load();
       const cleaned = spec.clean(input || {});
+      // Answer 86 (11 Dec 2026): an event's or campaign's name and place in proper capitals, when typed or changed (an entry saved again
+      // unchanged keeps its words).
+      if (list === 'events') {
+        const was = data.events.find((x) => x.id === (input && input.id)) || {};
+        if (cleaned.name && cleaned.name !== was.name) cleaned.name = TextCase.proper(cleaned.name, 'title');
+        if (cleaned.place && cleaned.place !== was.place) cleaned.place = TextCase.proper(cleaned.place, 'place');
+      }
       const problem = (spec.check && spec.check(input || {})) || spec.valid(cleaned);
       if (problem) return { error: problem };
       const id = /^[a-f0-9]{12}$/.test(input && input.id) ? input.id : '';

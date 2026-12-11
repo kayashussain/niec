@@ -216,7 +216,7 @@ test('Today, Option A: course and contact on each task, no course twice, Offer r
       const fake = await app('POST', `/api/cards/${id}/notes`, { text: 'Moved to Visa Issued', kind: 'stage' });
       assert.strictEqual(fake.status, 200);
       assert.strictEqual((await admin('GET', `/api/cards/${id}`)).json.card.notes.find((n) => n.text === 'Moved to Visa Issued').kind, 'note');
-      assert.strictEqual((await app('POST', `/api/cards/${id}/notes`, { text: 'Call back', next: '2099-99-99' })).status, 400);
+      assert.strictEqual((await app('POST', `/api/cards/${id}/notes`, { text: 'Call Back', next: '2099-99-99' })).status, 400);
       // A Mock Stage student (written outside the team's sheet) gets the same checks as the sheet: a blank source is filled in, a branch
       // too (the owner, 8 Dec 2026, answer 64); a made-up one never.
       const blankSrc = await addAt(admin, 'Mock Stage', { 'FIRST NAME': 'Ravi', 'LAST NAME': 'Demo', 'CONTACT NUMBER': '9800000089' });

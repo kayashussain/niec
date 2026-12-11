@@ -32,6 +32,7 @@ const Teams = require('../shared/teams');
 const AgentNames = require('../shared/agent-names');
 const IntakeWindow = require('./intake-window');
 const mailer = require('../shared/mailer');
+const TextCase = require('../shared/text-case'); // answer 86: proper capitals on every save
 const Fields = require('./card-fields');
 const { eventLabel, eventFor } = require('./source-options');
 const { ROW_ID, optionProblem, cleanOption } = require('./cards');
@@ -57,6 +58,7 @@ function createPortalApi({
   mockTeam = () => null, // Bookings (mock-team-api.js), for the Mock Team's Missing details
   offsiteOn = () => true, // whether the off-site backup is switched on (offsite.js): Admin's Today says so while it is not
   studentFiles = null, // each student's documents (student-files.js, version 1.6 task J)
+  caseLists = () => null, // answer 86: the known spellings of universities, courses, partners and sources (caps.js)
 }) {
   // ---- where to send a student's application: the portal link and email saved on Partner Universities ----
   // Names compared ignoring case, spaces, punctuation and a part in brackets ("Ulster University (QA)" is "Ulster University").
@@ -412,8 +414,8 @@ function createPortalApi({
   // ---- Fix round 2 (the second review of 4 Dec 2026): three more ways the values reached the teams ----
   // "Details to check": the checks about payment, CAS and visa (checksWorkedOut marks them stageTab) have these keys, and ticking one off
   // writes "Checked and correct: <the check's words>" in the notes. Both are left out for an account without the tabs.
-  const STAGE_CHECK_KEY = /^(pay-no-offer|order|visa-no-lodge|stage-no-date|pay-day-missing):/;
-  const STAGE_CHECK_NOTE = /^Checked and correct: (Payment made |(CAS requested|CAS received|Visa lodged|Visa received) \d|Visa received, but no visa lodge|Payment Date missing|At [^,]+, but no (Payment Date|CAS Received Date|Visa Lodge Date|Visa Received Date) is recorded)/;
+  const STAGE_CHECK_KEY = /^(pay-no-offer|order|visa-no-lodge|stage-no-date|pay-day-missing|visa-stage|visa-both):/;
+  const STAGE_CHECK_NOTE = /^Checked and correct: (Payment made |(CAS requested|CAS received|Visa lodged|Visa received) \d|Visa received, but no visa lodge|Payment Date missing|Visa received, but the student is|Both a visa received and a visa refused date|At [^,]+, but no (Payment Date|CAS Received Date|Visa Lodge Date|Visa Received Date) is recorded)/;
   // A removed task that had work on it is kept as a note: "Task removed (given by <who> to <team>[, it was done]): <task>\nUpdates: ...".
   // A payment, CAS or visa task is not sent to an account without the tabs unless it was for the person's own team or they gave it
   // (cardFor keepTask), so its note is not either. The note does not keep the task's kind, so it is read from the task's words as for a
@@ -1559,7 +1561,8 @@ function createPortalApi({
         // The feedback of a mock (the owner, 26 Nov 2026): the mock and its day are known (a booking, or a mock set on All Students); the team says whether the student
         // joined. Joined: the feedback. Did not join: the reason, in the note. Mock 5, 6 and 7 are kept on the student's card.
         const joined = f.joined !== false;
-        const words = text(f.feedback).slice(0, 1500);
+        // Answer 86: the feedback as notes are written, already in the answers shown before saving (the rule of 16 Nov 2026).
+        const words = TextCase.note(text(f.feedback).slice(0, 1500));
         if (joined && !words) return { error: 'Write the feedback.' };
         if (!joined && text(note).length < 3) return { error: 'Write why the student did not join, in the note.' };
         const asked = Number(f.slot) || 0;
@@ -1916,6 +1919,7 @@ function createPortalApi({
     if (row && typeof row === 'object') checksKept.set(row, { card: key, out });
     return out.slice();
   }
+  const VISA_NOT_RECEIVED_STAGES = ['Withdrawn', 'Visa Rejected', 'Hold', 'Defer', 'Inquiry'];
   function checksWorkedOut(row, card) {
     const d = (c) => isoDate(row[c]) || '';
     const out = [];
@@ -1939,6 +1943,15 @@ function createPortalApi({
       if (earlier && i > 1) add(`order:${steps[i][0]}:${b}:${earlier[0]}`, `${steps[i][1]} ${niceDay(b)} is before ${earlier[1].replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())} (${niceDay(earlier[0])}).`, true);
     }
     if (d('VISA RECEIVED DATE') && !d('VISA LODGE DATE')) add(`visa-no-lodge:${d('VISA RECEIVED DATE')}`, 'Visa received, but no visa lodge date is recorded.', true);
+    // Answer 82.1 (the owner, 10 Dec 2026): visa data that cannot be true. A saved Visa Received Date on a student whose stage says the
+    // visa never came (Withdrawn, Visa Rejected, Hold, Defer, Inquiry), or both a received and a refused day. Reported only; nothing is
+    // changed by itself: the person checks the stage or the day on the card.
+    {
+      const visaDay = d('VISA RECEIVED DATE');
+      const st = text(row[STATUS]);
+      if (visaDay && VISA_NOT_RECEIVED_STAGES.includes(st)) add(`visa-stage:${visaDay}:${st}`, `Visa received, but the student is ${st}: check the stage or the date.`, true);
+      if (visaDay && d('VISA REFUSED DATE')) add(`visa-both:${visaDay}:${d('VISA REFUSED DATE')}`, 'Both a visa received and a visa refused date: check which is right.', true);
+    }
     // Version 1.2 (the owner, 29 Nov 2026: "a stage is not an event"): a stage past a step whose day is missing. Only reported; nothing is
     // filled in. Until the day is saved, the Dashboard and Incentive do not count the step.
     {
@@ -2133,7 +2146,9 @@ function createPortalApi({
   const WORKSPACES = {
     admin: { title: 'Everything at a glance', tagline: 'Here is what needs attention across the whole consultancy today.', sections: ['check', 'inquiries', 'apply', 'passport', 'noSource', 'mock', 'offers', 'cas'], tiles: ['active', 'applied', 'visas'] },
     manager: { title: 'The consultancy at a glance', tagline: 'The numbers and the students waiting, to look at. Open the Dashboard for the full picture.', sections: ['check', 'inquiries', 'apply', 'passport', 'noSource', 'mock', 'offers', 'cas'], tiles: ['active', 'applied', 'visas'] },
-    application: { title: 'Application Team', tagline: 'Applications to submit, to chase and to complete.', sections: ['check', 'apply', 'passport', 'noUni', 'noOffer', 'offers'], tiles: ['toSubmit', 'waitingOffer', 'applied'] },
+    // Answer 82.2 (the owner, 10 Dec 2026): the Application Team's tile of the students it is working on (applied, no university answer yet)
+    // reads "Waiting for an answer"; its Dashboard keeps "Applied" for the whole intake (MY_KPI.submitted).
+    application: { title: 'Application Team', tagline: 'Applications to submit, to chase and to complete.', sections: ['check', 'apply', 'passport', 'noUni', 'noOffer', 'offers'], tiles: ['toSubmit', 'waitingOffer', 'applied'], labels: { applied: 'Waiting for an answer' } },
     mock: { title: 'Mock Team', tagline: 'Mocks to schedule and feedback to write.', sections: ['mock', 'mockFeedback', 'preCas'], tiles: ['atMock', 'toSchedule', 'feedbackMissing'] },
     followup: { title: 'Follow-up Team', tagline: 'Inquiries that have gone quiet and students who deferred.', sections: ['inquiries', 'noSource', 'defer'], tiles: ['inquiries', 'toFollow', 'deferred'] },
     // Business Development (answer 76): the agents' students it follows.
@@ -2165,7 +2180,7 @@ function createPortalApi({
     // branch's own stay stored, but that branch no longer sees them: listed here so Admin can reassign them (every intake, hidden ones too).
     ['crossBranch', 'Tasks given to another branch', "Given before 9 Dec 2026 to a branch the student does not belong to: that branch no longer sees them. Open the student and reassign each task"],
   ];
-  const WORK_CHECKS = /^(stage-no-date:|order:|offer-before-app:|visa-no-lodge:|pay-day-missing:)/; // a step past a missing day, or days in the wrong order
+  const WORK_CHECKS = /^(stage-no-date:|order:|offer-before-app:|visa-no-lodge:|pay-day-missing:|visa-stage:|visa-both:)/; // a step past a missing day, or days in the wrong order
   function workListsOf(all, todayIso) {
     const wb = getWorkbook();
     const lists = Object.fromEntries(WORK_LISTS.map(([key, title, hint]) => [key, { key, title, hint, stage: '', rows: [] }]));
@@ -2288,6 +2303,10 @@ function createPortalApi({
     const bookedRows = () => { if (!booked) { const mt = mockTeam(); booked = mt ? mt.openRows() : new Set(); } return booked; };
     for (const { sheet, row } of visibleStudents(user)) {
       const stage = text(row[STATUS]);
+      // "Visas (every intake)": every saved Visa Received Date, as the Dashboard counts each intake's visas (decision 2), also of a
+      // student withdrawn or moved on since (account A's numbers round, 10 Dec 2026: 54 here against 56 on the Dashboards).
+      const visa = reached(row, stage).visa;
+      if (visa) totals.visas += 1;
       const card = all[row._id] || { notes: [], messages: [] };
       const last = lastContactAt(card);
       const lastDay = last ? dayNo(officeDay(last)) : null;
@@ -2295,17 +2314,21 @@ function createPortalApi({
       // Details that do not add up, at any stage (see checksOf).
       const wrong = checksFor(user, { sheet, row }, card);
       if (wrong.length) add('check', wrong.map((c) => c.text).join(' '), wrong.length);
+      // Answer 82.1: a branch's Missing details lists impossible visa data too, at any stage (its other lines are for students in progress).
+      if (branchLook) wrong.filter((c) => /^(visa-stage|visa-both):/.test(c.key)).forEach((c) => missOne(row, sheet, c.text));
       if (stage === 'Defer') {
         totals.deferred += 1;
         if (lastDay === null || now - lastDay >= 14) add('defer', lastDay === null ? 'No contact recorded' : `Last contact ${now - lastDay} days ago`, lastDay === null ? 999 : now - lastDay);
         continue;
       }
       if (Teams.LEFT_STAGES.includes(stage)) continue; // left the way (shared/teams.js; Defer is counted just above; version 1.6: PCI Failed too)
-      const visa = reached(row, stage).visa;
-      if (visa) { totals.visas += 1; continue; }
-      totals.active += 1;
+      if (visa) continue; // counted above
+      // In progress as the Dashboard's "still active" (dashboard-stats.js): a student at Visa Issued with the day missing is not open
+      // work (it is listed under Details to check); counted here before, 173 against the Dashboards' 172 (numbers round, 10 Dec 2026).
+      const open = stage !== 'Visa Issued';
+      if (open) totals.active += 1;
       if (branchLook) missingOf(row, sheet, card, stage, wrong);
-      if (isoDate(row['APPLICATION SUBMISSION DATE'])) totals.applied += 1; // version 1.2: a real day, not any text
+      if (open && isoDate(row['APPLICATION SUBMISSION DATE'])) totals.applied += 1; // version 1.2: a real day, not any text
       const created = dateOf(row['APPLICATION SUBMISSION DATE']);
       if (stage === 'Inquiry') totals.inquiries += 1;
       if (stage === 'Mock Stage') totals.atMock += 1;
@@ -2393,7 +2416,7 @@ function createPortalApi({
       mockTeam: Teams.ownTeamMock(user), // the Mock Team's Today in the same look (the owner, 23 Nov 2026, approved design)
       appTeam: Teams.ownTeamApplication(user), // the Missing details tab is drawn in the Application Team's own look for that team only (the owner, 23 Nov 2026)
       branchTeam: branchLook, // a branch's Today in the same look, with Needs attention under it (the owner, 26 Nov 2026)
-      tiles: space.tiles.map((k) => ({ key: k, label: TILE_LABEL[k], value: value[k] })),
+      tiles: space.tiles.map((k) => ({ key: k, label: (space.labels || {})[k] || TILE_LABEL[k], value: value[k] })),
       ...(Teams.hasAdminRights(user) ? { work: workListsOf(all, today) } : {}),
       // Grouped by intake, newest first (answer 73: every open intake is listed), then the most missing first.
       missing: missing ? [...missing.values()].sort((a, b) => intakeRank(b.intake) - intakeRank(a.intake) || b.lines.length - a.lines.length || a.name.localeCompare(b.name)) : null,
@@ -2726,9 +2749,10 @@ function createPortalApi({
   // Only the tabs this account sees (Teams.cardTabs); upload only where it may upload. An upload writes the file and Activity, nothing
   // else: no stage moves and no day is written.
   async function handleCardFile(req, res, urlPath) {
-    const m = /^\/api\/cards\/([\w-]{1,64})\/files\/([a-z0-9-]{2,48})$/.exec(urlPath);
+    // Answer 83 (the owner, 10 Dec 2026): ".../files/<type>/remove" takes one file off (POST, ?slot=N).
+    const m = /^\/api\/cards\/([\w-]{1,64})\/files\/([a-z0-9-]{2,48})(\/remove)?$/.exec(urlPath);
     if (!m) return false;
-    const [, rowId, key] = m;
+    const [, rowId, key, removing] = m;
     const found = rowIndex().get(rowId);
     if (!canSee(req.user, found)) { sendJSON(res, 404, { error: 'No such student, or the student is not in your list.' }); return true; }
     const type = Fields.documentType(key);
@@ -2740,6 +2764,23 @@ function createPortalApi({
     const record = (action, line) => activity.record(req, req.user, action, { app: 'Student documents', changes: [line] });
     // Which of the type's three files (the owner, 5 Dec 2026): ?slot=2 or 3; the first when not given.
     const slotAsked = new URL(req.url, 'http://x').searchParams.get('slot');
+    // Review 7: the upload time of the file the card showed in that place ("none": empty), so a file moved or changed by someone else
+    // meanwhile is never removed or replaced by mistake (409). Not sent (an older page): as before.
+    const atAsked = new URL(req.url, 'http://x').searchParams.get('at');
+    const size = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+    if (removing) {
+      // Remove one file (answer 83): whoever may upload on the tab. The index first, then the file; the later files move down. One Activity
+      // line naming what went. Nothing else changes: no stage, no date (decision 2).
+      if (req.method !== 'POST') { send(res, 405, 'Method not allowed'); return true; }
+      if (!tabs.upload[type.tab]) { sendJSON(res, 403, { error: 'Your account can view and download this document, not remove it.' }); return true; }
+      const out = studentFiles.remove(rowId, key, slotAsked === null ? 1 : slotAsked, nameOf(found.row) || 'Student', atAsked || null);
+      if (out.error) { sendJSON(res, out.status || 400, { error: out.error }); return true; }
+      const g = out.removed;
+      const on = (() => { const d = g.uploadedAt ? officeDay(g.uploadedAt) : ''; const p = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d); return p ? `${Number(p[3])} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][Number(p[2]) - 1]} ${p[1]}` : 'an unknown day'; })();
+      record('Removed a document', `${who}: removed ${type.name} (${g.name}, ${size(g.size)}, uploaded by ${g.uploadedBy || 'someone'} on ${on})${out.moved.length ? `; ${out.moved.map((x) => `file ${x.from} is now file ${x.to}`).join(', ')}` : ''}`);
+      sendJSON(res, 200, { ok: true, removed: g, moved: out.moved, documents: studentFiles.listFor(rowId, tabs.tabs) });
+      return true;
+    }
     if (req.method === 'GET') {
       const file = studentFiles.file(rowId, key, slotAsked ? Number(slotAsked) : 1);
       if (!file) { sendJSON(res, 404, { error: 'No file of this type yet.' }); return true; }
@@ -2761,15 +2802,35 @@ function createPortalApi({
       sendJSON(res, e.statusCode || 400, { error: e.statusCode === 413 ? 'That file is bigger than 5 MB. Choose it again so it is made smaller first, or save it as a PDF and upload again.' : e.message });
       return true;
     }
-    const out = studentFiles.save(rowId, key, nameOf(found.row) || 'Student', ext, bytes, by(req), slotAsked ? Number(slotAsked) || -1 : 0);
+    // Answer 85: the same file as one kept under another of this student's documents is not saved until the person says so (&confirm=1):
+    // a warning, never a block.
+    const same = studentFiles.sameAs(rowId, key, bytes);
+    const confirmed = new URL(req.url, 'http://x').searchParams.get('confirm') === '1';
+    if (same && !confirmed) { sendJSON(res, 409, { error: `This is the same file as the ${same.type} (${same.name}).`, warning: 'same-file', other: same.type, otherName: same.name }); return true; }
+    const out = studentFiles.save(rowId, key, nameOf(found.row) || 'Student', ext, bytes, by(req), slotAsked ? Number(slotAsked) || -1 : 0, atAsked || null);
     if (out.error) { sendJSON(res, out.status || 400, { error: out.error, ...(out.full ? { full: true } : {}) }); return true; }
-    const size = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
-    record(out.replaced ? 'Replaced a document' : 'Uploaded a document', `${who}: ${out.replaced ? 'replaced' : 'uploaded'} ${type.name}${out.entry.slot > 1 ? ` file ${out.entry.slot}` : ''} (${out.entry.name}, ${size(out.entry.size)})${out.replaced ? `; the file before (${out.replaced.name}, uploaded by ${out.replaced.uploadedBy || 'someone'}) was deleted` : ''}`);
+    record(out.replaced ? 'Replaced a document' : 'Uploaded a document', `${who}: ${out.replaced ? 'replaced' : 'uploaded'} ${type.name}${out.entry.slot > 1 ? ` file ${out.entry.slot}` : ''} (${out.entry.name}, ${size(out.entry.size)})${out.replaced ? `; the file before (${out.replaced.name}, uploaded by ${out.replaced.uploadedBy || 'someone'}) was deleted` : ''}${same ? `; uploaded although it matched ${same.type} (${same.name})` : ''}`);
     sendJSON(res, 200, { ok: true, document: out.entry, replaced: out.replaced, documents: studentFiles.listFor(rowId, tabs.tabs) });
     return true;
   }
   const studentFilesMax = () => require('./student-files').MAX_BYTES;
   // What an option holds about an application (not a shortlisted course): the Follow-up Team never writes these.
+  // Answer 84: the intakes after this one, in the order All Students has them (the next first); hidden ones are not offered.
+  const laterIntakes = (sheetId) => { const all = getWorkbook().sheets; const i = all.findIndex((s) => s.id === sheetId); return i === -1 ? [] : all.slice(i + 1).filter((s) => !s.hidden).map((s) => ({ id: s.id, name: s.name })); };
+  const DEFER_REFUSAL = 'Only Admin and the Manager choose the intake a student is deferred to.';
+  // Who changes the Defer Offer days: as the Offer received day (Teams.canEdit), on a student this account may change, with the
+  // Application tab's edit (the Application Team, Admin, the Manager, a branch on its own students; never the Mock or Follow-up Team).
+  const deferDatesRight = (user, found) => canChange(user, found) && Boolean(cardTabsOf(user, found).edit.application) && Teams.canEdit(user, 'OFFER RECEIVED DATE', found.row);
+  // A sheet saved before answer 84 gets the two columns beside the offer day (workbook.js does it at every load; here for a sheet in hand).
+  const withDeferColumns = (sheet) => {
+    let cols = Array.isArray(sheet.columns) ? sheet.columns : [];
+    [['DEFER OFFER REQUESTED DATE', 'OFFER RECEIVED DATE'], ['DEFER OFFER RECEIVED DATE', 'DEFER OFFER REQUESTED DATE']].forEach(([c, after]) => {
+      if (cols.includes(c)) return;
+      const i = cols.indexOf(after);
+      cols = i === -1 ? [...cols, c] : [...cols.slice(0, i + 1), c, ...cols.slice(i + 1)];
+    });
+    return cols === sheet.columns ? sheet : { ...sheet, columns: cols };
+  };
   const APPLICATION_KEYS = ['applied', 'offer', 'offerType', 'refused', 'withdrawn', 'skipped', 'reason', 'whyCode', 'sent', 'rank', 'taskId'];
 
   async function handleCard(req, res, urlPath) {
@@ -2786,7 +2847,7 @@ function createPortalApi({
       }
       return sendPlainJSON(to, status, b);
     };
-    const m = /^\/api\/cards\/([\w-]{1,64})(?:\/(profile|notes|options|messages|source|sheet|tasks|checks|intake)(?:\/([a-z0-9]{6,32}|preview|send))?(\/delete)?)?$/.exec(urlPath);
+    const m = /^\/api\/cards\/([\w-]{1,64})(?:\/(profile|notes|options|messages|source|sheet|tasks|checks|intake|defer|deferral)(?:\/([a-z0-9]{6,32}|preview|send))?(\/delete)?)?$/.exec(urlPath);
     if (!m) return false;
     const [, rowId, part, sub, del] = m;
     let found = rowIndex().get(rowId);
@@ -2822,7 +2883,9 @@ function createPortalApi({
           tabs: cardTabsOf(req.user, found),
           documents: studentFiles ? studentFiles.listFor(rowId, cardTabsOf(req.user, found).tabs) : [],
           ...(Teams.seesStageTabs(req.user, found.row) ? { fees: feesOf(found.row) } : {}),
-          can: { edit: editable, ...(Teams.watchOnly(req.user) && !editable ? { note: true, watch: true } : {}), removeAnyNote: Teams.hasAdminRights(req.user), source: editable && cardTabsOf(req.user, found).edit.profile && Teams.canEdit(req.user, 'STUDENT SOURCE', found.row), cols: editable ? Object.keys(CARD_COLUMNS).filter((c) => cardColOk(req.user, c, found.row) && (Teams.seesStageTabs(req.user, found.row) || !Teams.STAGE_TAB_COLUMNS.includes(c))) : [], assign: !stoppedViewOnly(req.user, found) && Teams.followupGivesTask(req.user, found.row) && Teams.taskTeamsForRow(assignTeamsFor(req.user), found.row).length > 0, sendCourses: Teams.followupSends(req.user, found.row), withdraw: !stoppedViewOnly(req.user, found) && !found.sheet.hidden && Teams.withdrawsAny(req.user, found.row), reasons: Fields.LOST_REASONS, removeAnyTask: canAssign(req.user), myTeams: taskTeamsOf(req.user), readOnly: Teams.isReadOnly(req.user), intake: Teams.hasAdminRights(req.user) },
+          can: { edit: editable, ...(Teams.watchOnly(req.user) && !editable ? { note: true, watch: true } : {}), removeAnyNote: Teams.hasAdminRights(req.user), source: editable && cardTabsOf(req.user, found).edit.profile && Teams.canEdit(req.user, 'STUDENT SOURCE', found.row), cols: editable ? Object.keys(CARD_COLUMNS).filter((c) => cardColOk(req.user, c, found.row) && (Teams.seesStageTabs(req.user, found.row) || !Teams.STAGE_TAB_COLUMNS.includes(c))) : [], assign: !stoppedViewOnly(req.user, found) && Teams.followupGivesTask(req.user, found.row) && Teams.taskTeamsForRow(assignTeamsFor(req.user), found.row).length > 0, sendCourses: Teams.followupSends(req.user, found.row), withdraw: !stoppedViewOnly(req.user, found) && !found.sheet.hidden && Teams.withdrawsAny(req.user, found.row), reasons: Fields.LOST_REASONS, removeAnyTask: canAssign(req.user), myTeams: taskTeamsOf(req.user), readOnly: Teams.isReadOnly(req.user), intake: Teams.hasAdminRights(req.user), deferDates: Boolean(Fields.deferredOf(found.row)) && deferDatesRight(req.user, found) },
+          // Answer 84: where a deferred student came from and when (the card's banner); null for every other student.
+          deferral: (() => { const d = Fields.deferredOf(found.row); return d ? { from: text(d.from), to: text(d.to), on: text(d.on) } : null; })(),
           // Answer 78: the intakes as All Students lists them (newest first), for the Intake of Edit profile: Admin and the Manager only.
           ...(Teams.hasAdminRights(req.user) ? { intakes: [...getWorkbook().sheets].reverse().map((s) => ({ id: s.id, name: s.name })) } : {}),
           // Answer 70 (9 Dec 2026): tasks never cross branches. Of the branches, only this student's own is offered (none for a student of
@@ -2850,6 +2913,14 @@ function createPortalApi({
         const shown = entry ? messageFor(req.user, found, entry, Teams.seesStageTabs(req.user, found.row) ? [] : stageValuesOf(found.row, card), words || '') : null;
         if (!entry) sendJSON(res, 404, { error: 'No such message.' });
         else sendJSON(res, 200, { message: shown.message, text: shown.text || '' });
+        return true;
+      }
+      // Answer 84: what "Defer" on All Students asks Admin and the Manager about this student: whether it has an application (then it
+      // keeps its progress and the window asks for the intake) and the later intakes, the next one first.
+      if (part === 'defer' && !sub && !del) {
+        if (!Teams.hasAdminRights(req.user)) { sendJSON(res, 403, { error: DEFER_REFUSAL }); return true; }
+        const later = laterIntakes(found.sheet.id);
+        sendJSON(res, 200, { application: Fields.hasApplication(found.row, (card && card.options) || []), from: { id: found.sheet.id, name: found.sheet.name }, stage: text(found.row[STATUS]), name: nameOf(found.row) || '', intakes: later, next: later.length ? later[0].id : '' });
         return true;
       }
       send(res, 405, 'Method not allowed');
@@ -2891,10 +2962,89 @@ function createPortalApi({
       sendJSON(res, 200, { ok: true, from: { id: found.sheet.id, name: found.sheet.name }, to: { id: target.id, name: target.name }, revision: next.revision });
       return true;
     }
+    // Answer 84 (the owner, 10 Dec 2026): a deferred student who has an application keeps its progress. Admin or the Manager chooses the
+    // intake (a later one; the window offers the next first); the row goes to the end of that intake with every cell and mark, the card
+    // untouched, at Application Stage, and the row keeps where from and when (`_deferredFrom`). One line in Notes and history (its words
+    // "Deferred from" let the figures tell the two intakes apart, as for a student deferred at Inquiry) and one in Activity. Nothing is
+    // filled in: the Defer Offer days and the Deferred Offer Letter are asked on the card. A student with no application is refused here:
+    // All Students defers it as before (Inquiry, the next intake). `from` is the intake the window showed (a student moved meanwhile: 409).
+    if (part === 'defer') {
+      if (sub || del) { send(res, 404, 'Not found'); return true; }
+      if (!Teams.hasAdminRights(req.user)) { sendJSON(res, 403, { error: DEFER_REFUSAL }); return true; }
+      const body = await bodyOf(req, res);
+      if (!body) return true;
+      if (!refresh()) { sendJSON(res, 404, { error: 'No such student, or the student is not in your list.' }); return true; }
+      const wb = getWorkbook();
+      if (text(body.from) !== found.sheet.id) {
+        sendJSON(res, 409, { error: `${nameOf(found.row) || 'This student'} was moved to ${found.sheet.name} while this window was open. Nothing was changed. Close the window to see it.`, intake: found.sheet.name });
+        return true;
+      }
+      if (!Fields.hasApplication(found.row, (card && card.options) || [])) { sendJSON(res, 400, { error: 'This student has no application yet, so Defer works as before: the student goes to the next intake at Inquiry.' }); return true; }
+      const target = laterIntakes(found.sheet.id).find((s) => s.id === text(body.to));
+      if (!target) { sendJSON(res, 400, { error: 'Choose a later intake to defer to.' }); return true; }
+      const stageWas = text(found.row[STATUS]);
+      const on = cards.today();
+      const moved = { ...found.row, [STATUS]: 'Application Stage', _deferredFrom: { from: found.sheet.name, fromId: found.sheet.id, to: target.name, toId: target.id, on, by: by(req) } };
+      delete moved._deferredInto; // the mark of a student brought back at Inquiry: this one is not at Defer
+      const next = { ...wb, revision: wb.revision + 1, sheets: wb.sheets.map((sh) => {
+        if (sh.id === found.sheet.id) return { ...sh, rows: sh.rows.filter((r) => r._id !== rowId) };
+        if (sh.id === target.id) return withDeferColumns({ ...sh, rows: [...sh.rows, moved] });
+        return sh;
+      }) };
+      try { writeWorkbook(next, req.user && req.user.id); } catch (e) { console.error('[defer]', e); sendJSON(res, 500, { error: 'The change could not be saved on the server. Please try again in a moment.' }); return true; }
+      const line = `Deferred from ${found.sheet.name} to ${target.name}, kept at Application Stage${stageWas && stageWas !== 'Application Stage' ? ` (was ${stageWas})` : ''}. Everything on the student is kept; the Defer Offer days and the Deferred Offer Letter are asked on the Application tab.`;
+      try { cards.addNote(rowId, { kind: 'stage', text: line }, by(req)); cards.setFollow(rowId, { from: found.sheet.name }, by(req)); } catch (e) { console.error('[defer note]', e); }
+      note(req, [`${nameOf(found.row) || 'A student'}: deferred from ${found.sheet.name} to ${target.name} with the application kept (stage ${stageWas || 'empty'} to Application Stage)`], 'Deferred a student');
+      sendJSON(res, 200, { ok: true, from: { id: found.sheet.id, name: found.sheet.name }, to: { id: target.id, name: target.name }, stage: 'Application Stage', revision: next.revision });
+      return true;
+    }
+    // Answer 84: the Defer Offer Requested and Received days of a deferred student, by whoever may change the Application tab's days
+    // (the Application Team, Admin, the Manager, a branch on its own students: as the Offer received day). A real day, not in the
+    // future, received not before requested; shown first (`preview`) and written only once confirmed (the rule of 16 Nov 2026).
+    if (part === 'deferral') {
+      if (sub || del) { send(res, 404, 'Not found'); return true; }
+      const body = await bodyOf(req, res);
+      if (!body) return true;
+      if (!refresh()) { sendJSON(res, 404, { error: 'No such student, or the student is not in your list.' }); return true; }
+      if (!deferDatesRight(req.user, found)) { sendJSON(res, 403, { error: 'The Defer Offer days are changed by the Application Team, Admin, the Manager or the student\'s branch.' }); return true; }
+      if (!Fields.deferredOf(found.row)) { sendJSON(res, 400, { error: 'Only a deferred student has Defer Offer days.' }); return true; }
+      const fields = body.fields && typeof body.fields === 'object' ? body.fields : {};
+      const changes = {};
+      for (const col of Object.keys(fields)) {
+        if (!Fields.DEFER_COLUMNS.includes(col)) { sendJSON(res, 400, { error: 'That detail cannot be changed here.' }); return true; }
+        const v = realDay(fields[col]);
+        if (v === null) { sendJSON(res, 400, { error: `${Fields.DEFER_LABELS[col]}: choose a real date.` }); return true; }
+        if (v !== text(found.row[col])) changes[col] = v;
+      }
+      if (body.seen && typeof body.seen === 'object') {
+        const clash = Object.keys(changes).find((c) => Object.prototype.hasOwnProperty.call(body.seen, c) && text(found.row[c]) !== text(body.seen[c]) && text(found.row[c]) !== changes[c]);
+        if (clash) { sendJSON(res, 409, { error: `${Fields.DEFER_LABELS[clash]} was changed by someone else while this window was open. Nothing was saved. Close the window to see it, then make your change again.`, changedMeanwhile: clash }); return true; }
+      }
+      const refused = Fields.deferDatesProblem({ ...found.row, ...changes }, cards.today());
+      if (refused) { sendJSON(res, 400, { error: refused }); return true; }
+      if (body.preview === true) {
+        sendJSON(res, 200, { preview: { changes: Object.keys(changes).map((c) => ({ column: c, label: Fields.DEFER_LABELS[c], from: shown(found.row[c]), to: shown(changes[c]) })), warnings: [], kept: [`Stage: stays ${text(found.row[STATUS]) || 'as it is'}. Saving never moves the stage.`] } });
+        return true;
+      }
+      if (body.confirmed !== true) { sendJSON(res, 400, { error: 'Check the days before saving: open the window again and confirm what will be saved.' }); return true; }
+      if (!Object.keys(changes).length) { sendJSON(res, 200, { ok: true, changed: [] }); return true; }
+      const wb = getWorkbook();
+      const next = { ...wb, revision: wb.revision + 1, sheets: wb.sheets.map((sh) => (sh.id !== found.sheet.id ? sh : withDeferColumns({ ...sh, rows: sh.rows.map((r) => (r._id === rowId ? { ...r, ...changes } : r)) }))) };
+      try { writeWorkbook(next, req.user && req.user.id); } catch (e) { console.error('[defer days]', e); sendJSON(res, 500, { error: 'The change could not be saved on the server. Please try again in a moment.' }); return true; }
+      noteCardChanges(req, rowId, Object.keys(changes).map((c) => [Fields.DEFER_LABELS[c], found.row[c], changes[c]]));
+      note(req, Object.keys(changes).map((c) => `${nameOf(found.row) || 'A student'} › ${Fields.DEFER_LABELS[c]}: "${text(found.row[c]) || '(blank)'}" → "${changes[c] || '(blank)'}"`));
+      sendJSON(res, 200, { ok: true, changed: Object.keys(changes) });
+      return true;
+    }
     // Tasks: Admin and the Manager give one to a team (and remove it); the team (or Admin and the Manager) marks it complete or not.
     if (part === 'tasks') {
       const body = await bodyOf(req, res);
       if (!body) return true;
+      // Answer 86: the words a person types for a task (the task, a comment, the reason it moved) as notes are written (shared/text-case.js).
+      ['text', 'comment', 'reason'].forEach((k) => { if (typeof body[k] === 'string') body[k] = TextCase.note(body[k]); });
+      // The few words written when a task is marked as done too (the day run of 11 Dec 2026: "Mock interview 2 set for 14 Dec 2026.
+      // student asked for a morning slot." went into Notes and history and REMARKS as typed), so Check before saving shows them so.
+      if (body.finish && typeof body.finish === 'object' && typeof body.finish.note === 'string') body.finish.note = TextCase.note(body.finish.note);
       if (!refresh()) { sendJSON(res, 404, { error: 'No such student, or the student is not in your list.' }); return true; }
       const who2 = nameOf(found.row) || 'a student';
       let out;
@@ -3104,6 +3254,14 @@ function createPortalApi({
     // Version 1.6, task J: the universities and applications are on the Application tab; the Mock Team looks at them only. The Follow-up
     // Team keeps the Shortlist it makes from Universities (version 1.6 C4) on the students it works on (Inquiry, Defer, Hold, Withdrawn: answer 40):
     // adding a course, taking one off and giving them to the Application Team; it never records an application, an offer or a refusal.
+    // Answer 86: a university option's university and course written properly (the known spelling when it is one), its note and reason
+    // as notes. The send-to-team and remove requests carry none of these.
+    if (part === 'options' && body && typeof body === 'object') {
+      const lists = caseLists();
+      if (typeof body.university === 'string') body.university = TextCase.proper(body.university, 'title', lists && lists.university);
+      if (typeof body.course === 'string') body.course = TextCase.proper(body.course, 'title', lists && lists.course);
+      ['note', 'reason'].forEach((k) => { if (typeof body[k] === 'string') body[k] = TextCase.note(body[k]); });
+    }
     if (part === 'options' && !cardTabsOf(req.user, found).edit.application) {
       const shortlistOnly = cardTabsOf(req.user, found).shortlist && (sub === 'send' || Boolean(del) || (!sub && !APPLICATION_KEYS.some((k) => text(body[k]))));
       if (!shortlistOnly) { sendJSON(res, 403, { error: cardTabsOf(req.user, found).shortlist ? 'Your team shortlists courses; the Application Team records applications and offers.' : 'Your team can view the applications, not change them.' }); return true; }
@@ -3129,7 +3287,7 @@ function createPortalApi({
         if (clash) { sendJSON(res, 409, clash); return true; }
       }
       if (body.markSaved) { input.savedAt = new Date().toISOString(); input.savedBy = String(by(req) || '').slice(0, 80); }
-      out = cards.setProfile(rowId, input, by(req));
+      out = cards.setProfile(rowId, TextCase.forProfile(input, card.profile, caseLists()), by(req)); // answer 86: places and remarks written properly
       if (!out.error) {
         const changed = Fields.PROFILE_FIELDS.filter((f) => f.key !== 'savedAt' && f.key !== 'savedBy' && (card.profile[f.key] || '') !== (out.card.profile[f.key] || ''))
           .map((f) => `${who} › ${f.label}: "${card.profile[f.key] || '(blank)'}" → "${out.card.profile[f.key] || '(blank)'}"`);
@@ -3142,7 +3300,7 @@ function createPortalApi({
       const next = text(body.next);
       if (next && (!realDay(next) || next <= cards.today())) { sendJSON(res, 400, { error: 'The next follow-up date is after today.' }); return true; } // a real day ("2099-99-99" is not)
       // The stage lines and "no answer" lines are written by Student Recruit 360 itself (server.js, followAction): a person's note is always a note.
-      out = cards.addNote(rowId, { text: body.text, kind: ['stage', 'try'].includes(text(body.kind)) ? 'note' : body.kind }, by(req));
+      out = cards.addNote(rowId, { text: TextCase.note(body.text), kind: ['stage', 'try'].includes(text(body.kind)) ? 'note' : body.kind }, by(req));
       if (!out.error && next) cards.setFollow(rowId, { next: { date: next, by: by(req), at: out.note.at } }, by(req));
       if (!out.error) note(req, [`${who}: added a note${next ? `, next follow-up ${niceDay(next)}` : ''}`]);
     } else if (part === 'sheet') {
@@ -3163,6 +3321,8 @@ function createPortalApi({
           if (v === null && body.undo === true && wasReplaced(rowId, col, body.fields[col])) v = text(body.fields[col]);
           // (Version 1.6: a column with a list of choices says its choices, not "not a real date".)
           if (v === null) { sendJSON(res, 400, { error: col === 'CONTACT NUMBER' ? 'That phone number does not look right. Use digits, for example 9800000001.' : (Teams.CHOICES[col] && Teams.rowProblem({}, { [col]: text(body.fields[col]) })) || amountWords(col) || `${Fields.columnLabel(col)}: choose a real date.` }); return true; }
+          // Answer 86: a name, place or note as it will be saved, so the card's "changed" line says the same (shared/text-case.js).
+          if (v && body.undo !== true && v !== text(found.row[col])) v = TextCase.forColumn(col, v, caseLists());
           if (v !== text(found.row[col])) changes[col] = v;
         }
       }
@@ -3330,7 +3490,7 @@ function createPortalApi({
       PARTS.forEach(([k, key]) => { if (body[k] !== undefined && text(body[k]) !== before[k]) prof[key] = text(body[k]); });
       let saved = { card: cards.get(rowId) };
       if (Object.keys(prof).length) {
-        saved = cards.setProfile(rowId, prof, by(req));
+        saved = cards.setProfile(rowId, TextCase.forProfile(prof, (cards.get(rowId) || {}).profile, caseLists()), by(req)); // answer 86
         if (saved.error) { sendJSON(res, 400, { error: saved.error }); return true; }
       }
       const p1 = (saved.card && saved.card.profile) || {};
@@ -3431,7 +3591,11 @@ function createPortalApi({
       // already set is never written over.
       let autoPartner = '';
       if (before && !text(before.partner) && !text(body.partner) && !hasAnswer(before) && hasAnswer(body)) {
-        autoPartner = routeFor(text(body.university) || before.university);
+        // The application All Students names already has its partner there (the day run of 11 Dec 2026: the card read "through
+        // Oxford International Education Group" beside All Students' "QA"): that partner is the one set, so the card keeps it too.
+        const sheetRow = (rowIndex().get(rowId) || {}).row || {};
+        const sheetPartner = squash(sheetRow['UNIVERSITY NAME']) === squash(text(body.university) || before.university) ? text(sheetRow[PARTNER]) : '';
+        autoPartner = sheetPartner || routeFor(text(body.university) || before.university);
         if (autoPartner) body.partner = autoPartner;
       }
       if (text(body.applied) || text(body.offer)) keepSheetDays(rowId, by(req)); // before this option is given a day
@@ -3600,10 +3764,11 @@ function createPortalApi({
     // The first inquiry day is the day the student is added, unless the list it came from says when they enquired. A lead list can
     // also say the level of study the student asked about.
     const asked = /^\d{4}-\d{2}-\d{2}$/.test(text(profile.inquiryDate)) && text(profile.inquiryDate) <= cards.today() ? text(profile.inquiryDate) : cards.today();
-    const saved = cards.setProfile(rowId, { sourceDetail: profile.sourceDetail, sourceRemarks: profile.sourceRemarks || '', inquiryDate: asked, ...(asked === text(profile.inquiryDate) && /^\d{1,2}:\d{2} (am|pm)$/.test(text(profile.inquiryTime)) ? { inquiryTime: text(profile.inquiryTime) } : {}), ...(Fields.STUDY_LEVELS.includes(profile.studyLevel) ? { studyLevel: profile.studyLevel } : {}), ...(Fields.DISTRICTS.includes(profile.livesIn) ? { livesIn: profile.livesIn } : {}), ...(/^[a-f0-9]{12}$/.test(text(profile.fromList)) ? { fromList: text(profile.fromList) } : {}),
+    // Answer 86: the places, the source words and the remarks written properly (shared/text-case.js), as the student's name on the row.
+    const saved = cards.setProfile(rowId, TextCase.forProfile({ sourceDetail: profile.sourceDetail, sourceRemarks: profile.sourceRemarks || '', inquiryDate: asked, ...(asked === text(profile.inquiryDate) && /^\d{1,2}:\d{2} (am|pm)$/.test(text(profile.inquiryTime)) ? { inquiryTime: text(profile.inquiryTime) } : {}), ...(Fields.STUDY_LEVELS.includes(profile.studyLevel) ? { studyLevel: profile.studyLevel } : {}), ...(Fields.DISTRICTS.includes(profile.livesIn) ? { livesIn: profile.livesIn } : {}), ...(/^[a-f0-9]{12}$/.test(text(profile.fromList)) ? { fromList: text(profile.fromList) } : {}),
       // From the passport, and how a Social Media student came (cleanProfile keeps only what is valid).
-      ...Object.fromEntries(['dob', 'passportNo', 'address', 'nationality', 'sourcePlatform', 'sourceWay'].filter((k) => text(profile[k]) && !(k === 'dob' && text(profile[k]) > cards.today())).map((k) => [k, text(profile[k])])) }, by(req));
-    if (!saved.error && text(body.note)) cards.addNote(rowId, { text: body.note, kind: 'note' }, by(req));
+      ...Object.fromEntries(['dob', 'passportNo', 'address', 'nationality', 'sourcePlatform', 'sourceWay'].filter((k) => text(profile[k]) && !(k === 'dob' && text(profile[k]) > cards.today())).map((k) => [k, text(profile[k])])) }, {}, caseLists()), by(req));
+    if (!saved.error && text(body.note)) cards.addNote(rowId, { text: TextCase.note(body.note), kind: 'note' }, by(req));
     tagReceiving(req, rowId, profile.sourceDetail);
     return { status: 200, json: { ok: true, id: rowId, sheetId: sheet.id, revision: getWorkbook().revision } };
   }
@@ -3723,7 +3888,7 @@ function createPortalApi({
       if (!text(card.profile[k])) blanks[k] = v;
       else if (text(card.profile[k]).toLowerCase() !== v.toLowerCase()) differs.push(`${k === 'dob' ? 'Date of birth' : k === 'passportNo' ? 'Passport number' : k.charAt(0).toUpperCase() + k.slice(1)}: ${v}`);
     });
-    if (Object.keys(blanks).length) cards.setProfile(row._id, blanks, by(req));
+    if (Object.keys(blanks).length) cards.setProfile(row._id, TextCase.forProfile(blanks, {}, caseLists()), by(req)); // answer 86
     const lines = [differs.length ? `Added again by ${req.user.name}, with different details (the ones above are kept): ${differs.join('; ')}.` : '', text(body.note)].filter(Boolean);
     if (lines.length) cards.addNote(row._id, { kind: 'note', text: lines.join(' ').slice(0, 4000) }, by(req));
     note(req, [`${nameOf(row) || 'a student'}: added again, filled in ${Object.keys(fill).length + Object.keys(blanks).length} missing detail(s) instead of a duplicate`], 'Filled in a student');
@@ -3816,7 +3981,7 @@ function createPortalApi({
     const found = rowIndex().get(x.id);
     if (!found) return { error: 'This student was not found. They may have been removed; reload the page.' };
     if (Object.keys(news.fill).length) { const r = setColumns(req, found, news.fill); if (r.error) return r; }
-    if (Object.keys(news.profile).length) cards.setProfile(x.id, news.profile, by(req));
+    if (Object.keys(news.profile).length) cards.setProfile(x.id, TextCase.forProfile(news.profile, {}, caseLists()), by(req)); // answer 86
     (news.untidy || []).forEach((noteId) => cards.removeNote(x.id, noteId, by(req), true));
     const words = [intro, news.differs.length ? `The list also gave ${news.differs.join(' and ')} (the ones on the sheet are kept).` : '', news.extra ? `${news.extra}.` : ''].filter(Boolean).join(' ');
     if (words && (intro || news.differs.length || news.extra)) cards.addNote(x.id, { kind: 'note', text: words }, by(req));

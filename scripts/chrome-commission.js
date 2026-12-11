@@ -227,5 +227,83 @@ ${L} body dialog.p-dialog.pp-part-dialog .pp-row-remove:hover { background: #fef
 ${A} body dialog.p-dialog.pp-part-dialog .pp-rows-add { margin-top: 10px; height: 30px; min-height: 30px; padding: 0 12px; border-radius: 8px; font: 500 13px ${PLEX}; box-shadow: none; }
 ${L} body dialog.p-dialog.pp-part-dialog .pp-rows-add { background: #e6f2ea; border: 0; color: #14532d; }
 ${A} body dialog.p-dialog.pp-part-dialog .p-msg:empty { display: none; }
+
+/* The owner (11 Dec 2026): "a good professional front end ... and how it shows the commission structure". The saved table of an intake
+   in the panel's own width: the level (or the university) with its notes under it, the commission right-aligned in tabular figures, a
+   percentage plain, a fixed amount marked "fixed", tiers as a small ladder; the search, the level and the grouping stay at the top while
+   a long table scrolls, the column names under them and each university's band under those. The panel never jumps when a field
+   inside it takes the focus (the sheet clips, it does not scroll). Display only: nothing stored changes. */
+${A} body ${SH} .bp-sheet { overflow: clip; }
+${A} body ${SH} .bp-panel.cs-panel { overflow: clip; }
+${A} body ${SH} .bp-visas { grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 8px; }
+${A} body ${SH} .bp-visas > div { padding: 10px 12px; }
+${A} body ${SH} .bp-visas span { font: 400 12px/1.3 ${PLEX}; }
+${A} body ${SH} .bp-visas b { font: 600 20px/1.3 ${PLEX}; font-variant-numeric: tabular-nums; }
+${L} body ${SH} .bp-visas b { color: #16181d; }
+${A} body ${SH} .cs-panel .cs-loading { margin: 4px 0 0; font: 400 13px ${PLEX}; }
+${L} body ${SH} .cs-panel .cs-loading { color: #69707c; }
+${A} body ${SH} .cs-panel .cs-block-acts a { display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 4px; font: 500 13px ${PLEX}; text-decoration: none; }
+${L} body ${SH} .cs-panel .cs-block-acts a { color: #14532d; }
+${L} body ${SH} .cs-panel .cs-block-acts a:hover { text-decoration: underline; }
+${A} body ${SH} .cs-panel .cs-block-acts .cs-pdf { display: inline-block; max-width: 260px; line-height: 30px; }
+${A} body ${SH} .cs-panel .cs-glance { display: flex; flex-wrap: wrap; gap: 4px 6px; margin: 6px 0 0; }
+${A} body ${SH} .cs-panel .cs-glance-part { padding: 0 8px; border-radius: 6px; font: 500 12px/22px ${PLEX}; font-variant-numeric: tabular-nums; white-space: nowrap; }
+${L} body ${SH} .cs-panel .cs-glance-part { background: #f0f2f5; color: #3d434d; }
+${A} body ${SH} .cs-panel .cs-common { margin: 0 0 8px; padding: 8px 10px; border-radius: 8px; }
+${L} body ${SH} .cs-panel .cs-common { background: #f6f7f9; border: 1px solid #eceef2; }
+${A} body ${SH} .cs-panel .cs-common-line { display: flex; gap: 8px; margin: 0; font: 400 12px/1.45 ${PLEX}; }
+${A} body ${SH} .cs-panel .cs-common-line + .cs-common-line { margin-top: 4px; }
+${A} body ${SH} .cs-panel .cs-common-who { flex: none; font-weight: 600; }
+${L} body ${SH} .cs-panel .cs-common-who { color: #16181d; }
+${L} body ${SH} .cs-panel .cs-common-text { color: #3d434d; }
+/* The tools, sticky at the top of the panel's scroll. */
+${A} body ${SH} .cs-panel .cs-tools-bar { position: sticky; top: -20px; z-index: 3; margin: 0; padding: 10px 0 8px; }
+${L} body ${SH} .cs-panel .cs-tools-bar { background: #fff; }
+${A} body ${SH} .cs-panel .cs-tools-row { display: flex; gap: 8px; align-items: center; min-width: 0; }
+${A} body ${SH} .cs-panel .cs-tools-row .cs-find { flex: 1 1 160px; min-width: 0; width: auto; margin: 0; }
+${A} body ${SH} .cs-panel .cs-tools-row select { flex: 0 1 auto; width: auto; min-width: 0; max-width: 46%; height: 34px; min-height: 34px; padding: 0 28px 0 10px; border-radius: 8px; font: 500 13px ${PLEX}; box-shadow: none; text-overflow: ellipsis; }
+${L} body ${SH} .cs-panel .cs-tools-row select { border: 1px solid #e7e9ee; background-color: #fff; color: #16181d; }
+${L} body ${SH} .cs-panel .cs-tools-row select:focus { border-color: #166534; outline: 0; box-shadow: 0 0 0 3px #e6f2ea; }
+${A} body ${SH} .cs-panel .cs-tools-bar .cs-shown { margin: 6px 0 0; }
+/* The table: the level with its notes, the commission, Edit and Remove. */
+${A} body ${SH} .cs-panel .cs-read col.cs-col-l { width: auto; }
+${A} body ${SH} .cs-panel .cs-read col.cs-col-c { width: 176px; }
+${A} body ${SH} .cs-panel .cs-read col.cs-col-a { width: 64px; }
+${A} body ${SH} .cs-panel .cs-read thead th { position: sticky; top: var(--cs-top, 0px); z-index: 2; padding: 7px 8px; font: 500 12px/16px ${PLEX}; }
+${L} body ${SH} .cs-panel .cs-read thead th { background: #fafbfc; color: #69707c; box-shadow: inset 0 -1px 0 #e7e9ee; border-bottom: 0; }
+${A} body ${SH} .cs-panel .cs-read thead th.cs-h-c { text-align: right; padding-right: 10px; }
+${A} body ${SH} .cs-panel .cs-read tbody.cs-group.is-current tr.cs-group-head th { position: sticky; top: calc(var(--cs-top, 0px) + var(--cs-th, 0px)); z-index: 1; }
+${L} body ${SH} .cs-panel .cs-read tr.cs-group-head th { box-shadow: inset 0 -1px 0 #eceef2; border-bottom: 0; }
+${A} body ${SH} .cs-panel .cs-read tbody.cs-group.is-solo tr.cs-group-head { display: none; }
+${A} body ${SH} .cs-panel .cs-read .cs-u-count:empty { display: none; }
+${A} body ${SH} .cs-panel .cs-read td { padding: 8px 8px; vertical-align: top; }
+${A} body ${SH} .cs-panel .cs-read td.cs-l { white-space: normal; overflow-wrap: break-word; }
+${A} body ${SH} .cs-panel .cs-read .cs-l-name { display: block; font: 500 13px/18px ${PLEX}; }
+${L} body ${SH} .cs-panel .cs-read .cs-l-name { color: #16181d; }
+${A} body ${SH} .cs-panel .cs-read .cs-l-sub { display: block; font: 400 12px/16px ${PLEX}; }
+${L} body ${SH} .cs-panel .cs-read .cs-l-sub { color: #69707c; }
+${A} body ${SH} .cs-panel .cs-read .cs-n { display: block; margin-top: 2px; font: 400 12px/16px ${PLEX}; }
+${L} body ${SH} .cs-panel .cs-read .cs-n { color: #69707c; }
+${A} body ${SH} .cs-panel .cs-read td.cs-c { padding-right: 10px; text-align: right; white-space: normal; overflow-wrap: break-word; font: 400 13px/18px ${PLEX}; font-variant-numeric: tabular-nums; }
+${A} body ${SH} .cs-panel .cs-read td.cs-c[data-shape="text"] { text-align: left; }
+${A} body ${SH} .cs-panel .cs-read td.cs-c[data-shape="text"] .cs-com-text { font: 400 12px/16px ${PLEX}; }
+${L} body ${SH} .cs-panel .cs-read td.cs-c[data-shape="text"] .cs-com-text { color: #3d434d; }
+${A} body ${SH} .cs-panel .cs-read .cs-com-view { display: block; }
+${A} body ${SH} .cs-panel .cs-read .cs-val { font: 600 14px/18px ${PLEX}; font-variant-numeric: tabular-nums; white-space: nowrap; }
+${L} body ${SH} .cs-panel .cs-read .cs-val { color: #14532d; }
+${A} body ${SH} .cs-panel .cs-read .cs-unit { display: inline-block; margin-left: 6px; padding: 0 5px; border-radius: 4px; font: 500 10px/16px ${PLEX}; letter-spacing: .02em; text-transform: uppercase; vertical-align: 1px; }
+${L} body ${SH} .cs-panel .cs-read .cs-unit { background: #f0f2f5; color: #69707c; }
+${A} body ${SH} .cs-panel .cs-read .cs-com-rest { display: block; margin-top: 2px; font: 400 12px/16px ${PLEX}; text-align: right; }
+${L} body ${SH} .cs-panel .cs-read .cs-com-rest { color: #69707c; }
+${A} body ${SH} .cs-panel .cs-read .cs-ladder { display: grid; grid-template-columns: auto auto; justify-content: end; column-gap: 10px; row-gap: 1px; }
+${A} body ${SH} .cs-panel .cs-read .cs-step { display: contents; }
+${A} body ${SH} .cs-panel .cs-read .cs-step-who { font: 400 12px/18px ${PLEX}; text-align: left; white-space: nowrap; font-variant-numeric: tabular-nums; }
+${L} body ${SH} .cs-panel .cs-read .cs-step-who { color: #69707c; }
+${A} body ${SH} .cs-panel .cs-read .cs-step-rate { font: 600 13px/18px ${PLEX}; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+${L} body ${SH} .cs-panel .cs-read .cs-step-rate { color: #14532d; }
+${A} body ${SH} .cs-panel .cs-read .cs-step + .cs-step .cs-step-who, ${A} body ${SH} .cs-panel .cs-read .cs-step + .cs-step .cs-step-rate { padding-top: 1px; }
+${A} body ${SH} .cs-panel .cs-read .cs-sr, ${A} body ${SH} .cs-panel .cs-read .cs-com-text.cs-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+${A} body ${SH} .cs-panel .cs-read td.cs-a { padding: 4px 4px; }
+${A} body ${SH} .cs-panel .cs-read tr.cs-group-head .cs-u-name { font-weight: 600; }
 `;
 };

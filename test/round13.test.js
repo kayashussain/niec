@@ -125,7 +125,7 @@ test('round 13: what Admin, the Manager and the Application Team receive about a
   const mine = (await asha('GET', '/api/tasks')).json.tasks.find((x) => x.id === req.id);
   assert.strictEqual(mine.asked.length, 2);
   assert.strictEqual(mine.contact.agent, d.agent.name);
-  assert.deepStrictEqual(mine.details.docs, { have: 0, need: 7 });
+  assert.deepStrictEqual(mine.details.docs, { have: 0, need: 6 } /* answer 80 (master): English test and MOI are one document */);
   assert.strictEqual(mine.agentId, undefined, 'the Application Team has no Payments to the agent');
   // The other teams are told nothing new: no agent's name on a task (answer 68's rule for who sees it is agentShownTo).
   for (const u of ['bikram', 'sunita', 'chitwan']) {
@@ -142,7 +142,7 @@ test('round 13: what Admin, the Manager and the Application Team receive about a
   assert.ok([403, 404].includes((await (await d.client('agentowner'))('GET', '/api/agent-requests/waiting')).status), 'an agent is refused');
   // The invoice: View opens it in the browser, Download saves it.
   const pay = (await owner('GET', `/api/agents/${d.agent.id}/payments`)).json;
-  const r = pay.requests.find((x) => x.note === 'Round 13 request');
+  const r = pay.requests.find((x) => /^Round 13 request$/i.test(x.note)); // answer 86: "Round 13 Request"
   const viewed = await owner('GET', `/api/agents/${d.agent.id}/payments/requests/${r.id}/invoice?open=1`);
   assert.strictEqual(viewed.status, 200);
   const login = await fetch(d.base + '/api/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username: 'owner', password: d.PASSWORD }) });
@@ -157,7 +157,7 @@ test('round 13: what Admin, the Manager and the Application Team receive about a
   assert.strictEqual((await owner('POST', `/api/agents/${d.agent.id}/payments/paid`, { date: new Date().toISOString().slice(0, 10), amount: '700', currency: 'GBP', studentId: d.visa.id, note: 'Bank transfer (made up)' })).status, 200);
   const st = (await (await d.client('agentowner'))('GET', '/api/agent/earnings')).json;
   assert.ok(st.paid.some((p) => p.amount === 700 && p.studentId === d.visa.id), 'the agent sees the payment');
-  assert.strictEqual(st.requests ? st.requests.find((x) => x.note === 'Round 13 request').status : st.students.find((s) => s.id === d.visa.id).request.status, 'Paid');
+  assert.strictEqual(st.requests ? st.requests.find((x) => /^Round 13 request$/i.test(x.note)).status : st.students.find((s) => s.id === d.visa.id).request.status, 'Paid');
 });
 
 test('round 13: the morning in the browser at 1366 x 768, and nothing spills at 910 or 2040', { timeout: 300000, skip: !playwright && 'Playwright is not installed' }, async (t) => {
@@ -238,7 +238,7 @@ test('round 13: the morning in the browser at 1366 x 768, and nothing spills at 
   const text = await box.innerText();
   assert.match(text, /Courses the agent asked for/i);
   assert.match(text, /Course 2\s+MSc Public Health at University of Greenwich \(Postgraduate\)/);
-  assert.match(text, /Documents\s+0 of 7 received/);
+  assert.match(text, /Documents\s+0 of 6 received/);
   assert.doesNotMatch(text, /University\s+Missing/);
   assert.ok(await spill(s) <= 0);
   await s.ctx.close();

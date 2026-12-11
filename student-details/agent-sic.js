@@ -16,6 +16,7 @@
 // in the data folder under agent-invoices/<agent id>/<request id>.pdf.
 
 const fs = require('fs');
+const TextCase = require('../shared/text-case'); // answer 86
 const path = require('path');
 const crypto = require('crypto');
 const Teams = require('../shared/teams');
@@ -206,7 +207,7 @@ function createAgentSic({ agents, activity, portal, cards, agentPortal, dataDir,
     // Round 5: one of the agent's own students without a saved Visa Received Date is told why (answer 9: a student earns with the visa).
     if (!f && studentId && ownRows(card).some((x) => x.row._id === studentId)) { sendJSON(res, 400, { error: 'NIEC has not saved this student\'s visa yet. You can ask for a payment once it is saved.' }); return true; }
     if (!f) { sendJSON(res, 400, { error: 'Choose the student the payment is for (one of your students with the visa).' }); return true; }
-    const note = str(q.get('note') || '', 500);
+    const note = TextCase.note(str(q.get('note') || '', 500)); // answer 86: as a team's note
     let invoice = null;
     if (bytes && bytes.length) {
       if (!looksLike('.pdf', bytes)) { sendJSON(res, 400, { error: 'The invoice needs to be a PDF.' }); return true; }

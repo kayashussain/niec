@@ -289,7 +289,8 @@
   // the words back instead of starting empty.
   const threadDrafts = new Map();
   // A name typed all in capitals (or all small) reads "Sanjip Kumar Mahto" on tasks and notifications; the sheet keeps it as typed.
-  const niceName = (name) => String(name || '').split(/\s+/).map((w) => (w.length > 1 && (w === w.toUpperCase() || w === w.toLowerCase()) ? w.charAt(0).toUpperCase() + w.slice(1).toLowerCase() : w)).join(' ');
+  // A short surname of capitals only with no vowel (KC, BK, GC) is kept as it is written: "Dipak KC", never "Dipak Kc".
+  const niceName = (name) => String(name || '').split(/\s+/).map((w) => (/^[B-DF-HJ-NP-TV-Z]{2,3}$/.test(w) ? w : w.length > 1 && (w === w.toUpperCase() || w === w.toLowerCase()) ? w.charAt(0).toUpperCase() + w.slice(1).toLowerCase() : w)).join(' ');
   const initialsOf = (name) => String(name || '?').split(/\s+/).filter(Boolean).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
   // A day as people say it: "Today", "Tomorrow", else "Wed 18 Nov". `today`: YYYY-MM-DD.
   function dayLabel(iso, today) {
@@ -1248,6 +1249,52 @@
       body.append(ask, sure);
     }).then(() => saved);
   }
+  // Answer 84 (the owner, 10 Dec 2026): Defer on a student who has an application, for Admin and the Manager. "Defer to which intake?"
+  // with the later intakes (the next one chosen first), then what will be saved, then the move on the server (POST /api/cards/:id/defer).
+  // The student keeps everything and comes to that intake at Application Stage; nothing is filled in. Resolves true once saved.
+  // `o`: { rowId, name, stage, from: { id, name }, intakes: [{ id, name }], next }.
+  function deferDialog(o) {
+    let saved = false;
+    return dialog('Defer to which intake?', (body, close) => {
+      const dlg = body.closest('dialog'); if (dlg) dlg.classList.add('p-wd', 'p-defer'); // the canvas window, as Move to Withdrawn
+      const ask = el('div', 'p-wd-step');
+      const sure = el('div', 'p-wd-step');
+      sure.hidden = true;
+      const who = niceName(o.name || 'The student');
+      ask.append(el('p', 'p-muted p-small', `${who} has an application, so the progress is kept: the student moves from ${o.from.name} to the intake you choose, at Application Stage, with every detail, document, note and task. The card then asks for the Defer Offer Requested Date, the Defer Offer Received Date and the Deferred Offer Letter.`));
+      const pick = field('Defer to', { kind: 'select', choices: (o.intakes || []).map((x) => [x.id, x.name]), value: o.next || '', required: true, wide: true });
+      { const blank = pick.input.querySelector('option[value=""]'); if (blank) blank.remove(); pick.input.value = o.next || ((o.intakes || [])[0] || {}).id || ''; } // the next intake is chosen: no "Choose..." line
+      const g = el('div', 'p-form'); g.append(pick.wrap);
+      const msg = el('div', 'p-msg');
+      const foot = el('div', 'p-dialog-foot');
+      const next = h('button', { class: 'btn btn-primary', type: 'button' }, 'Next');
+      next.addEventListener('click', () => {
+        const to = (o.intakes || []).find((x) => x.id === pick.input.value);
+        if (!to) { msg.textContent = 'Choose the intake.'; msg.className = 'p-msg error'; return; }
+        msg.textContent = ''; msg.className = 'p-msg';
+        sure.replaceChildren();
+        checkSummary(sure, [
+          { kind: 'changes', title: 'What will be saved', items: [{ label: 'Intake', from: o.from.name, to: to.name }, { label: 'Application Status', from: o.stage || '(empty)', to: 'Application Stage' }] },
+          { kind: 'list', title: 'Notes and history', items: [`Deferred from ${o.from.name} to ${to.name}, kept at Application Stage`] },
+        ]);
+        sure.append(el('p', 'ck-quiet', 'Written with your name and today\'s date. No task is given and no date is filled in.'));
+        const err = el('div', 'p-msg');
+        const f2 = el('div', 'p-dialog-foot');
+        const yes = h('button', { class: 'btn btn-primary', type: 'button' }, 'Yes, defer');
+        yes.addEventListener('click', async () => {
+          yes.disabled = true;
+          try { await api(`/api/cards/${encodeURIComponent(o.rowId)}/defer`, { from: o.from.id, to: to.id }); saved = to; close(true); } catch (e) { err.textContent = e.message; err.className = 'p-msg error'; yes.disabled = false; }
+        });
+        f2.append(h('button', { class: 'btn', type: 'button', onclick: () => { sure.hidden = true; ask.hidden = false; } }, 'Back'), yes);
+        sure.append(err, f2);
+        ask.hidden = true; sure.hidden = false;
+        yes.focus();
+      });
+      foot.append(h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Cancel'), next);
+      ask.append(g, msg, foot);
+      body.append(ask, sure);
+    }).then(() => saved);
+  }
   // The kinds a task's own team is given them with (assign-task.js kindsFor, the owner, 7 Dec 2026), so Edit and Change the tag never
   // offer the Mock Team's kinds on an Application Team task or the reverse. Unknown team: every kind still offered, as before.
   const kindsForTask = (task) => {
@@ -1371,5 +1418,5 @@
     if (root.PhoneLink) { root.PhoneLink.openChat({ id, number, name, text }); return; }
     window.open(`https://wa.me/${number}${text ? `?text=${encodeURIComponent(text)}` : ''}`, '_blank', 'noopener');
   }
-  root.Portal = { checkSummary, withdrawDialog, dateText, requiredMark, doneDialog, whatsapp, niceName, reopenDialog, taskThread, taskRoute, handOn, editTask, scheduleTask, dayLabel, taskMenu, taskCard, taskBadges, tagPicker, taskPriority, tagOf, tagLabel, celebrate, cheer, el, h, api, day, when, stageKind, stagePill, initials, number, rupees, percent, field, datalist, dialog };
+  root.Portal = { checkSummary, withdrawDialog, deferDialog, dateText, requiredMark, doneDialog, whatsapp, niceName, reopenDialog, taskThread, taskRoute, handOn, editTask, scheduleTask, dayLabel, taskMenu, taskCard, taskBadges, tagPicker, taskPriority, tagOf, tagLabel, celebrate, cheer, el, h, api, day, when, stageKind, stagePill, initials, number, rupees, percent, field, datalist, dialog };
 })(this);

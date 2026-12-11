@@ -521,3 +521,56 @@ Needs the owner (not built):
   is a look question page by page, not a speed change.
 - **A first visit in a new browser draws Today in Google Sans for a moment** (and fetches it, 37 KB) until the account's kind is known;
   the account comes inside the page, so it could be set before the first picture. A look change for one moment; left as it is.
+
+## All Students: the students asked for as the page arrives (10 Dec 2026: speed round 3)
+
+Live, read only (Admin, 1366 x 768, 383 students, Jan Intake 2027 342): All Students drew in 4.0 to 5.3 s in three openings tonight
+(drawcheck had printed 8.0 s on waves 66 and 67, 4.9 s on wave 65; waves 66 and 67 changed nothing on this page's path, and the CPU
+work is 0.3 s, so the 8 s was the line and the host). The waterfall: the page at 0.9 s; then its own style sheet and scripts (first
+visit 1.4 to 1.8 s); only then could session.js run and ask for the students (`/api/data`, 1.2 s more); the drawing 0.3 to 0.4 s.
+The display placeholders (answer 80), settleSheet, presence and the security post were each a few ms or ran beside the list.
+
+| # | Change | Code |
+|---|---|---|
+| S1 | All Students names `/api/data` and `/api/event-tags` at the top of the page (`<link rel="preload" as="fetch" crossorigin>`), so the browser asks them as the page arrives, beside the style sheets and scripts. session.js asks the same addresses and is handed that one answer (one request each; Chrome's own log shows no unused preload). Not with `?backup=`, not for an answer already inside the page; the Follow-up Team's page is not touched. | `student-details/early-answers.js` (withEarlyFetches) |
+
+Demo at 342 students of one intake, live-like line (850 ms a trip, 6 Mbit/s), first visit after Today, median of 5 alternating runs:
+3.05 s before, 2.54 s after; processor slowed four times, median of 3: 3.71 s before, 3.63 s after. Nothing on the page changes.
+Guarded by `test/speed-round3.test.js`; `test/speed-1-5-early.test.js` accepts a question asked from the top of the page.
+
+## The other main pages: what they still asked late (10 Dec 2026: speed round 4)
+
+Round 3's idea (the page names at its top what its scripts will ask) tried on Today, the student card, the Dashboard, Partners (each
+tab), Universities, Interview guidelines and Events. First measured where each page's questions start. Live, read only (one Admin
+login, GET only plus login, logout, the security post and presence; 9 page loads), office line, first visit after Today:
+
+| Page | Asked only after the scripts (start, answer) | Drawing waits for it? |
+|---|---|---|
+| Today, Dashboard, Partners (Partner Universities, B2B, Agents, Apply through), Events | nothing (their first answers come inside the page, version 1.5) | no change needed |
+| Student card | `/api/partner-choices` (3.68 s, 4.59 s) | no: asked only so Add application or the application's Edit opens at once, and only when the card offers either; not named (the server would have to copy the card's rights and tabs to know) |
+| Universities, no intake in the address | `/api/facts/intakes` (3.87 s, 4.91 s), `/api/readings` (3.89 s, 5.13 s) | the counts on the intake tiles; asked only when this tab has no intake chosen, which the server cannot know: not named (it would often go unused) |
+| Universities, intake in the address | `/api/readings` (4.84 s, 5.78 s) | Admin's line when a data reading fails |
+| Universities, a branch (demo) | `/api/branch-universities` | "Your students" on the list |
+| Interview guidelines | `/api/guidelines/<id>?view=1` (4.27 s, 5.23 s) | yes: the Word guideline the page opens on |
+
+| # | Change | Code |
+|---|---|---|
+| S4a | Universities names `/api/readings` at its top (every account, every opening; not with `?backup=`, where readings-line.js asks nothing). | `early-answers.js` (FETCH_EARLY) |
+| S4b | A branch's Universities names `/api/branch-universities` too. Every other account is refused it (403), so it is named for a branch only. | `server.js` (servePage, `early`) |
+| S4c | Interview guidelines names the Word guideline it opens first: the University named in the address (from a task on Today), else the first University with a file; its first file in the order of the kinds; only a Word file (.docx, .doc), which the page asks by script. A PDF (a frame) or a picture is not named. Worked out from the list already inside the page, exactly as the page chooses. | `early-answers.js` (firstGuidelineRead) |
+
+Each is asked once, by the page itself (Chrome's log shows the parser, never a second request, never an unused preload), with the same
+login, the same address and the same way of asking. Demo, live-like line (850 ms a trip, 6 Mbit/s), first visit after Today, median of
+5 alternating runs of the old and the new code:
+
+| Page (account) | Measured | Before | After |
+|---|---|---|---|
+| Interview guidelines (Admin) | the Word guideline on screen | 3.20 s | 2.19 s |
+| Universities, January 2027 (a branch) | "Your students" on the list | 3.20 s | 2.69 s |
+| Universities, January 2027 (a branch) | the list first drawn | 2.22 s | 2.26 s (the answer now shares the line with the scripts) |
+| Universities, January 2027 (Admin) | the readings answer in | 2.93 s | 1.73 s |
+| Universities, January 2027 (Admin) | the list first drawn | 2.20 s | 2.19 s |
+| Universities, no intake (Admin) | the intake question drawn | 2.19 s | 2.20 s |
+
+Nothing on any page changes. Guarded by `test/speed-round4.test.js` (who is sent which, only answers the account is given, and in the
+browser each asked once with no warning).

@@ -129,7 +129,7 @@ test('1. a registration never takes over an existing agent; linking is Admin\'s 
   await anon('POST', '/api/agent-register', fresh);
   const made = await owner('POST', `/api/agent-requests/${(await requestOf(owner, fresh.username)).id}/approve`, {});
   assert.strictEqual(made.status, 200, made.text);
-  assert.strictEqual(made.json.agent.name, fresh.company);
+  assert.strictEqual(made.json.agent.name.toLowerCase(), fresh.company.toLowerCase()); // answer 86: the name in proper capitals
 });
 
 test('2. an agent card named "Agent" sees no student of no named agent; reserved and short names are refused', async (t) => {
@@ -178,7 +178,7 @@ test('3. an agent task\'s new words never name a partner; the agent\'s own reque
   // The agent's own Request, its words changed at NIEC with a course line naming the partner.
   const ag = await client('agentowner');
   assert.strictEqual((await ag('POST', `/api/cards/${mine._id}/tasks`, { team: 'niec', tag: 'other', text: 'Please apply here' })).status, 200);
-  const req = (await owner('GET', `/api/cards/${mine._id}`)).json.card.tasks.find((x) => /^Request from the agent .*Please apply here$/.test(x.text));
+  const req = (await owner('GET', `/api/cards/${mine._id}`)).json.card.tasks.find((x) => /^Request from the agent .*Please apply here$/i.test(x.text)); // answer 86 writes it "Please Apply Here"
   const changed = await owner('POST', `/api/cards/${mine._id}/tasks/${req.id}`, { text: `${req.text}\n1. BSc Nursing at Made Up University, through Adventus` });
   assert.strictEqual(changed.status, 200, changed.text);
   const shown = [await ag('GET', '/api/tasks'), await ag('GET', `/api/cards/${mine._id}`)];

@@ -28,10 +28,10 @@ test('the same event twice is refused in plain words, the day as "7 Dec 2026"', 
   const { createPlanning } = require('../student-details/planning');
   const { tempDir } = require('./helpers/temp-dir');
   const planning = createPlanning(tempDir('sr360-night7c-'));
-  const ev = { name: 'Regression sweep fair', date: '2026-12-07', channel: 'Our office' };
+  const ev = { name: 'Regression Sweep Fair', date: '2026-12-07', channel: 'Our office' };
   assert.ok(!planning.save('events', ev, 'Owner').error);
   const again = planning.save('events', ev, 'Owner');
-  assert.strictEqual(again.error, '"Regression sweep fair" starting on 7 Dec 2026 is already in the list. Open it there to change it.');
+  assert.strictEqual(again.error, '"Regression Sweep Fair" starting on 7 Dec 2026 is already in the list. Open it there to change it.');
 });
 
 //   3 The card over a page (All Students' drawer) asked "Are you sure?" before leaving typed words; it is titled as the windows' own

@@ -12,6 +12,8 @@ Rina...): what a script does is recorded against them.
 ## Hard rules
 - READ ONLY: GET requests only, plus `POST /api/login` and `POST /api/logout`. In Playwright install a guard that aborts any
   other method. Never press Save, Delete, Upload, Yes, Remove, Merge, Send, Assign, Use this, Try again now.
+  The guard must let through `POST /api/security/automation` and `POST /api/presence`: every page sends them and All Students
+  waits for the first one before drawing (blocking it leaves the loading bars on for ever; it writes no student data).
 - The read guard pauses a team login after 150 students in 10 minutes (a real person is then locked out; this happened once).
   Stay under 40 student cards and 30 list loads per login per 10 minutes, 150 cards per login a day; one script per login at
   a time; never loop over every student; stop at once on a 403/423 or "paused". Log out at the end.

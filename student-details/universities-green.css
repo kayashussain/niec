@@ -354,11 +354,11 @@ html[data-theme="dark"] #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-ic-lang::
 /* U4: "All universities" is a quiet link with its arrow, not a button */
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody main.page > .page-head > div > a.btn.btn-sm { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 4px 0 !important; color: var(--uv-ink2) !important; font-size: 14px !important; font-weight: 500 !important; }
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody main.page > .page-head > div > a.btn.btn-sm:hover { color: var(--uv-green-t) !important; text-decoration: none !important; }
-/* Live check of 6 Dec, U1 and U2. The chosen intake tile has one 2px border: the focus the page gives it on opening draws no second
-   ring; another tile reached with the keyboard shows the ring. */
-#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .ic-tile.is-pick:focus, #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .ic-tile.is-pick:focus-visible { outline: none !important; box-shadow: none !important; }
-#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .ic-tile:not(.is-pick):focus { outline: none !important; }
-#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .ic-tile:not(.is-pick):focus-visible { outline: 2px solid var(--uv-green) !important; outline-offset: 2px !important; }
+/* Live check of 6 Dec, U1 and U2. The chosen intake tile has one 2px border. Answer 82.5 (the owner, 10 Dec 2026): every tile, the
+   suggested one too, shows the green ring only when reached with the keyboard (:focus-visible); none on a mouse press, and none for the
+   focus the page gives the chosen tile on opening (data-quiet, intake-choice.js) until a key is pressed on it. */
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .ic-tile:focus, #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .ic-tile[data-quiet]:focus-visible { outline: none !important; box-shadow: none !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .ic-tile:focus-visible:not([data-quiet]) { outline: 2px solid var(--uv-green) !important; outline-offset: 2px !important; box-shadow: none !important; }
 /* U2: Sort is one button, "Sort: Closing date" with the two arrows before it and a line chevron after; the list still opens on a click */
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody label.us-sort { display: inline-flex !important; align-items: center !important; gap: 6px !important; height: 34px !important; padding: 0 10px !important; border: 1px solid var(--uv-line) !important; border-radius: 8px !important; background: var(--uv-card) !important; color: var(--uv-ink) !important; font-size: 13px !important; font-weight: 500 !important; cursor: pointer !important; box-sizing: border-box !important; }
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody label.us-sort:hover { background: var(--uv-soft) !important; }

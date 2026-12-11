@@ -53,7 +53,7 @@ function createMockGuidelines(dir, { now = () => new Date() } = {}) {
     restoreAll(data) { if (data && Array.isArray(data.files)) write({ files: data.files }); },
     add({ university, universityId, kind, source, title, name, bytes, by }) {
       const uni = text(university, 160);
-      if (!uni) return { error: 'Choose the University first.' };
+      if (!uni) return { error: 'Choose the university first.' };
       if (!KINDS.includes(kind)) return { error: 'Choose the kind of guideline.' };
       // Where it came from is no longer asked (the owner, 28 Nov 2026); an older file keeps what it has, a new one has none.
       if (source && !SOURCES.includes(source)) return { error: 'Choose where it came from.' };

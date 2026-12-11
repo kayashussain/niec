@@ -39,6 +39,7 @@ const {
   rowProblem, addProblem, LEFT_STAGES,
 } = require('../shared/teams');
 const { buildDashboard } = require('./dashboard-stats');
+const caps = require('./caps'); // answer 86: proper capitals on every save
 const { createFacts, viewFacts, clean: cleanFact, partnerLogos } = require('./facts');
 const { createDirect, viewDirect, MAX_FILE_BYTES, fileWords } = require('./direct');
 const { createOffsite, settingsFrom } = require('./offsite');
@@ -260,6 +261,7 @@ const STATIC_FILES = {
   // Version 1.6, task J: the card's documents. doc-shrink.js makes a picture or a PDF 5 MB or smaller in the browser; the PDF reader
   // (pdf.js, Apache License 2.0, pinned, see vendor/README.md) is loaded only when a PDF over 5 MB is chosen, never when a page opens.
   '/doc-shrink.js': 'text/javascript; charset=utf-8',
+  '/doc-kind.js': 'text/javascript; charset=utf-8', // answer 85: does the document look like the one chosen? (read in the browser)
   '/vendor/pdf.min.mjs': 'text/javascript; charset=utf-8',
   '/vendor/pdf.worker.min.mjs': 'text/javascript; charset=utf-8',
   '/favicon.png': 'image/png',
@@ -310,12 +312,18 @@ const cards = createCards(DATA_DIR);
 const stageLog = require('./stage-log');
 const messages = createMessages(DATA_DIR);
 const courseLinks = createCourseLinks(DATA_DIR);
+// Each student's documents (version 1.6, task J): DATA_DIR/student-files, apart from data.json; their lists are in the daily backup (answer 81).
+// Shared by the card and the agent's own pages (answer 80.4).
+const studentFiles = require('./student-files').createStudentFiles({ dir: DATA_DIR });
 // The university pages' pictures, fetched once and kept in the data folder (media-cache.js).
 const { createMediaCache, pictureAddresses } = require('./media-cache');
 const { logoFinder } = require('./uni-logos');
 // The partners' logos in the code are pictures of the University pages too (facts.js shows them where a page has none of its own).
 const media = createMediaCache({ dir: DATA_DIR, allowed: () => { const set = pictureAddresses(facts.all()); partnerLogos().forEach((x) => { if (/^https:\/\//.test(x)) set.add(x); }); return set; } });
 // Pictures no page uses any more are taken out of the folder a minute after start and then once a day.
+// Security review 9 (answer 71): the teams that do not see the University Partner get each picture of Universities as the server's own copy
+// under a key (media-cache.js hide), never its address, which named the partner portal it was read from ("photos.applyboard.com").
+const pictureFree = (user, value) => (require('../shared/teams').seesPartner(user) ? value : media.hide(value));
 setTimeout(() => { try { media.prune(); } catch (e) { /* tried again tomorrow */ } }, 60000).unref();
 setInterval(() => { try { media.prune(); } catch (e) { /* tried again tomorrow */ } }, 24 * 3600 * 1000).unref();
 const sourceOptions = createSourceOptions(DATA_DIR);
@@ -342,7 +350,11 @@ const partnerProfile = require('./partner-profile').createPartnerProfile({ facts
 const backups = createBackups(DATA_DIR, () => ({
   // The partners' portal passwords go into the copy sealed, as they are kept in their files (secret-box.js; the owner, 28 Nov 2026).
   students: current, facts: facts.all(), partners: direct.sealedAll(),
-  cards: cards.all(), b2b: b2b.sealedAll(), agents: agents.sealedAll(), planning: planning.all(), templates: messages.stored(), sourceOptions: sourceOptions.stored(),
+  cards: cards.all(), b2b: b2b.sealedAll(), agents: agents.sealedAll(),
+  // Answer 81 (10 Dec 2026): the course links people found or typed, and each student's list of documents (the files stay in their
+  // folders), so a restore of the cards brings the whole card back.
+  courseLinks: courseLinks.stored(), studentDocuments: studentFiles.lists(),
+  planning: planning.all(), templates: messages.stored(), sourceOptions: sourceOptions.stored(),
   // The Mock Team's bookings and the list of interview guidelines (the files themselves stay in guideline-files/, as agreement files do).
   mockBookings: mockBookings.all(), mockGuidelines: mockGuidelines.all(),
   // Admin's Apply through choices.
@@ -748,7 +760,15 @@ function dataFileNow() {
   return fs.readFileSync(DATA_FILE);
 }
 
+// Answer 86 (11 Dec 2026): a person's save writes the names, places and notes it changed in proper capitals (caps.js, shared/text-case.js);
+// Student Recruit 360's own tidy-ups and a restore (no `by`) write exactly what they are given. How many cells were changed this way is
+// kept for the save's answer, so the page fetches what was really saved.
+let lastCaseFixes = 0;
 function writeWorkbook(workbook, by = null) {
+  lastCaseFixes = 0;
+  if (by && workbook && workbook !== current) {
+    try { lastCaseFixes = caps.fixChangedCells(current, workbook, caps.knownLists(DATA_DIR, current)); } catch (e) { console.error('[capitals]', e.message); }
+  }
   // Only a file that was read fine is copied into the backups, so a damaged one never replaces a good copy.
   if (current && fs.existsSync(DATA_FILE)) {
     snapshotDaily(DATA_FILE, DATA_DIR, 'data');
@@ -914,7 +934,8 @@ function cellValueError(cells, sheet, user) {
   return null;
 }
 const EVENT_DATE_COLUMNS = new Set(['APPLICATION SUBMISSION DATE', 'OFFER RECEIVED DATE', 'PAYMENT DATE', 'CAS REQUESTED DATE', 'CAS RECEIVED DATE',
-  'VISA LODGE DATE', 'VFS ATTENDED DATE', 'VISA RECEIVED DATE', '2ND INSTALLMENT DATE', '3RD INSTALLMENT DATE', '4TH INSTALLMENT DATE', 'VISA REFUSED DATE']); // version 1.6, task J: the new days
+  'VISA LODGE DATE', 'VFS ATTENDED DATE', 'VISA RECEIVED DATE', '2ND INSTALLMENT DATE', '3RD INSTALLMENT DATE', '4TH INSTALLMENT DATE', 'VISA REFUSED DATE', // version 1.6, task J: the new days
+  'DEFER OFFER REQUESTED DATE', 'DEFER OFFER RECEIVED DATE']); // answer 84
 
 // Admin's save of the whole sheet gets the same cell checks as a team's save (cellValueError), but only on the cells it changes: a
 // value the server already holds (in the revision the page started from, or now) is never checked again, so an older cell never
@@ -1211,7 +1232,7 @@ function teamSave(req, parsed, { checked = false, fromSheet = false, restored = 
   // Version 1.6 (full check, branches 5): a move that leaves the student in this account's view exactly as the page holds them (a
   // branch's own student, at any stage) needs no fresh view, so the page keeps its Undo; a student who leaves the view, or whose
   // row reads differently at the new stage, still makes the page fetch its fresh view.
-  const reload = behind || dropped || notSaved.length > 0 || adds.length > 0 || deletes.length > 0
+  const reload = behind || dropped || notSaved.length > 0 || adds.length > 0 || deletes.length > 0 || lastCaseFixes > 0
     || (changes.some((c) => c.col === 'APPLICATION STATUS') && !movesStayAsSent(req.user, next, mineView, changes, fromSheet));
   return { status: 200, body: { ok: true, revision: next.revision, reload, ...(notSaved.length ? { notSaved: notSaved.slice(0, 20) } : {}) } };
 }
@@ -1284,7 +1305,7 @@ async function handleSave(req, res) {
       const next = ensureRowIds({ revision, sheets: mine.sheets, activeSheetId: mine.activeSheetId });
       writeWorkbook(next, req.user && req.user.id);
       recordChanges(req, before, next);
-      return sendJSON(res, 200, { ok: true, revision });
+      return sendJSON(res, 200, { ok: true, revision, ...(lastCaseFixes ? { reload: true } : {}) });
     }
     const base = history.get(parsed.baseRevision);
     if (!base) return sendJSON(res, 409, { error: 'conflict', revision: current.revision });
@@ -1509,12 +1530,12 @@ async function handleFacts(req, res, urlPath) {
       // 5 Dec 2026: to apply there, NIEC first finds a representative).
       const partnered = (name) => { try { const e = applyThrough.find(name); return Boolean(e && (e.partner || e.direct)); } catch (err) { return true; } };
       const list = facts.list((q.get('q') || '').slice(0, 100), season).map((u) => (partnered(u.name) ? u : { ...u, noPartner: true }));
-      if (!String(q.get('q') || '').trim()) return sendJSON(res, 200, list);
+      if (!String(q.get('q') || '').trim()) return sendJSON(res, 200, pictureFree(req.user, list));
       // A course search: each matching course with its page on the university's own website, when the sitemap reading found it.
       const links = courseLinks.all(facts.all());
       const linkOf = (uid, c) => links[linkKey(uid, c)] || links[linkKey(uid, bareCourse(c))] || '';
       // A direct route's course is found by the line it was written on as well (`full`, version 1.6, fix round 2).
-      return sendJSON(res, 200, list.map((u) => (u.courses ? { ...u, courses: u.courses.map((c) => ({ ...c, link: linkOf(u.id, c.course) || (c.full ? linkOf(u.id, c.full) : '') })) } : u)));
+      return sendJSON(res, 200, pictureFree(req.user, list.map((u) => (u.courses ? { ...u, courses: u.courses.map((c) => ({ ...c, link: linkOf(u.id, c.course) || (c.full ? linkOf(u.id, c.full) : '') })) } : u))));
     }
     const uni = facts.get(id);
     if (!uni) return sendJSON(res, 404, { error: 'No such university.' });
@@ -1522,7 +1543,7 @@ async function handleFacts(req, res, urlPath) {
     // Application Team's).
     let hasPartner = true;
     try { const e = applyThrough.find(uni.name); hasPartner = Boolean(e && (e.partner || e.direct)); } catch (err) { hasPartner = true; }
-    const shown = partnerFreeFacts(req.user, uni);
+    const shown = pictureFree(req.user, partnerFreeFacts(req.user, uni));
     return sendJSON(res, 200, hasPartner ? shown : { ...shown, noPartner: true });
   }
   // Version 1.6 (D2): Admin merges two pages of one university, after a confirm on the page. The page added first (listed first) is kept and only its empty
@@ -1762,9 +1783,6 @@ setInterval(() => {
 const navitas = createNavitasToolkit({ dir: DATA_DIR, facts, sheetId: process.env.NAVITAS_SHEET_ID || undefined, enabled: process.env.NAVITAS_TOOLKIT !== 'off', clean: cleanFact,
   record: (changes) => activity.record({ headers: {}, socket: {} }, SYSTEM, 'Edited universities', { app: 'Navitas toolkit', changes }),
   onRun: (r) => readingsHealth.ran('navitas', Readings.fromNavitas(r, r && r.before)) });
-// Each student's documents (version 1.6, task J): DATA_DIR/student-files, apart from data.json and its daily copies. Shared by the card
-// and the agent's own pages (answer 80.4).
-const studentFiles = require('./student-files').createStudentFiles({ dir: DATA_DIR });
 const portal = createPortalApi({
   getWorkbook: () => current, writeWorkbook, recordChanges, teamSave, cellValueError, applyThrough,
   cards, messages, courseLinks, sourceOptions, courseLinker: courseFinder, courseWatch: () => courseWatch, facts, direct, b2b, agents, planning, accounts, activity, rates: createRates(DATA_DIR),
@@ -1772,13 +1790,14 @@ const portal = createPortalApi({
   userMail, push, courseSitemaps, officeMailSettings: () => require('../shared/mailer').loadConfig(DATA_DIR),
   safetyCopy: () => backups.create('manual'),
   mockTeam: () => portalBookings,
+  caseLists: () => caps.knownLists(DATA_DIR, current),
   offsiteOn: () => offsite.enabled(),
   studentFiles,
 });
 // The student's own portal was removed in version 1.1 (the owner, 29 Nov 2026: no student access for now).
 // Bookings and Interview guidelines (mock-team-api.js). The emails go from the consultancy's own mailbox (Users, email settings).
 const mockTeam = createMockTeamApi({
-  bookings: mockBookings, guidelines: mockGuidelines, portal, cards, facts, accounts, activity, mailer: require('../shared/mailer'),
+  bookings: mockBookings, guidelines: mockGuidelines, portal, cards, facts, accounts, activity, mailer: require('../shared/mailer'), pictureFree,
   company: () => { try { return messages.signature().company || ''; } catch (e) { return ''; } },
   configuredSite: () => siteWithBase(require('../shared/mailer').loadConfig(DATA_DIR).siteUrl || ''),
   siteUrlOf: (req) => { const set = siteWithBase(require('../shared/mailer').loadConfig(DATA_DIR).siteUrl); if (set) return set; const host = /^[A-Za-z0-9.-]+(:\d+)?$/.test(String(req.headers.host || '')) ? req.headers.host : 'localhost'; const https = (req.socket && req.socket.encrypted) || String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim() === 'https'; return siteWithBase(`${https ? 'https' : 'http'}://${host}`); },
@@ -1796,7 +1815,7 @@ const agentPortal = require('./agent-portal').createAgentPortal({
 // Answer 81 (10 Dec 2026, agent-sic.js): the agent's outcomes and applications, its earnings and payment requests, Payments to the agent
 // on Partners > Agents. The student sign-up link of answer 81 is removed (answer 82: no student access).
 // Answer 84 (10 Dec 2026, agent-shared.js): the portal's own Today, Dashboard and student card answered for an agent's login.
-const agentShared = require('./agent-shared').createAgentShared({ agentPortal, portal, cards, activity, b2b, studentFiles, facts, mockTeam: () => portalBookings, getWorkbook: () => current });
+const agentShared = require('./agent-shared').createAgentShared({ agentPortal, portal, cards, activity, b2b, studentFiles, facts, caseLists: () => caps.knownLists(DATA_DIR, current), mockTeam: () => portalBookings, getWorkbook: () => current });
 const agentSic = require('./agent-sic').createAgentSic({ agents, activity, portal, cards, agentPortal, dataDir: DATA_DIR });
 // Proposed answer 85 (10 to 11 Dec 2026, bd-api.js): Business Development's tools (health list, attention lines, onboarding, contact log).
 const bdApi = require('./bd-api').createBdApi({ accounts, agents, portal, cards, getWorkbook: () => current, agentPortal, requests: agentRequests, activity, dataDir: DATA_DIR, waitingOn: (card) => agentShared.waitingOnYou(card) });
@@ -1956,7 +1975,14 @@ function putBack(snap, parts, changed) {
   }
   if (parts.includes('facts')) { facts.restoreAll(snap.facts); changed.push('facts'); done.push('Universities'); }
   if (parts.includes('partners')) { direct.restoreAll(snap.partners); changed.push('partners'); done.push('the Partner Universities'); }
-  if (parts.includes('cards')) { cards.restoreAll(snap.cards); changed.push('cards'); done.push('the student cards'); }
+  if (parts.includes('cards')) {
+    // Answer 81: the cards (notes, applications, tasks, history) with the course links and the documents lists of the same day, when the
+    // backup holds them (copies made before 10 Dec 2026 hold the cards only). A document list only gains back what still has its file.
+    cards.restoreAll(snap.cards); changed.push('cards');
+    if (snap.courseLinks && typeof snap.courseLinks === 'object') courseLinks.restoreAll(snap.courseLinks);
+    if (snap.studentDocuments && typeof snap.studentDocuments === 'object') studentFiles.restoreLists(snap.studentDocuments);
+    done.push(snap.courseLinks ? 'the student cards and the course links' : 'the student cards');
+  }
   if (parts.includes('records')) {
     changed.push('records');
     if (Array.isArray(snap.b2b)) b2b.restoreAll(snap.b2b);
@@ -1994,7 +2020,7 @@ async function handleRestore(req, res, urlPath) {
   if (urlPath === '/api/restore/backups' && req.method === 'GET') {
     return sendJSON(res, 200, {
       backups: backups.list(), keepDays: KEEP_DAYS, hour: BACKUP_HOUR, nextDue: backups.dueDay(),
-      now: { students: current ? current.sheets.reduce((n, s) => n + s.rows.length, 0) : null, facts: facts.list().length, partners: direct.list().length },
+      now: { students: current ? current.sheets.reduce((n, s) => n + s.rows.length, 0) : null, facts: facts.list().length, partners: direct.list().length, cards: Object.keys(cards.all() || {}).length },
     });
   }
   if (urlPath === '/api/restore/offsite' && req.method === 'GET') return sendJSON(res, 200, offsite.status()); // never the keys, only whether it works
@@ -2009,7 +2035,7 @@ async function handleRestore(req, res, urlPath) {
     if (!BACKUP_ID.test(id)) return sendJSON(res, 400, { error: 'Choose a backup to compare.' });
     const snap = backups.read(id);
     if (!snap) return sendJSON(res, 404, { error: 'That backup could not be read.' });
-    return sendJSON(res, 200, backups.compare(snap, { students: current, facts: facts.all(), partners: direct.all() }));
+    return sendJSON(res, 200, backups.compare(snap, { students: current, facts: facts.all(), partners: direct.all(), cards: cards.all() }));
   }
   // Look at a backup (read only): the real pages (Student Details, Universities, Partner Universities) are opened on the
   // backup's data with ?backup=ID and ask for it here, in the same shape the live data has.
@@ -2607,7 +2633,7 @@ const handle = async (req, res) => {
       const daysOf = (x) => (x.intake && typeof x.intake.days === 'number' ? x.intake.days : 1e6);
       results.sort((a, b) => order[a.status] - order[b.status] || daysOf(a) - daysOf(b) || feeOf(a) - feeOf(b) || a.name.localeCompare(b.name));
       const counts = { yes: results.filter((x) => x.status === 'yes').length, check: results.filter((x) => x.status === 'check').length, no: results.filter((x) => x.status === 'no').length };
-      return sendJSON(res, 200, { results, counts, without: without.length, readAt: '' });
+      return sendJSON(res, 200, pictureFree(req.user, { results, counts, without: without.length, readAt: '' }));
     }
     if (urlPath === '/api/media' && req.method === 'GET') return await media.serve(req, res);
     if (urlPath === '/api/facts' || urlPath === '/api/facts/intakes' || urlPath === '/api/facts/duplicates' || urlPath === '/api/facts/merge' || urlPath === '/api/facts/add' || /^\/api\/facts\/[a-f0-9]{12}(\/deadlines|\/choices)?$/.test(urlPath)) return await handleFacts(req, res, urlPath);
@@ -2676,7 +2702,10 @@ async function servePage(req, res, file) {
       const uni = new URLSearchParams(search);
       const more = (page) => (page === 'sheet' && ownTeamMock(req.user) ? ['/api/mock-numbers']
         : page === 'university' && uni.get('u') && !uni.get('backup') && ownTeamBranch(req.user) ? ['/api/branch-universities'] : []);
-      const filled = await earlyAnswers.pageWithAnswers(handle, req, html, search, file, more);
+      // Speed round 4: a branch's Universities list asks for the branch's own students per university (universities-page.js) as soon as
+      // its scripts run; the page names it at its top instead (early-answers.js). Every other account is refused it, so it is not named.
+      const early = (page) => (page === 'universities' && ownTeamBranch(req.user) ? ['/api/branch-universities'] : []);
+      const filled = await earlyAnswers.pageWithAnswers(handle, req, html, search, file, more, early);
       if (filled != null && !res.headersSent) return send(res, 200, filled, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
     } catch (e) { console.error('[early answers]', e); }
   }

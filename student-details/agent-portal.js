@@ -24,6 +24,7 @@ const { cleanStructures, intakeKey } = require('./commission-structure');
 const { samePartner } = require('./partner-names');
 const UniNames = require('./uni-names');
 const IntakeWindow = require('./intake-window');
+const TextCase = require('../shared/text-case'); // answer 86 (master's)
 const { progressOf } = require('./dashboard-stats');
 const Fields = require('./card-fields');
 const { readRawBody } = require('../shared/server-utils');
@@ -685,9 +686,10 @@ function createAgentPortal({ accounts, agents, b2b, direct, applyThrough, facts,
       if (out.status !== 200 || out.json.check) { sendJSON(res, out.status, out.json); return true; }
       counted(card, 'student');
       const field = (col) => (body.fields && typeof body.fields[col] === 'string' ? text(body.fields[col]) : '').replace(/\s+/g, ' ').slice(0, 300);
-      const name = [field('FIRST NAME'), field('LAST NAME')].filter(Boolean).join(' ');
+      // Answer 86 (master's): the name as the save wrote it (proper capitals), and the agent's words as a team's note.
+      const name = [TextCase.forColumn('FIRST NAME', field('FIRST NAME')), TextCase.forColumn('LAST NAME', field('LAST NAME'))].filter(Boolean).join(' ');
       activity.record(req, u, 'Added student', { app: 'Agent portal', changes: [`${u.name} (agent ${card.name}) added ${name} to ${out.json.intake}`] });
-      portal.agentTask(req, out.json.id, `New student from the agent ${card.name}: ${name}. Please check the details and pass the student on to the right team.${text(body.note) ? ` The agent wrote: ${text(body.note).slice(0, 600)}` : ''}`);
+      portal.agentTask(req, out.json.id, `New student from the agent ${card.name}: ${name}. Please check the details and pass the student on to the right team.${text(body.note) ? ` The agent wrote: ${TextCase.note(text(body.note).slice(0, 600))}` : ''}`);
       sendJSON(res, 200, { ok: true, id: out.json.id });
       return true;
     }

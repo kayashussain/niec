@@ -108,6 +108,8 @@
   const TIER_WORDS = /\bstudents?\b|\benrol(?:l?ment|ments|led)?s?\b|\bapplicants?\b|\btier\b|\bslab\b|\bband\b|\d+\s*\+|\b\d+\s*(?:-|to)\s*\d+\b(?!\s*%)|\babove\b|\bup to\b|\bmore than\b|\bover\b/i;
   function hasCommission(t) { const s = clean(t); return percentsIn(s).length > 0 || amountsIn(s).length > 0; }
 
+  // A percentage that is a bonus: "5% bonus", "bonus of 5%", "bonus: 5%".
+  const BONUS_PCT = /\d\s*%\s*(?:extra\s+|additional\s+|volume\s+)?bonus\b|\bbonus\b\s*(?:of|:|=|-)?\s*\d{1,3}(?:\.\d+)?\s*%/i;
   // One commission as written -> what kind it is, and its number when it is exactly one percentage or one amount.
   function readCommission(text) {
     const t = clean(text).replace(/\s*\bper (?:student|enrol(?:l)?ment|application|head)\b/gi, '');
@@ -116,6 +118,8 @@
     if (!pcts.length && !amounts.length) return { kind: 'tiers' };
     if (RANGE.test(t)) return { kind: 'tiers' };
     if (pcts.length === 1 && !amounts.length && !TIER_WORDS.test(t.replace(PCT, ''))) return { kind: 'percent', value: pcts[0] };
+    // "£1,000 + 5% bonus": the percentage is the bonus, the rate is the fixed amount (review 8: it was read as a rate of 5%).
+    if (pcts.length === 1 && amounts.length === 1 && BONUS_PCT.test(t)) return { kind: 'amount', value: amounts[0].value, currency: amounts[0].currency || 'GBP' };
     if (pcts.length === 1 && amounts.length && /\bbonus\b/i.test(t)) return { kind: 'percent', value: pcts[0] }; // "15% + £500 bonus": the rate is 15%
     if (amounts.length === 1 && !pcts.length && !TIER_WORDS.test(t.replace(AMOUNT, ''))) return { kind: 'amount', value: amounts[0].value, currency: amounts[0].currency || 'GBP' };
     return { kind: 'tiers' };

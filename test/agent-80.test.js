@@ -269,7 +269,7 @@ test('answer 80.4 (answer 84): documents of the agent\'s own students on the car
   assert.strictEqual((await ag('POST', `/api/cards/${mine._id}/files/academics?ext=.pdf`, undefined, Buffer.concat([PDF, Buffer.alloc(5 * 1024 * 1024)]))).status, 413);
   // A NIEC CAS letter on the card never shows to the agent.
   const owner = await client('owner');
-  assert.strictEqual((await owner('POST', `/api/cards/${mine._id}/files/cas-letter?ext=.pdf`, undefined, PDF)).status, 200);
+  assert.strictEqual((await owner('POST', `/api/cards/${mine._id}/files/cas-letter?ext=.pdf&confirm=1`, undefined, PDF)).status, 200); // answer 85: the same file as the passport, so confirmed
   const st2 = await ag('GET', `/api/cards/${mine._id}`);
   assert.deepStrictEqual(st2.json.documents.map((d) => d.key), ['passport']);
   // The applications without a partner; no Payment, CAS or Visa column or day; the card's stage steps are what was saved only.

@@ -67,7 +67,8 @@ async function startServer(t, rows) {
       return { status: res.status, json, text };
     };
     const call = (method, url, body) => send(method, url, body, false);
-    call.upload = (rowId, key, ext, bytes) => send('POST', `/api/cards/${rowId}/files/${key}?ext=${encodeURIComponent(ext)}`, bytes, true);
+    // The same made-up PDF goes into several documents here: said yes to at once (answer 85 asks first; test/answer-85.test.js).
+    call.upload = (rowId, key, ext, bytes) => send('POST', `/api/cards/${rowId}/files/${key}?ext=${encodeURIComponent(ext)}&confirm=1`, bytes, true);
     assert.strictEqual((await call('POST', '/api/login', { username, password: PASSWORD })).status, 200, username);
     return call;
   };
@@ -222,9 +223,9 @@ test('messages, checks and removed tasks: no Payment, CAS or Visa value for the 
   // ---- 3. A removed payment task ----
   // Admin gives the Mock Team a task chosen as Payment, in words that do not say so, and the Manager gives one to Admin's own list;
   // both get an update with an amount and are removed.
-  const give = async (c, team, text) => { const g = await c('POST', '/api/cards/pay1/tasks', { team, text, tag: 'payment', priority: 'high' }); ok(g, `give ${text}`); return g.json.card.tasks.find((x) => x.text === text); };
+  const give = async (c, team, text) => { const g = await c('POST', '/api/cards/pay1/tasks', { team, text, tag: 'payment', priority: 'high' }); ok(g, `give ${text}`); return g.json.card.tasks.find((x) => x.text === require('../shared/text-case').note(text)) /* answer 86: saved as a note is */; };
   const t1 = await give(owner, 'mock', 'Call the student about the next step');
-  const t2 = await give(chief, 'head', 'Check the 4th installment');
+  const t2 = await give(chief, 'head', 'Check The 4th Installment');
   // (The Mock Team's own task is the Mock Team's to read, as when it was open; its amount is not searched for in the Mock Team's walk.)
   for (const [tk, words] of [[t1, 'The student paid 4,391 at the bank.'], [t2, 'The student paid 4,517 by Convera.']]) {
     ok(await owner('POST', `/api/cards/pay1/tasks/${tk.id}`, { comment: words }), 'update');
@@ -232,7 +233,7 @@ test('messages, checks and removed tasks: no Payment, CAS or Visa value for the 
   }
   const ownerNotes = (await owner('GET', '/api/cards/pay1')).json.card.notes.map((n) => n.text);
   assert.ok(ownerNotes.some((x) => /^Task removed by Owner Demo \(given by Owner Demo to Mock Team\): Call the student about the next step\nUpdates: .*4,391 at the bank/.test(x)), 'Admin keeps every word');
-  assert.ok(ownerNotes.some((x) => /^Task removed by Owner Demo \(given by Chief Demo to .*\): Check the 4th installment\nUpdates: .*4,517 by Convera/.test(x)), 'Admin keeps every word');
+  assert.ok(ownerNotes.some((x) => /^Task removed by Owner Demo \(given by Chief Demo to .*\): Check The 4th Installment\nUpdates: .*4,517 by Convera/.test(x)), 'Admin keeps every word');
   const ashaNotes = (await asha('GET', '/api/cards/pay1')).json.card.notes.map((n) => n.text);
   assert.ok(!ashaNotes.some((x) => /installment|4,391|4,517|Convera|bank/.test(x)), `asha: ${JSON.stringify(ashaNotes)}`);
   assert.ok(ashaNotes.includes('Task removed by Owner Demo (given by Owner Demo to Mock Team): Call the student about the next step'), 'asha: the first line only of a task its words do not show as payment');

@@ -54,11 +54,11 @@ test('a branch: Today, All Students and the Dashboard', { timeout: 180000, skip:
   const other = await add('Hari', 'Social Media');
   assert.ok((await admin.request.post(`/api/cards/${own}/sheet`, { data: { fields: { 'UNIVERSITY NAME': 'Coventry University', 'COURSE NAME': 'MBA', 'APPLICATION SUBMISSION DATE': new Date(Date.now() - 3 * 86400000).toISOString().slice(0, 10) } } })).ok());
   // One task to the branch, one the branch assigns and keeps open, one it assigns that the team finishes.
-  assert.ok((await admin.request.post(`/api/cards/${own}/tasks`, { data: { team: 'chitwan', text: 'Confirm the interview time', tag: 'other' } })).ok());
-  assert.ok((await branch.request.post(`/api/cards/${own}/tasks`, { data: { team: 'application', text: 'Check which courses fit', tag: 'other' } })).ok());
-  assert.ok((await branch.request.post(`/api/cards/${own}/tasks`, { data: { team: 'application', text: 'Send the offer letter', tag: 'other' } })).ok());
-  const finishing = (await (await asha.request.get('/api/tasks')).json()).tasks.find((x) => x.text === 'Send the offer letter');
-  assert.ok((await asha.request.post(`/api/cards/${own}/tasks/${finishing.id}`, { data: { done: true, finish: { note: 'Sent to the student', confirmed: true } } })).ok(), 'the team finishes it');
+  assert.ok((await admin.request.post(`/api/cards/${own}/tasks`, { data: { team: 'chitwan', text: 'Confirm The Interview Time', tag: 'other' } })).ok());
+  assert.ok((await branch.request.post(`/api/cards/${own}/tasks`, { data: { team: 'application', text: 'Check Which Courses Fit', tag: 'other' } })).ok());
+  assert.ok((await branch.request.post(`/api/cards/${own}/tasks`, { data: { team: 'application', text: 'Send The Offer Letter', tag: 'other' } })).ok());
+  const finishing = (await (await asha.request.get('/api/tasks')).json()).tasks.find((x) => x.text === 'Send The Offer Letter');
+  assert.ok((await asha.request.post(`/api/cards/${own}/tasks/${finishing.id}`, { data: { done: true, finish: { note: 'Sent To The Student', confirmed: true } } })).ok(), 'the team finishes it');
 
   // The student's University and course go with a task to the branch only, and only for its own students.
   const tasksOf = async (ctx) => (await (await ctx.request.get('/api/tasks')).json()).tasks;
@@ -75,15 +75,15 @@ test('a branch: Today, All Students and the Dashboard', { timeout: 180000, skip:
   await today.waitForSelector('.tda-tile');
   assert.deepStrictEqual(await trimmed(today.locator('.tda-tile .tda-tile-k')), ['Assigned to you', 'Assigned by you']);
   assert.deepStrictEqual(await trimmed(today.locator('.tda-view')), ['Assigned to you 1', 'Assigned by you 1']);
-  await today.locator('.tdx-head', { hasText: 'Confirm the interview time' }).click();
+  await today.locator('.tdx-head', { hasText: 'Confirm The Interview Time' }).click();
   const detail = today.locator('.tdx.is-open');
   await detail.locator('.tdy-body').waitFor();
   assert.match(await detail.innerText(), /University[\s\S]*Coventry University[\s\S]*MBA[\s\S]*gita\.demo@/i);
   assert.doesNotMatch(await detail.innerText(), /Source/i, 'no Student Source: the branch is the source');
   await today.locator('.tda-view', { hasText: 'Assigned by you' }).click();
-  await today.locator('.tdx-head', { hasText: 'Check which courses fit' }).click();
+  await today.locator('.tdx-head', { hasText: 'Check Which Courses Fit' }).click();
   assert.match(await today.locator('.tdx.is-open').innerText(), /Given by you to the Application Team/);
-  assert.doesNotMatch(await today.locator('.tda-tasks').innerText(), /Send the offer letter/, 'a finished task leaves the list');
+  assert.doesNotMatch(await today.locator('.tda-tasks').innerText(), /Send The Offer Letter/, 'a finished task leaves the list');
   // Assign a task: only the branch's own students are found; the task window opens here and the new task shows under Assigned by you.
   await today.locator('.bt-assign').click();
   await today.locator('dialog[open] input[type="search"]').fill('Hari');

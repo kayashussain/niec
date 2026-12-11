@@ -29,6 +29,8 @@ const { progressOf, isoDate } = require('./dashboard-stats');
 const crypto = require('crypto');
 const IntakeWindow = require('./intake-window');
 const { closingSoon } = require('./agent-closing');
+// Answer 86 (master's, 11 Dec 2026): what an agent types is written in proper capitals as a team's words are (the same rules).
+const TextCase = require('../shared/text-case');
 
 const text = (v) => (v == null ? '' : String(v)).trim();
 const STATUS = Teams.STATUS;
@@ -51,7 +53,7 @@ const ENDED_WORDS = {
   'Visa Issued': 'The visa is received: nothing more to ask for this student.',
 };
 
-function createAgentShared({ agentPortal: A, portal, cards, activity, b2b, studentFiles = null, getWorkbook, facts = null, mockTeam = () => null, now = () => new Date() }) {
+function createAgentShared({ agentPortal: A, portal, cards, activity, b2b, studentFiles = null, getWorkbook, facts = null, mockTeam = () => null, caseLists = () => null, now = () => new Date() }) {
   const today = () => cards.today();
   // The agent's card on Partners > Agents for this login, or null (agent-portal.js checks the same before every answer).
   const cardFor = (u) => { const c = A.cardOf(u); return c && c.status !== 'Ended' ? c : null; };
@@ -312,7 +314,7 @@ function createAgentShared({ agentPortal: A, portal, cards, activity, b2b, stude
     const answer = () => sendJSON(res, 200, { ok: true, card: cardAnswer(u, card, A.ownRow(card, rowId)).card });
     if (part === 'notes' && !sub) {
       const body = await bodyOf(req, res); if (!body) return true;
-      const words = text(body.text).slice(0, 2000);
+      const words = TextCase.note(text(body.text).slice(0, 2000));
       if (!words) { sendJSON(res, 400, { error: 'Write the note.' }); return true; }
       if (A.overLimit(card, 'note')) return A.tooMuch(res, 'note');
       const out = cards.addNote(rowId, { text: words, kind: 'note' }, A.signed(u, card));
@@ -337,7 +339,7 @@ function createAgentShared({ agentPortal: A, portal, cards, activity, b2b, stude
       const body = await bodyOf(req, res); if (!body) return true;
       if (text(body.team) !== NIEC) { sendJSON(res, 400, { error: 'Your tasks go to NIEC.' }); return true; }
       const tag = AGENT_KINDS.includes(text(body.tag)) ? text(body.tag) : 'other';
-      const words = text(body.text).slice(0, 2000);
+      const words = TextCase.note(text(body.text).slice(0, 2000));
       if (!words) { sendJSON(res, 400, { error: 'Write what you need.' }); return true; }
       if (A.overLimit(card, 'request')) return A.tooMuch(res, 'request');
       const out = portal.agentTask(req, rowId, `Request from the agent ${card.name}: ${words}`, tag);
@@ -365,7 +367,7 @@ function createAgentShared({ agentPortal: A, portal, cards, activity, b2b, stude
       }
       if (body.seen) { cards.markSeen(u.username, [task.id]); sendJSON(res, 200, { ok: true }); return true; }
       if (body.comment !== undefined) {
-        const words = text(body.comment).slice(0, 2000);
+        const words = TextCase.note(text(body.comment).slice(0, 2000));
         if (!words) { sendJSON(res, 400, { error: 'Write your reply.' }); return true; }
         if (A.overLimit(card, 'reply')) return A.tooMuch(res, 'reply');
         const out = cards.commentTask(rowId, task.id, words, by);
@@ -384,7 +386,7 @@ function createAgentShared({ agentPortal: A, portal, cards, activity, b2b, stude
         if (task.done) { sendJSON(res, 409, { error: 'This is marked as done already.' }); return true; }
         const f = body.finish && typeof body.finish === 'object' ? body.finish : null;
         if (!f) { sendJSON(res, 400, { error: 'Say what was done first.' }); return true; }
-        const words = text(f.note).slice(0, 2000);
+        const words = TextCase.note(text(f.note).slice(0, 2000));
         if (body.preview) { sendJSON(res, 200, { preview: { changes: [], options: [], warnings: [], kept: [], note: words } }); return true; }
         if (words) {
           if (A.overLimit(card, 'reply')) return A.tooMuch(res, 'reply');
@@ -417,7 +419,8 @@ function createAgentShared({ agentPortal: A, portal, cards, activity, b2b, stude
       if (sub) { sendJSON(res, 403, { error: 'NIEC records the applications and offers.' }); return true; }
       const body = await bodyOf(req, res); if (!body) return true;
       // A course from Universities: the university, the course, its level and intake. Never a partner, a day or an answer.
-      const pick = { universityId: text(body.universityId).slice(0, 40), university: text(body.university).slice(0, 200), course: text(body.course).slice(0, 300), level: text(body.level).slice(0, 60), intake: text(body.intake).slice(0, 60) };
+      const lists = caseLists();
+      const pick = { universityId: text(body.universityId).slice(0, 40), university: TextCase.proper(text(body.university).slice(0, 200), 'title', lists && lists.university), course: TextCase.proper(text(body.course).slice(0, 300), 'title', lists && lists.course), level: text(body.level).slice(0, 60), intake: text(body.intake).slice(0, 60) };
       if (!pick.university) { sendJSON(res, 400, { error: 'Choose the university first.' }); return true; }
       if (A.overLimit(card, 'shortlist')) return A.tooMuch(res, 'shortlist');
       const auto = portal.factsForOption(pick);
@@ -449,7 +452,7 @@ function createAgentShared({ agentPortal: A, portal, cards, activity, b2b, stude
     const again = lines.filter((l) => open.has(l));
     if (again.length) { sendJSON(res, 409, { error: `You have asked for ${again.join(', ')} already: NIEC is on it.` }); return true; }
     if (A.overLimit(card, 'request')) return A.tooMuch(res, 'request');
-    const words = `${APPLY_LEAD}\n${lines.map((l, i) => `${i + 1}. ${l}`).join('\n')}${text(body.note) ? `\nThe agent wrote: ${text(body.note).slice(0, 600)}` : ''}`;
+    const words = `${APPLY_LEAD}\n${lines.map((l, i) => `${i + 1}. ${l}`).join('\n')}${text(body.note) ? `\nThe agent wrote: ${TextCase.note(text(body.note).slice(0, 600))}` : ''}`;
     const out = portal.agentTask(req, found.row._id, `Request from the agent ${card.name}: ${words}`, 'application');
     if (out.error) { sendJSON(res, 400, { error: out.error }); return true; }
     A.counted(card, 'request');

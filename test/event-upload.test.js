@@ -48,7 +48,7 @@ test('uploading an event list: found and tagged, added at Inquiry, skipped, noth
   const early = (await admin('POST', '/api/students/new', { stage: 'Inquiry', fields: { 'FIRST NAME': 'Early', 'LAST NAME': 'Person', 'CONTACT NUMBER': '+977 980-0099999', 'STUDENT SOURCE': 'Social Media' }, profile: { sourceDetail: 'Facebook page' } })).json.id;
   // Two events: the campaign, and a fair that already has one student.
   await admin('POST', '/api/planning/events', { name: 'Fair', channel: 'Another venue (hall or hotel)', date: '2026-10-01', cost: '50000' });
-  await admin('POST', '/api/planning/events', { name: 'ABC event', channel: 'Social media', date: '2026-11-05', endDate: '2026-11-20', cost: '20000' });
+  await admin('POST', '/api/planning/events', { name: 'ABC Event', channel: 'Social media', date: '2026-11-05', endDate: '2026-11-20', cost: '20000' });
   const acts = () => admin('GET', '/api/activities').then((r) => r.json);
   const ids = Object.fromEntries((await acts()).activities.map((a) => [a.name, a.id]));
   const fairOnly = (await admin('POST', `/api/activities/${ids.Fair}/students`, { rows: [{ first: 'Fair', last: 'Student', phone: '9811100000' }] })).json;
@@ -63,36 +63,36 @@ test('uploading an event list: found and tagged, added at Inquiry, skipped, noth
     { first: 'Fair', last: 'Student', phone: '9811100000' },
   ];
   // Only Admin uploads; the follow-up team cannot.
-  assert.strictEqual((await follow('POST', `/api/activities/${ids['ABC event']}/students`, { rows: list })).status, 403);
+  assert.strictEqual((await follow('POST', `/api/activities/${ids['ABC Event']}/students`, { rows: list })).status, 403);
   // The review changes nothing.
-  const pre = (await admin('POST', `/api/activities/${ids['ABC event']}/students`, { rows: list, preview: true })).json;
+  const pre = (await admin('POST', `/api/activities/${ids['ABC Event']}/students`, { rows: list, preview: true })).json;
   assert.deepStrictEqual(pre.counts, { new: 2, link: 1, update: 0, already: 0, other: 1, check: 0, joined: 1, removed: 0, problem: 1, missing: 0 });
-  assert.strictEqual((await acts()).activities.find((a) => a.name === 'ABC event').leads, 0, 'the review saved nothing');
+  assert.strictEqual((await acts()).activities.find((a) => a.name === 'ABC Event').leads, 0, 'the review saved nothing');
   // Carried out.
-  const done = (await admin('POST', `/api/activities/${ids['ABC event']}/students`, { rows: list })).json;
+  const done = (await admin('POST', `/api/activities/${ids['ABC Event']}/students`, { rows: list })).json;
   assert.deepStrictEqual([done.added, done.linked, done.failed.length], [2, 1, 0]);
-  const abc = (await acts()).activities.find((a) => a.name === 'ABC event');
+  const abc = (await acts()).activities.find((a) => a.name === 'ABC Event');
   assert.deepStrictEqual([abc.leads, abc.costPerLead], [3, 6667], 'three students share the Rs 20,000');
   const card = (await admin('GET', `/api/cards/${early}`)).json;
   assert.strictEqual(card.student.source, 'Social Media', 'a campaign on social media is a Social Media source (the owner, 14 Nov 2026)');
-  assert.match(card.card.profile.sourceDetail, /^ABC event/);
-  assert.match(card.card.profile.sourceRemarks, /Previous source: Social Media: Facebook page/, 'the earlier source is kept');
-  assert.match(card.card.notes.at(-1).text, /Linked to ABC event from its inquiry list/);
+  assert.match(card.card.profile.sourceDetail, /^ABC Event/);
+  assert.match(card.card.profile.sourceRemarks, /Previous source: Social Media: Facebook Page/, 'the earlier source is kept (answer 86: typed in proper capitals)');
+  assert.match(card.card.notes.at(-1).text, /Linked to ABC Event from its inquiry list/);
   const wb = (await admin('GET', '/api/data')).json;
   const all = wb.sheets.flatMap((s) => s.rows);
   assert.strictEqual(all.filter((r) => r['FIRST NAME'] === 'Early').length, 1, 'not added twice');
   assert.ok(all.filter((r) => r['FIRST NAME'] === 'New').every((r) => r['APPLICATION STATUS'] === 'Inquiry' && r['STUDENT SOURCE'] === 'Social Media'));
   assert.strictEqual((await acts()).activities.find((a) => a.name === 'Fair').leads, 1, 'the student of another event was not moved');
   // The same list again changes nothing.
-  const again = (await admin('POST', `/api/activities/${ids['ABC event']}/students`, { rows: list, preview: true })).json;
+  const again = (await admin('POST', `/api/activities/${ids['ABC Event']}/students`, { rows: list, preview: true })).json;
   assert.deepStrictEqual([again.counts.new, again.counts.link, again.counts.already], [0, 0, 3]);
   // An updated, longer list later (the owner, 14 Nov 2026: 85 leads first, 150 later): only the new people are added; everyone already
   // tagged stays as they are.
   const longer = [...list, { first: 'Later', last: 'Lead', phone: '9811144455' }];
-  const update = (await admin('POST', `/api/activities/${ids['ABC event']}/students`, { rows: longer })).json;
+  const update = (await admin('POST', `/api/activities/${ids['ABC Event']}/students`, { rows: longer })).json;
   assert.deepStrictEqual([update.added, update.linked, update.counts.already], [1, 0, 3], 'only the new lead is added');
   // A later list that dropped someone: they are named as missing, and nothing changes for them.
-  const shorter = (await admin('POST', `/api/activities/${ids['ABC event']}/students`, { rows: longer.slice(1), preview: true })).json;
+  const shorter = (await admin('POST', `/api/activities/${ids['ABC Event']}/students`, { rows: longer.slice(1), preview: true })).json;
   assert.deepStrictEqual(shorter.missing.map((m) => m.name), ['Early Person'], 'the student not on this list is named');
   // The same leads again, now with more in the list (the owner, 14 Nov 2026: an updated file with the inquiry day and time, an email,
   // a comment column): never stopped because they are already there. What is new is added, nothing is replaced, and the same file a
@@ -102,25 +102,25 @@ test('uploading an event list: found and tagged, added at Inquiry, skipped, noth
     { first: 'New', last: 'Two', email: 'new.two@example.com', phone: '9811155566' },
     { first: 'New', last: 'One', phone: '9811122233', email: 'new.one@example.com' },
   ];
-  const rich = (await admin('POST', `/api/activities/${ids['ABC event']}/students`, { rows: richer, preview: true })).json;
+  const rich = (await admin('POST', `/api/activities/${ids['ABC Event']}/students`, { rows: richer, preview: true })).json;
   assert.deepStrictEqual([rich.counts.update, rich.counts.already], [3, 0], 'every lead has something new');
   assert.match(rich.rows.find((r) => r.first === 'Early').note, /Will add: inquiry day and time, more details in a note/);
-  const richDone = (await admin('POST', `/api/activities/${ids['ABC event']}/students`, { rows: richer })).json;
+  const richDone = (await admin('POST', `/api/activities/${ids['ABC Event']}/students`, { rows: richer })).json;
   assert.strictEqual(richDone.updated, 3);
   const earlyRich = (await admin('GET', `/api/cards/${early}`)).json;
   assert.deepStrictEqual([earlyRich.card.profile.inquiryDate, earlyRich.card.profile.inquiryTime], ['2026-11-06', '9:21 pm'], 'the earlier inquiry day and its time replace the day the student was added');
   assert.ok((await admin('GET', '/api/data')).json.sheets.flatMap((x) => x.rows).some((r) => r.EMAIL === 'new.one@example.com'), 'a blank email is filled in');
-  assert.match(earlyRich.card.notes.at(-1).text, /^More from the list of ABC event: Comment: wants nursing\.$/, 'only the comment goes into the note, never the date or time');
+  assert.match(earlyRich.card.notes.at(-1).text, /^More from the list of ABC Event: Comment: wants nursing\.$/, 'only the comment goes into the note, never the date or time');
   const twoRow = (await admin('GET', '/api/data')).json.sheets.flatMap((x) => x.rows).find((r) => r.EMAIL === 'new.two@example.com');
   assert.strictEqual(twoRow['CONTACT NUMBER'], '9811155566', 'a blank phone is filled in');
   // A note an earlier version wrote by copying every column is tidied away by the next upload (the owner, 14 Nov 2026).
-  await admin('POST', `/api/cards/${early}/notes`, { text: 'From the updated list of ABC event: Inquiry No.: 55. Inquiry Time (NPT): 09:21:33 PM' });
-  const tidy = (await admin('POST', `/api/activities/${ids['ABC event']}/students`, { rows: richer })).json;
+  await admin('POST', `/api/cards/${early}/notes`, { text: 'From the updated list of ABC Event: Inquiry No.: 55. Inquiry Time (NPT): 09:21:33 PM' });
+  const tidy = (await admin('POST', `/api/activities/${ids['ABC Event']}/students`, { rows: richer })).json;
   assert.strictEqual(tidy.updated, 1);
   assert.ok(!(await admin('GET', `/api/cards/${early}`)).json.card.notes.some((n) => /Inquiry No\./.test(n.text)), 'the copied columns are gone');
-  const third = (await admin('POST', `/api/activities/${ids['ABC event']}/students`, { rows: richer, preview: true })).json;
+  const third = (await admin('POST', `/api/activities/${ids['ABC Event']}/students`, { rows: richer, preview: true })).json;
   assert.deepStrictEqual([third.counts.update, third.counts.already], [0, 3], 'the same file again: nothing new');
-  const later = (await admin('POST', `/api/activities/${ids['ABC event']}/students`, { rows: [{ first: 'Early', last: 'Person', phone: '9800099999', inquiryDate: '2026-11-09' }], preview: true })).json;
+  const later = (await admin('POST', `/api/activities/${ids['ABC Event']}/students`, { rows: [{ first: 'Early', last: 'Person', phone: '9800099999', inquiryDate: '2026-11-09' }], preview: true })).json;
   assert.strictEqual(later.rows[0].action, 'already', 'a later inquiry day never replaces an earlier one');
   // Re-uploading safely (the owner, 14 Nov 2026): a student removed from the sheet is never brought back by a list; the same person twice
   // in one file is one student with the details of both lines; a lead that fits two different students changes neither.
@@ -128,9 +128,9 @@ test('uploading an event list: found and tagged, added at Inquiry, skipped, noth
   const victim = delWb.sheets.flatMap((x) => x.rows).find((r) => r['FIRST NAME'] === 'Later');
   const cut = delWb.sheets.map((sh) => ({ ...sh, rows: sh.rows.filter((r) => r._id !== victim._id) }));
   assert.strictEqual((await admin('POST', '/api/data', { sheets: cut, activeSheetId: delWb.activeSheetId, baseRevision: delWb.revision })).status, 200);
-  const back = (await admin('POST', `/api/activities/${ids['ABC event']}/students`, { rows: [{ first: 'Later', last: 'Lead', phone: '9811144455' }] })).json;
+  const back = (await admin('POST', `/api/activities/${ids['ABC Event']}/students`, { rows: [{ first: 'Later', last: 'Lead', phone: '9811144455' }] })).json;
   assert.deepStrictEqual([back.rows[0].action, back.added], ['removed', 0], 'the removed student is not added back');
-  const twice = (await admin('POST', `/api/activities/${ids['ABC event']}/students`, { rows: [
+  const twice = (await admin('POST', `/api/activities/${ids['ABC Event']}/students`, { rows: [
     { first: 'Twin', last: 'Line', phone: '9811188899' },
     { first: 'Twin', last: 'Line', phone: '9811188899', email: 'twin@example.com', inquiryDate: '2026-11-07', extra: 'Comment: call after 5 pm' },
   ] })).json;
@@ -140,27 +140,27 @@ test('uploading an event list: found and tagged, added at Inquiry, skipped, noth
   const twinCard = (await admin('GET', `/api/cards/${twin._id}`)).json.card;
   assert.strictEqual(twinCard.profile.inquiryDate, '2026-11-07');
   assert.match(twinCard.notes.map((n) => n.text).join(' '), /call after 5 pm/);
-  const mixed = (await admin('POST', `/api/activities/${ids['ABC event']}/students`, { rows: [{ first: 'Twin', last: 'Line', phone: '9811122233', email: 'twin@example.com' }], preview: true })).json;
+  const mixed = (await admin('POST', `/api/activities/${ids['ABC Event']}/students`, { rows: [{ first: 'Twin', last: 'Line', phone: '9811122233', email: 'twin@example.com' }], preview: true })).json;
   assert.strictEqual(mixed.rows[0].action, 'check', 'the phone is one student\'s and the email another\'s: nothing is changed');
   // Its students, with the latest note, and the Came from tags (the follow-up team sees the tags of the students it sees).
-  const people = (await admin('GET', `/api/activities/${ids['ABC event']}/students`)).json.students;
+  const people = (await admin('GET', `/api/activities/${ids['ABC Event']}/students`)).json.students;
   assert.strictEqual(people.length, 4);
   assert.ok(people.every((s) => s.lastNote));
   // The follow-up of the event (the owner, 17 Nov 2026): each student's status, worked out from the stage, the notes and the messages,
   // the last contact, who followed up, and the counts on the list of events.
-  const got = (await admin('GET', `/api/activities/${ids['ABC event']}/students`)).json;
+  const got = (await admin('GET', `/api/activities/${ids['ABC Event']}/students`)).json;
   assert.ok(!('followDays' in got), 'no automatic number of days: the team chooses the next follow-up date (the owner, 21 Nov 2026)');
   assert.ok(got.students.every((s) => ['new', 'due', 'ok', 'applied', 'visa', 'inactive'].includes(s.follow)));
   // The note the list writes by itself is not a contact (the owner, 17 Nov 2026): a student with only that note waits for a first call.
   assert.ok(got.students.filter((s) => s.stage === 'Inquiry').every((s) => !s.lastContact && s.contacts === 0 && s.follow === 'new'), 'the list\'s own note is not a contact');
   assert.ok(got.team.every((t) => t.students >= 1 && t.notes >= 1));
   const quiet = got.students.find((s) => s.stage === 'Inquiry');
-  const ev = (await admin('GET', '/api/activities')).json.activities.find((x) => x.id === ids['ABC event']);
+  const ev = (await admin('GET', '/api/activities')).json.activities.find((x) => x.id === ids['ABC Event']);
   assert.strictEqual(Object.values(ev.follow).reduce((n, x) => n + x, 0) + got.students.filter((s) => ['applied', 'visa'].includes(s.follow)).length, ev.leads, 'every student of the event is counted once');
   if (quiet) {
     const soon = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
     assert.strictEqual((await admin('POST', `/api/cards/${quiet.id}/notes`, { text: 'Called from the event page', next: soon })).status, 200, 'the note carries the next follow-up date');
-    const again = (await admin('GET', `/api/activities/${ids['ABC event']}/students`)).json.students.find((s) => s.id === quiet.id);
+    const again = (await admin('GET', `/api/activities/${ids['ABC Event']}/students`)).json.students.find((s) => s.id === quiet.id);
     assert.deepStrictEqual([again.follow, again.days, again.lastContact.text], ['ok', 0, 'Called from the event page'], 'a note written today with its next follow-up date counts as followed up');
   }
   const tags = (await follow('GET', '/api/event-tags')).json;
@@ -169,9 +169,9 @@ test('uploading an event list: found and tagged, added at Inquiry, skipped, noth
   // The Source filter of All Students: each student's source and exactly which, and the sources with how many students each.
   const sources = (await admin('GET', '/api/event-tags')).json;
   assert.strictEqual(sources.sources[early][0], 'Social Media');
-  assert.match(sources.sources[early][1], /^ABC event/);
+  assert.match(sources.sources[early][1], /^ABC Event/);
   const social = sources.groups.find((g) => g.group === 'Social Media');
-  assert.ok(social && social.count >= 3 && social.details.some((d) => /^ABC event/.test(d.detail)), 'the campaign is under Social Media');
+  assert.ok(social && social.count >= 3 && social.details.some((d) => /^ABC Event/.test(d.detail)), 'the campaign is under Social Media');
   assert.ok(sources.groups.some((g) => g.group === 'Events' && g.details.some((d) => /^Fair/.test(d.detail))), 'the fair is under Events');
 
   // A lead list as Meta gives it (the owner, 14 Nov 2026): the intake asked for picks the intake tab, the programme becomes the study
@@ -179,11 +179,11 @@ test('uploading an event list: found and tagged, added at Inquiry, skipped, noth
   const wb0 = (await admin('GET', '/api/data')).json;
   const jan = wb0.sheets.find((x) => /jan/i.test(x.name) && /2027/.test(x.name));
   const leads = [{ first: '#anil', last: 'example', phone: '+9779811177788', level: 'Postgraduate', intake: 'January 2027', inquiryDate: '2026-11-10', extra: "Programme: Master's Degree. Intended UK Study Intake: January 2027" }];
-  const pre2 = (await admin('POST', `/api/activities/${ids['ABC event']}/students`, { rows: leads, sheetId: wb0.sheets[0].id, preview: true })).json;
+  const pre2 = (await admin('POST', `/api/activities/${ids['ABC Event']}/students`, { rows: leads, sheetId: wb0.sheets[0].id, preview: true })).json;
   assert.strictEqual(pre2.rows[0].name, 'Anil Example', 'the name is tidied');
   assert.strictEqual(pre2.rows[0].phone, '9811177788', 'a Nepal number is kept as 98XXXXXXXX');
   assert.strictEqual(pre2.rows[0].intakeName, (jan || wb0.sheets[0]).name, 'the intake asked for, when there is such a tab');
-  await admin('POST', `/api/activities/${ids['ABC event']}/students`, { rows: leads, sheetId: wb0.sheets[0].id });
+  await admin('POST', `/api/activities/${ids['ABC Event']}/students`, { rows: leads, sheetId: wb0.sheets[0].id });
   const wb1 = (await admin('GET', '/api/data')).json;
   const anil = wb1.sheets.find((x) => x.id === (jan || wb0.sheets[0]).id).rows.find((r) => r['FIRST NAME'] === 'Anil');
   assert.ok(anil, 'added to the intake they asked for');
@@ -202,7 +202,7 @@ test('uploading an event list: found and tagged, added at Inquiry, skipped, noth
   assert.deepStrictEqual([sibling.status, sibling.json.duplicate.maybeOther], [409, true]);
   assert.strictEqual((await admin('POST', '/api/students/new', { stage: 'Inquiry', allowDuplicate: true, fields: { 'FIRST NAME': 'Early', 'CONTACT NUMBER': '9800099999' } })).status, 409, 'the same first name is the same student, even when asked');
   assert.strictEqual((await admin('POST', '/api/students/new', { stage: 'Inquiry', allowDuplicate: true, fields: { 'FIRST NAME': 'Maya', 'CONTACT NUMBER': '9800099999' } })).status, 200, 'added as a different person');
-  const sib = (await admin('POST', `/api/activities/${ids['ABC event']}/students`, { preview: true, rows: [{ first: 'Ramesh', last: 'X', phone: '9800099999' }], sheetId: wb0.sheets[0].id })).json;
+  const sib = (await admin('POST', `/api/activities/${ids['ABC Event']}/students`, { preview: true, rows: [{ first: 'Ramesh', last: 'X', phone: '9800099999' }], sheetId: wb0.sheets[0].id })).json;
   assert.deepStrictEqual([sib.rows[0].action, sib.counts.check], ['check', 1], 'an event list: the same phone under another name is to be checked, never linked');
   const filled = (await admin('POST', '/api/students/merge', { id: early, fields: { EMAIL: 'early@example.com' }, profile: { dob: '2003-04-05' } })).json;
   assert.deepStrictEqual(filled.filled.sort(), ['EMAIL', 'dob'], 'the blank email and date of birth are filled in');
@@ -253,18 +253,18 @@ test('uploading an event list: found and tagged, added at Inquiry, skipped, noth
   const rows0 = (await admin('GET', '/api/data')).json.sheets.flatMap((x) => x.rows);
   const newTwo = rows0.find((r) => r.EMAIL === 'new.two@example.com');
   await admin('POST', `/api/cards/${newTwo._id}/notes`, { text: 'Called, interested in nursing' });
-  assert.strictEqual((await follow('POST', `/api/activities/${ids['ABC event']}/students/remove`, { preview: true })).status, 403, 'only Admin');
-  const plan = (await admin('POST', `/api/activities/${ids['ABC event']}/students/remove`, { preview: true })).json;
+  assert.strictEqual((await follow('POST', `/api/activities/${ids['ABC Event']}/students/remove`, { preview: true })).status, 403, 'only Admin');
+  const plan = (await admin('POST', `/api/activities/${ids['ABC Event']}/students/remove`, { preview: true })).json;
   assert.deepStrictEqual(plan.remove.map((x) => x.name).sort(), ['Anil Example', 'New One', 'Twin Line']);
   assert.deepStrictEqual([plan.worked.map((x) => x.name), plan.before.map((x) => x.name)], [['New Two'], ['Early Person']]);
   assert.match(plan.worked[0].why, /notes from the team/);
-  const gone = (await admin('POST', `/api/activities/${ids['ABC event']}/students/remove`, {})).json;
+  const gone = (await admin('POST', `/api/activities/${ids['ABC Event']}/students/remove`, {})).json;
   assert.strictEqual(gone.removed, 3);
   assert.match(gone.copy, /^manual-/, 'a copy was saved first');
   const rows1 = (await admin('GET', '/api/data')).json.sheets.flatMap((x) => x.rows);
   assert.ok(!rows1.some((r) => ['New One', 'Twin Line'].includes(`${r['FIRST NAME']} ${r['LAST NAME']}`)));
   assert.ok(rows1.some((r) => r._id === newTwo._id) && rows1.some((r) => r._id === early), 'the worked-on student and the one in Student Recruit 360 before stay');
-  assert.ok((await acts()).activities.some((a) => a.name === 'ABC event'), 'the event stays');
-  const again3 = (await admin('POST', `/api/activities/${ids['ABC event']}/students`, { rows: [{ first: 'New', last: 'One', phone: '9811122233' }], preview: true })).json;
+  assert.ok((await acts()).activities.some((a) => a.name === 'ABC Event'), 'the event stays');
+  const again3 = (await admin('POST', `/api/activities/${ids['ABC Event']}/students`, { rows: [{ first: 'New', last: 'One', phone: '9811122233' }], preview: true })).json;
   assert.strictEqual(again3.rows[0].action, 'new', 'uploaded again, it is added as new');
 });

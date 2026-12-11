@@ -7,6 +7,7 @@
   const DATE_COLS = new Set([
     'APPLICATION SUBMISSION DATE', 'OFFER RECEIVED DATE', 'LANGUAGE TEST DATE', 'PAYMENT DATE', 'CAS REQUESTED DATE', 'CAS RECEIVED DATE',
     'VISA LODGE DATE', 'VFS ATTENDED DATE', 'VISA RECEIVED DATE', '2ND INSTALLMENT DATE', '3RD INSTALLMENT DATE', '4TH INSTALLMENT DATE', 'VISA REFUSED DATE',
+    'DEFER OFFER REQUESTED DATE', 'DEFER OFFER RECEIVED DATE', // answer 84
     'MOCK SCHEDULE 1', 'MOCK SCHEDULE 2', 'MOCK SCHEDULE 3', 'MOCK SCHEDULE 4',
   ]);
   // Version 1.2: the days missing for a move to `stage`: the step the stage is past (CAS Stage: the payment; CAS Issued: the CAS; Visa
@@ -27,7 +28,8 @@
   }
   // Version 1.2: the days of the events the figures count (a stage is not an event: the saved day is). Only a real date goes in.
   const EVENT_DATE_COLS = new Set(['APPLICATION SUBMISSION DATE', 'OFFER RECEIVED DATE', 'PAYMENT DATE', 'CAS REQUESTED DATE', 'CAS RECEIVED DATE',
-    'VISA LODGE DATE', 'VFS ATTENDED DATE', 'VISA RECEIVED DATE', '2ND INSTALLMENT DATE', '3RD INSTALLMENT DATE', '4TH INSTALLMENT DATE', 'VISA REFUSED DATE']);
+    'VISA LODGE DATE', 'VFS ATTENDED DATE', 'VISA RECEIVED DATE', '2ND INSTALLMENT DATE', '3RD INSTALLMENT DATE', '4TH INSTALLMENT DATE', 'VISA REFUSED DATE',
+    'DEFER OFFER REQUESTED DATE', 'DEFER OFFER RECEIVED DATE']); // answer 84
   // Free-text notes: a wider (but still fixed) column than other text.
   const LONG_TEXT_COLS = new Set(['REMARKS', 'FEEDBACK 1', 'FEEDBACK 2', 'FEEDBACK 3', 'FEEDBACK 4']);
   const BADGE_COLS = new Set([
@@ -151,7 +153,8 @@
   // these two columns stays in the file and keeps working (branch students, the Dashboard, Incentive): the sheet just does not show them.
   // The application and offer days too (the owner, 17 Nov 2026): a student applies to many universities, so the days are kept per
   // university on the card (Applications); the two columns stay in the file, filled by Student Recruit 360 with the first application and offer.
-  const CARD_COLUMNS = new Set(['REMARKS', 'STUDENT SOURCE', 'APPLICATION SUBMISSION DATE', 'OFFER RECEIVED DATE']);
+  // Answer 84: the Defer Offer days of a deferred student are kept beside them and asked on the card (its Application tab), the same way.
+  const CARD_COLUMNS = new Set(['REMARKS', 'STUDENT SOURCE', 'APPLICATION SUBMISSION DATE', 'OFFER RECEIVED DATE', 'DEFER OFFER REQUESTED DATE', 'DEFER OFFER RECEIVED DATE']);
   // Only columns whose values are a short list of choices get a filter. Dates, numbers, ids, names, emails and feedback do not.
   // The name, email and phone columns have one too (the owner, 14 Nov 2026): its search box finds a student among the values.
   const FILTER_COLUMNS = new Set(['APPLICATION STATUS', 'FIRST NAME', 'LAST NAME', 'EMAIL', 'CONTACT NUMBER', 'UNIVERSITY NAME', 'COURSE NAME', 'RECEIVING PARTNER', 'UNIVERSITY PARTNER', 'NOC', 'MEDICAL REPORT', 'E-VISA']);
@@ -709,6 +712,23 @@
   // An amount typed into a fee column is shown as the worked-out ones are (14,200.00), so one column never mixes 17200 and 14,200.00
   // (live polish, 7 Dec 2026). Only the words on the sheet change: the cell keeps what was typed (editing, copying, the Excel export
   // and every sum read the stored value), and anything that is not a plain number (10%, a note) is shown as it is.
+  // Answer 80 (the owner, 10 Dec 2026): All Students looks complete, not half filled. A number cell with nothing in it shows 0, a text
+  // cell with nothing in it (or only "NA", "N/A" or "-") shows "Not provided", both in grey. Only the words on the screen: the cell
+  // keeps what it holds (decision 2), so search, filters, sorting, copying, Excel, Show numbers and every count read it as before. The
+  // words are drawn by the style sheet from `data-ph` (all-students.css), never put into the cell's text: they cannot be found by a
+  // search, selected or copied. Date cells and dropdowns keep their own look.
+  const NOT_GIVEN_RE = /^(n\/?a|-)$/i;
+  function cellPlaceholder(col, val) {
+    const t = String(val == null ? '' : val).trim();
+    if (t && !NOT_GIVEN_RE.test(t)) return '';
+    return NUM_COLS.has(col) ? '0' : 'Not provided';
+  }
+  // A plain cell's words (the text and number cells of buildRow, and a cell put back after an edit).
+  function showPlain(td, col, val) {
+    const ph = DATE_COLS.has(col) || SELECT_COLS[col] || col === LANGUAGE_TEST_COL ? '' : cellPlaceholder(col, val);
+    td.textContent = ph ? '' : moneyText(col, val);
+    if (ph) { td.dataset.ph = ph; td.classList.add('ph'); } else if (td.dataset.ph) { delete td.dataset.ph; td.classList.remove('ph'); }
+  }
   function moneyText(col, val) {
     if (!NUM_COLS.has(col) || CALC_COLS[col]) return val;
     const t = String(val == null ? '' : val).trim();
@@ -903,11 +923,56 @@
     return true;
   }
 
+  // Answer 84 (the owner, 10 Dec 2026): Defer on a student who has an application, by Admin or the Manager. The server says whether the
+  // student has one (an applied course or an offer on the card too, which this sheet does not hold) and which intakes come later; with
+  // one, "Defer to which intake?" (portal-ui.js deferDialog) moves the student on the server. null: no application (deferred as before);
+  // true: moved; false: cancelled or not possible.
+  async function deferWithApplication(student) {
+    let info;
+    try {
+      const res = await fetch(`/api/cards/${encodeURIComponent(student._id)}/defer`, { cache: 'no-store' });
+      if (!res.ok) return window.CardFields.hasApplication(student, []) ? (NiecUI.toast('The student could not be checked. Please try again in a moment.'), false) : null;
+      info = await res.json();
+    } catch (e) { return window.CardFields.hasApplication(student, []) ? false : null; }
+    if (info) deferCardApp.set(student._id, Boolean(info.application)); // review 7: the auto-move below need not ask again
+    if (!info || !info.application) return null;
+    const name = [student['FIRST NAME'], student['LAST NAME']].map((v) => String(v || '').trim()).filter(Boolean).join(' ');
+    if (!(info.intakes || []).length) {
+      await NiecUI.alert(`${name || 'This student'} has an application, so a deferral keeps it and moves the student to a later intake. There is no later intake than ${info.from.name} yet: add it first (+ beside the intake picker), then choose Defer again.`, { title: 'No later intake yet' });
+      return false;
+    }
+    const to = await window.Portal.deferDialog({ rowId: student._id, name: info.name || name, stage: info.stage, from: info.from, intakes: info.intakes, next: info.next });
+    if (!to) return false;
+    NiecUI.toast(`${name || 'The student'} deferred to ${to.name}, at Application Stage`, { type: 'success' });
+    syncPresence();
+    return true;
+  }
+
   // Standing rule: any row on this sheet marked "Defer" gets moved into the next
   // sheet (by tab order) as soon as one exists. Runs on every redraw after a change to the data (see renderBody) so
   // it stays true whether a row was just set to Defer, or the next sheet was only just added.
   // A student who arrived here by being deferred stays put; once their status is changed
   // the marker goes, so deferring them again (setting Defer later) moves them on as usual.
+  // Review 7: whether a Defer student's card holds an application that the sheet does not show (GET /api/cards/:id/defer, Admin and the
+  // Manager): student id -> true / false. Asked once per student while the page is open; the sheet is drawn again once known (never
+  // while a cell is being typed in).
+  const deferCardApp = new Map();
+  const deferAsking = new Set();
+  function askDeferCardApp(ids) {
+    const fresh = ids.filter((rid) => !deferAsking.has(rid));
+    if (!fresh.length) return;
+    fresh.forEach((rid) => deferAsking.add(rid));
+    Promise.all(fresh.map((rid) => fetch(`/api/cards/${encodeURIComponent(rid)}/defer`, { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) deferCardApp.set(rid, Boolean(j.application)); }).catch(() => { /* asked again on the next open */ })))
+      .then(() => {
+        if (!fresh.some((rid) => deferCardApp.has(rid))) return;
+        const redraw = () => { if (midCell()) { setTimeout(redraw, 250); return; } renderBody(); };
+        redraw();
+      });
+  }
+  // A Defer student with an application, on the sheet or (as the server said) on the card.
+  const deferHasApp = (r) => window.CardFields.hasApplication(r, []) || (r && r._id ? deferCardApp.get(r._id) === true : false);
+
   function autoMoveDeferredRows() {
     if (!columns.includes('APPLICATION STATUS') || isTeam()) return; // moving rows between sheets is Admin's
     rows.forEach((r) => {
@@ -917,9 +982,18 @@
     });
     if (!getDeferTargetSheet()) return;
     let moved = false;
+    const unknown = [];
     for (let i = rows.length - 1; i >= 0; i -= 1) {
-      if (rows[i]['APPLICATION STATUS'] === 'Defer' && !rows[i]._deferredInto && tryMoveRowToDeferSheet(i)) moved = true;
+      // Answer 84: a student with an application is not brought back at Inquiry by itself: Admin or the Manager chooses its intake
+      // ("Defer to which intake?", the flag in its stage cell) and it keeps its progress there.
+      if (rows[i]['APPLICATION STATUS'] !== 'Defer' || rows[i]._deferredInto || window.CardFields.hasApplication(rows[i], [])) continue;
+      // Review 7: an application kept on the card only (a course applied to at another university than the sheet's) counts too: the
+      // server is asked first, and the student waits until it has said there is none.
+      const known = rows[i]._id ? deferCardApp.get(rows[i]._id) : false;
+      if (known === undefined) { unknown.push(rows[i]._id); continue; }
+      if (!known && tryMoveRowToDeferSheet(i)) moved = true;
     }
+    if (unknown.length) askDeferCardApp(unknown);
     if (moved) {
       selectedRows = new Set(); // indices shifted; drop any stale selection
       selRanges = [];
@@ -1560,7 +1634,8 @@
     const font = cellFont();
     // Long sheets: measuring every value of every column is slow on an older PC and gains nothing. The widest values are
     // among the longest in characters, so those (plus an even spread of the rest) are measured, not all of them.
-    let values = Array.from(new Set(rows.map((r) => String(r[col] || '').trim()).filter(Boolean))).sort((x, y) => x.length - y.length);
+    // A cell that shows "Not provided" (answer 80) is measured as those words, so they are never cut off.
+    let values = Array.from(new Set(rows.map((r) => (cellPlaceholder(col, r[col]) || String(r[col] || '').trim())).filter(Boolean))).sort((x, y) => x.length - y.length);
     if (values.length > 160) {
       const step = Math.ceil((values.length - 40) / 120);
       values = values.filter((v, i) => i >= values.length - 40 || i % step === 0);
@@ -2257,6 +2332,7 @@
         rows[rowIdx][col] = formatted;
         td.textContent = formatted;
         td.className = 'num calculated';
+        if (!formatted) { td.dataset.ph = '0'; td.classList.add('ph'); } // answer 80: 0 in grey, the cell itself stays empty
         td.title = col === 'REMAINING TUITION FEE'
           ? 'Auto-calculated: Fee After Scholarship − Early Bird Discount − Additional Discount − 1st Installment − 2nd Installment − 3rd Installment − 4th Installment'
           : 'Gross Fee minus Scholarship';
@@ -2267,7 +2343,26 @@
         if (col === PARTNER_COL) npFlag(td, val);
         // Not for an agent (round 5): it sees only the intakes that hold its own students, so the next intake looked missing, and the
         // move is NIEC's work in any case: a red row it could do nothing about.
-        if (col === 'APPLICATION STATUS' && val === 'Defer' && !agentOwn() && !getDeferTargetSheet()) {
+        if (col === 'APPLICATION STATUS' && val === 'Defer' && !agentOwn() && !rows[rowIdx]._deferredInto && deferHasApp(rows[rowIdx])) {
+          // Answer 84: a Defer student with an application (set by a team, or saved before) waits for Admin or the Manager to choose
+          // its intake; it keeps its progress there. For a team the flag only says so.
+          tr.classList.add('defer-warning-row');
+          const student = rows[rowIdx];
+          const flag = document.createElement(isTeam() ? 'span' : 'button');
+          flag.className = 'defer-warning-flag defer-choose';
+          flag.textContent = '⚠';
+          if (isTeam()) {
+            flag.title = 'Admin or the Manager chooses the intake this student is deferred to.';
+            flag.setAttribute('aria-label', flag.title);
+          } else {
+            flag.type = 'button';
+            flag.title = 'Defer to which intake? Choose it to move the student with the application kept.';
+            flag.setAttribute('aria-label', 'Defer to which intake?');
+            ['mousedown', 'pointerdown'].forEach((ev) => flag.addEventListener(ev, (e) => e.stopPropagation()));
+            flag.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); deferWithApplication(student); });
+          }
+          td.appendChild(flag);
+        } else if (col === 'APPLICATION STATUS' && val === 'Defer' && !agentOwn() && !getDeferTargetSheet()) {
           tr.classList.add('defer-warning-row');
           const warn = document.createElement('span');
           warn.className = 'defer-warning-flag';
@@ -2295,7 +2390,7 @@
       } else {
         // Plain text cells keep a fixed size whatever they hold: long text is cut off with "…" and
         // shown in full on hover (or by double-clicking to edit), so rows never grow taller.
-        td.textContent = moneyText(col, val);
+        showPlain(td, col, val); // answer 80: 0 or "Not provided" in grey when there is nothing to show
         td.classList.add(NUM_COLS.has(col) ? 'num' : 'text');
         if (col === 'FIRST NAME' || col === 'LAST NAME') td.classList.add('name'); // the columns people look people up by: bolder
         if (LONG_TEXT_COLS.has(col)) td.classList.add('long-text');
@@ -2421,6 +2516,14 @@
           syncPresence();
         }
         return;
+      }
+      // Answer 84: Defer by Admin or the Manager on a student with an application asks "Defer to which intake?" and moves the student
+      // there on the server, at Application Stage, everything kept. A student with no application is deferred as before (below).
+      if (isStatus && newVal === 'Defer' && !isTeam() && student._id) {
+        select.value = shown;
+        const handled = await deferWithApplication(student);
+        if (handled !== null) return;
+        select.value = newVal;
       }
       // Every account's move is checked (version 1.6: Admin too, by what each stage needs; a team also by its own moves).
       if (isStatus) {
@@ -2759,7 +2862,8 @@
   }
 
   // Emails are always small letters, whoever typed them.
-  const normaliseTyped = (col, val) => (col === 'EMAIL' ? val.toLowerCase() : val);
+  // Answer 86: names, places and notes shown as the server saves them (shared/text-case.js).
+  const normaliseTyped = (col, val) => (col === 'EMAIL' ? val.toLowerCase() : window.NiecTextCase ? window.NiecTextCase.forColumn(col, val) : val);
 
   function commitEdit({ move = null, refocus = true } = {}) {
     if (!editing) return;
@@ -2823,7 +2927,7 @@
 
   function restoreCell(td, rowIdx, col, original) {
     if (BADGE_COLS.has(col) && original && rowIdx !== -1) renderRowCell(td, rowIdx, col);
-    else td.textContent = moneyText(col, original);
+    else showPlain(td, col, original);
   }
 
   function cancelEdit() {
@@ -2835,7 +2939,7 @@
     td.classList.remove('editing');
     const rowIdx = rows.indexOf(liveRow(row));
     if (BADGE_COLS.has(col) && original && rowIdx !== -1) renderRowCell(td, rowIdx, col);
-    else td.textContent = moneyText(col, original);
+    else showPlain(td, col, original);
     focusActiveCell({ scroll: false });
   }
 

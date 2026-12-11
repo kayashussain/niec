@@ -169,7 +169,7 @@ test('round 2: Waiting on you, the upload receipt, the response time and the sta
   assert.ok(up.uploadedAt && /, /.test(up.uploadedBy), 'its saved day and person');
   td = (await ag('GET', '/api/today')).json;
   assert.ok(!td.waitingOnYou.students.find((s) => s.id === applying._id).docs.includes('Academics'), 'Academics no longer waits');
-  r = await admin('POST', `/api/cards/${applying._id}/files/english-test-report?ext=.pdf`, undefined, PDF);
+  r = await admin('POST', `/api/cards/${applying._id}/files/english-test-report?ext=.pdf&confirm=1`, undefined, PDF); // answer 85: the same file as Academics, confirmed
   assert.strictEqual(r.status, 200, r.text);
   let card = (await ag('GET', `/api/cards/${applying._id}`)).json;
   assert.strictEqual(card.documents.find((d) => d.key === 'english-test-report').fromYou, false, 'NIEC\'s own file is NIEC\'s');

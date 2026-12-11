@@ -134,7 +134,7 @@ html[data-theme="dark"] #view#view#view#view#view.nc .nc-tab-dot.is-done { color
 #view#view#view#view#view.nc .nc-mock-fb { font: 400 14px/1.5 var(--nc-font) !important; color: var(--nc-ink2) !important; margin-top: 4px !important; white-space: pre-line !important; }
 #view#view#view#view#view.nc .nc-mock-who { font: 400 13px var(--nc-font) !important; color: var(--nc-muted) !important; margin-top: 4px !important; }
 
-/* Documents: the icon (green when added), the name, when it was added; View, Download, Replace or Upload as words. */
+/* Documents: the icon (green when added), the name, when it was added; View and Change (or Upload) as words (answer 83). */
 #view#view#view#view#view.nc .nc-docs { display: block !important; }
 #view#view#view#view#view.nc .nc-doc { display: grid !important; grid-template-columns: 28px minmax(0, 1fr) auto !important; gap: 12px !important; align-items: center !important; padding: 10px 0 !important; }
 #view#view#view#view#view.nc .nc-doc-ico { color: var(--nc-faint) !important; display: grid !important; }
@@ -144,9 +144,21 @@ html[data-theme="dark"] #view#view#view#view#view.nc .nc-tab-dot.is-done { color
 #view#view#view#view#view.nc .nc-doc-meta { font: 400 13px var(--nc-font) !important; color: var(--nc-muted) !important; margin-top: 2px !important; }
 #view#view#view#view#view.nc .nc-doc-meta.is-missing { color: var(--nc-red) !important; font-weight: 500 !important; }
 #view#view#view#view#view.nc .nc-doc-acts { display: flex !important; gap: 20px !important; }
-/* A type with two or three files (the owner, 5 Dec 2026): one quiet line per file, "File 2 · Added 6 Dec 2026", with its own View and Download. */
-#view#view#view#view#view.nc .nc-doc-file { display: flex !important; flex-wrap: wrap !important; align-items: baseline !important; gap: 4px 16px !important; }
-#view#view#view#view#view.nc .nc-doc-file .nc-link { font-size: 13px !important; padding: 2px 6px !important; margin: -2px -6px !important; }
+/* A type with two or three files (the owner, 5 Dec 2026): one quiet line per file, "File 2 · Added 6 Dec 2026", with its own View and Change. */
+/* A document with more than one file (10 Dec 2026): the name on the first line, then one line per file across the words and actions
+   columns; each file's View and Change sit right, lined up with every other document's. */
+#view#view#view#view#view.nc .nc-doc.has-more { row-gap: 6px !important; align-items: start !important; }
+#view#view#view#view#view.nc .nc-doc.has-more > .nc-doc-ico { grid-row: 1 !important; padding-top: 2px !important; }
+#view#view#view#view#view.nc .nc-doc.has-more > .nc-doc-acts:empty { display: none !important; }
+#view#view#view#view#view.nc .nc-doc-file { grid-column: 2 / -1 !important; display: grid !important; grid-template-columns: minmax(0, 1fr) auto !important; align-items: center !important; gap: 12px !important; padding: 6px 0 0 !important; border-top: 1px dashed var(--nc-line) !important; }
+#view#view#view#view#view.nc .nc-doc-file-words { margin: 0 !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+/* Answer 83 (the owner, 10 Dec 2026): a kept file's "Change" opens a small menu under it, in the card's look (IBM Plex, white, a hairline,
+   10px corners): "Upload a new file (replaces this one)", "Add another file", "Remove this file" in red. */
+#view#view#view#view#view.nc .nc-doc-menu { position: relative !important; display: inline-flex !important; }
+#view#view#view#view#view.nc .nc-doc-pop { position: absolute !important; top: calc(100% + 8px) !important; right: -8px !important; left: auto !important; z-index: 30 !important; display: grid !important; min-width: 260px !important; padding: 6px !important; border: 1px solid var(--nc-line) !important; border-radius: 10px !important; background: var(--nc-paper) !important; box-shadow: 0 12px 32px rgba(16, 24, 40, .16) !important; }
+#view#view#view#view#view.nc .nc-doc-pop .lg-menu-item { padding: 9px 12px !important; border: 0 !important; border-radius: 8px !important; background: transparent !important; color: var(--nc-ink) !important; font: 400 14px var(--nc-font) !important; text-align: left !important; white-space: nowrap !important; cursor: pointer !important; }
+#view#view#view#view#view.nc .nc-doc-pop .lg-menu-item:hover, #view#view#view#view#view.nc .nc-doc-pop .lg-menu-item:focus-visible { background: var(--nc-soft) !important; outline: none !important; }
+#view#view#view#view#view.nc .nc-doc-pop .lg-menu-item.is-danger { color: var(--nc-red) !important; }
 /* A long list of changed details: its first 3 lines, then "Show N more". */
 #view#view#view#view#view.nc .nc-diff-more { margin-top: 2px !important; font-size: 13px !important; }
 
@@ -160,6 +172,8 @@ html[data-theme="dark"] #view#view#view#view#view.nc .nc-tab-dot.is-done { color
 #view#view#view#view#view.nc .nc-money-row.is-total dt, #view#view#view#view#view.nc .nc-money-row.is-total dd { font-weight: 600 !important; font-size: 15px !important; color: var(--nc-ink) !important; }
 #view#view#view#view#view.nc .nc-inst-row { display: grid !important; grid-template-columns: 180px minmax(0, 1fr) auto !important; gap: 16px !important; align-items: baseline !important; padding: 9px 0 !important; }
 #view#view#view#view#view.nc .nc-inst-amt { font: 400 15px var(--nc-font) !important; color: var(--nc-ink) !important; font-variant-numeric: tabular-nums !important; }
+/* 🔴 CSS CHANGED (2026-12-10, answer 80): an installment not paid yet | from: no amount (a blank) | to: £0.00 in the faint grey of "Not paid yet" | why: the card looks complete, nothing written */
+#view#view#view#view#view.nc .nc-inst-amt.is-none { color: var(--nc-faint) !important; }
 
 /* Universities: the star, the university and course, the days on the right. The priority one on a soft grey ground. */
 #view#view#view#view#view.nc .nc-app-list { display: block !important; }
@@ -400,6 +414,26 @@ html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#n
 html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .p-dialog-head h2 { margin: 0 !important; font-size: 18px !important; line-height: 1.3 !important; font-weight: 600 !important; color: #16181d !important; }
 html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .p-x { width: 36px !important; height: 36px !important; min-width: 36px !important; min-height: 36px !important; padding: 0 !important; border: 0 !important; border-radius: 10px !important; background: #f4f5f7 !important; color: #3d434d !important; box-shadow: none !important; }
 html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .p-x:hover { background: #e4e7ec !important; color: #16181d !important; }
+/* Answer 83: the viewer (View on a document): the file's name, then Download and Close at its top; the file below, as tall as the
+   window allows. */
+html body.nc-page dialog.p-dialog.lg-viewer:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) { width: calc(min(1500px, 100vw - 32px) / var(--vz, 1)) !important; max-width: none !important; max-height: calc((100vh - 24px) / var(--vz, 1)) !important; margin: auto !important; }
+html body.nc-page dialog.p-dialog.lg-viewer:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .p-dialog-head { display: flex !important; align-items: center !important; gap: 16px !important; }
+html body.nc-page dialog.p-dialog.lg-viewer:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .p-dialog-head h2 { flex: 1 1 auto !important; min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+html body.nc-page dialog.p-dialog.lg-viewer:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .lg-viewer-bar { display: flex !important; flex: none !important; gap: 8px !important; }
+html body.nc-page dialog.p-dialog.lg-viewer:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .lg-viewer-bar .btn { display: inline-flex !important; align-items: center !important; height: 36px !important; min-height: 36px !important; padding: 0 14px !important; border: 1px solid #e7e9ee !important; border-radius: 10px !important; background: #ffffff !important; color: #16181d !important; font: 500 14px "IBM Plex Sans", system-ui, "Segoe UI", sans-serif !important; text-decoration: none !important; }
+html body.nc-page dialog.p-dialog.lg-viewer:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .lg-viewer-bar a.btn { border-color: #166534 !important; color: #166534 !important; }
+html body.nc-page dialog.p-dialog.lg-viewer:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .lg-viewer-bar .btn:hover { background: #f4f5f7 !important; }
+html body.nc-page dialog.p-dialog.lg-viewer:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .p-dialog-body { padding: 0 !important; }
+html body.nc-page dialog.p-dialog.lg-viewer:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) :is(iframe.lg-file-view, iframe.lg-word-view) { display: block !important; width: 100% !important; height: calc((100vh - 24px) / var(--vz, 1) - 72px) !important; min-height: 240px !important; border: 0 !important; border-radius: 0 0 14px 14px !important; background: #f3f6f8 !important; }
+/* Review 7: a picture is fitted whole into the viewer (as tall as the PDF frame, no scrolling); a picture larger than the viewer is
+   clicked to its actual size (scrolled inside the viewer) and back, the pointer a zoom in or zoom out. */
+html body.nc-page dialog.p-dialog.lg-viewer:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .lg-pic-view { display: flex !important; align-items: center !important; justify-content: center !important; box-sizing: border-box !important; height: calc((100vh - 24px) / var(--vz, 1) - 72px) !important; min-height: 240px !important; max-height: none !important; overflow: hidden !important; padding: 16px !important; background: #f3f6f8 !important; border-radius: 0 0 14px 14px !important; }
+html body.nc-page dialog.p-dialog.lg-viewer:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .lg-pic-view img { display: block !important; flex: none !important; width: auto !important; height: auto !important; max-width: 100% !important; max-height: 100% !important; object-fit: contain !important; }
+html body.nc-page dialog.p-dialog.lg-viewer:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .lg-pic-view.can-zoom img { cursor: zoom-in !important; }
+html body.nc-page dialog.p-dialog.lg-viewer:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .lg-pic-view.is-actual { display: block !important; overflow: auto !important; }
+html body.nc-page dialog.p-dialog.lg-viewer:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .lg-pic-view.is-actual img { max-width: none !important; max-height: none !important; margin: 0 auto !important; cursor: zoom-out !important; }
+html body.nc-page dialog.p-dialog.lg-viewer:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .lg-pic-view img:focus-visible { outline: 2px solid #166534 !important; outline-offset: 2px !important; }
+html body.nc-page dialog.p-dialog.lg-viewer:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .p-dialog-body > .lg-form-note { padding: 20px !important; }
 html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .p-label { font-size: 13px !important; font-weight: 500 !important; color: #3d434d !important; text-transform: none !important; letter-spacing: 0 !important; }
 html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .p-req { color: #b42318 !important; }
 html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea) { border: 1px solid #e7e9ee !important; border-radius: 10px !important; background-color: #ffffff !important; color: #16181d !important; box-shadow: none !important; font-size: 14px !important; }
@@ -606,3 +640,8 @@ dialog.p-dialog .sc-agent-words { margin: 8px 0 12px; padding: 12px 14px; border
 #view#view#view#view#view.nc .td-reply.is-answered { color: var(--nc-green) !important; }
 /* Round 13 (11 Dec 2026): a task's words keep their lines on the card (an agent's request lists each course on its own line). */
 #view#view#view#view#view.nc .td-task-text { white-space: pre-line !important; }
+/* Answer 84 (the owner, 10 Dec 2026): a deferred student's card says so on top ("Deferred from Sep Intake 2026 to Jan Intake 2027 on
+   10 Dec 2026"), in the canvas's pale green, under the name and above the tabs. */
+#view#view#view#view#view.nc .nc-note.sc-deferred { margin: 0 48px 16px !important; background: var(--nc-pale) !important; color: var(--nc-green) !important; font-weight: 500 !important; overflow-wrap: anywhere !important; }
+#view#view#view#view#view.nc .nc-note.sc-deferred .sc-deferred-ico { color: var(--nc-green) !important; }
+@media (max-width: 900px) { #view#view#view#view#view.nc .nc-note.sc-deferred { margin: 0 20px 14px !important; } }

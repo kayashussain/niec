@@ -124,6 +124,8 @@
   // window's "Replace file 1 (8 Dec 2026)" (night review C, 7 Dec 2026: the window read the UTC day off the stored time, so a file
   // uploaded before 5:45 am in Nepal was "7 Dec" there and "8 Dec" in the list beside it).
   const fileDay = (iso) => { const x = new Date(iso); return iso && !Number.isNaN(x.getTime()) ? window.Portal.dateText(x, 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : day(String(iso || '').slice(0, 10)); };
+  // Answer 80 (the owner, 10 Dec 2026): a detail kept as "NA", "N/A" or "-" is shown as "Not provided" (only the words; the cell keeps it).
+  const notGiven = (v) => /^(n\/?a|-)$/i.test(String(v == null ? '' : v).trim());
   const FIELDS = [
     { key: 'EMAIL', on: 'sheet', label: 'Email', type: 'email', get: () => data.student.email, link: (v) => 'mailto:' + v, max: 120 },
     { key: 'CONTACT NUMBER', on: 'sheet', label: 'WhatsApp', type: 'tel', get: () => data.student.phone, wa: true, max: 40 },
@@ -479,7 +481,7 @@
   // one window. Every save is written in the student's notes and can be undone for 5 seconds. The Application Team changes these
   // here, never on the sheet. Mock interviews are changed by the Mock Team (and Admin); the Application Team only looks.
   const rowOf = () => data.student.row || {};
-  const mayEdit = (col) => (data.can.cols || []).includes(col);
+  const mayEdit = (col) => (data.can.cols || []).includes(col) || Boolean(data.can.deferDates && F.DEFER_COLUMNS.includes(col)); // answer 84: the Defer Offer days
   const APP_EDIT = ['RECEIVING PARTNER', 'LANGUAGE TEST DATE', 'STUDENT ID', 'NOC', 'NOC NUMBER', 'MEDICAL REPORT'];
   // ---- University, Course and University partner on the card (the owner, 9 Dec 2026, CLAUDE.md answer 68) ----
   // Every team that works on the student changes them in Application details (the Mock Team and the Follow-up Team too, on their own
@@ -598,6 +600,7 @@
       if (value instanceof Node) dd.append(value);
       else if (!value && data.can.agent) { dd.classList.add('is-none'); dd.textContent = 'Not yet'; } // NIEC's to fill in (round 2): never a red Missing for an agent
       else if (!value) { dd.classList.add('is-missing'); dd.textContent = 'Missing'; }
+      else if (notGiven(value)) { dd.classList.add('is-none'); dd.textContent = 'Not provided'; } // answer 80: "NA", "N/A" or "-" kept in the cell
       else dd.textContent = value;
       r.append(el('dt', 'nc-k', label), dd);
       dl.append(r);
@@ -742,6 +745,23 @@
       body.append(form);
       setTimeout(() => { const f = form.querySelector('select:not([disabled]), input:not([disabled])'); if (f) f.focus(); }, 0);
     }, { wide: true });
+  }
+  // ---- Answer 84: the deferral of a student who kept its application (the owner, 10 Dec 2026) ----
+  // The two days of the new offer, asked in red until saved (never filled in by itself: decision 2 and the rule of 16 Nov 2026), changed
+  // with Check before saving by whoever changes the Application tab's days. The first offer's days stay as they are, as history.
+  const editDeferral = () => checkedEdit('Deferred offer', F.DEFER_COLUMNS.map((c) => ({ col: c, label: F.DEFER_LABELS[c], kind: 'date' })),
+    { savedText: 'Deferred offer saved', url: `/api/cards/${encodeURIComponent(id)}/deferral`, undo: false, help: 'The days the deferred offer was asked for and received: the received day is not before the requested day, and neither is after today. The first offer\'s days stay as they are.' });
+  function deferralBox() {
+    const { sec, head } = box('Deferred offer', 'lg-deferral');
+    if (data.can.deferDates) head.append(h('button', { class: 'nc-link', type: 'button', onclick: editDeferral }, 'Edit'));
+    const d = data.deferral;
+    const r = rowOf();
+    sec.append(detailsList([
+      ['Deferred from', d.from], ['Deferred to', d.to], ['Deferred on', d.on ? day(d.on) : 'Not recorded'],
+      ['Defer offer requested', r[F.DEFER_REQUESTED] ? day(r[F.DEFER_REQUESTED]) : ''],
+      ['Defer offer received', r[F.DEFER_RECEIVED] ? day(r[F.DEFER_RECEIVED]) : ''],
+    ]));
+    return sec;
   }
   function mockInterviews() {
     const r = rowOf();
@@ -942,12 +962,17 @@
   const pounds = (n) => F.pounds(n); // two decimals, the minus before the pound sign (card-fields.js)
   const sizeOf = (n) => (window.DocShrink ? window.DocShrink.mb(n) : `${Math.max(1, Math.round(n / 1024))} KB`);
   // Up to three files of a type (the owner, 5 Dec 2026): docsOf lists them in order (1, 2, 3); docOf is the first, as before.
+  // The files kept under one key (Upload's "Add as file 2" and "Replace file 1" count these).
   const docsOf = (key) => (data.documents || []).filter((d) => d.key === key).sort((a, b) => (a.slot || 1) - (b.slot || 1));
-  const docOf = (key) => docsOf(key)[0] || null;
+  // The files a listed document shows: its own, then those of an older type joined into it (answer 80: a Medium Of Instruction kept
+  // before shows in "English Test Report / Medium Of Instruction" and completes it). `docOf`: whether the document has a file.
+  const docsShown = (key) => F.documentKeysOf(key).flatMap(docsOf);
+  const docOf = (key) => docsShown(key)[0] || null;
   // When a required document counts as missing (the tab's badge, and "Missing" on its line): the application documents always; the
   // Pre-CAS Interview Result once the interview has a result; a payment receipt once its installment is recorded; the CAS Letter once
   // the CAS is received; the E-Visa and Share Code once the visa is received. Additional / Supporting Document is never required.
   function docDue(t) {
+    if (t.when) return F.documentWhen(t, deferCtx()); // answer 84: the Offer Letter once an offer is recorded; the Deferred Offer Letter when deferred
     if (!t.required) return false;
     if (t.tab === 'application') return true;
     if (t.tab === 'mock') return Boolean(cell('PRE CAS INTERVIEW'));
@@ -962,8 +987,13 @@
   function missingOn(tab) {
     // (Every detail the Profile table marks "Missing": an optional one, Gender, is shown as "Not added" and not counted.)
     if (tab === 'profile') return FIELDS.filter((f) => !f.optional && !f.get()).length + sourceRows().filter((r) => !r.value).length;
-    return F.DOCUMENT_TYPES.filter((t) => t.tab === tab && docDue(t) && !docOf(t.key)).length;
+    return typesOf(tab).filter((t) => docDue(t) && !docOf(t.key)).length + (tab === 'application' ? deferDaysMissing().length : 0);
   }
+  // Answer 84: what the deferral rules read (the student's row, its applications and whether it was deferred), and the document types a
+  // tab lists: the Deferred Offer Letter only on a deferred student (or once a file of it is kept).
+  const deferCtx = () => ({ row: rowOf(), options: (data.card && data.card.options) || [], deferred: data.deferral || null });
+  const deferDaysMissing = () => F.deferMissing(rowOf(), data.deferral || null);
+  const typesOf = (tab) => F.documentTypesOf(tab).filter((t) => t.when !== 'deferred' || data.deferral || docOf(t.key));
 
   // The Simple card (the owner, 6 Dec 2026): what each tab says under its name. Missing details or documents first, in red; then where
   // the student stands in that step, from what was recorded (a stage is not an event, CLAUDE.md answer 2: a stage alone ticks nothing).
@@ -998,7 +1028,14 @@
       else text = realDay('VISA RECEIVED DATE') ? 'Issued' : cell('VISA LODGE DATE') ? 'Lodged' : 'Not yet';
     }
     const miss = missingOn(t);
-    if (miss) { text = t === 'profile' ? `${miss} ${miss === 1 ? 'detail' : 'details'} missing` : `${miss} ${miss === 1 ? 'document' : 'documents'} missing`; bad = true; }
+    if (miss) {
+      const days = t === 'application' ? deferDaysMissing().length : 0; // answer 84: a deferred student's Defer Offer days
+      const docs = miss - days;
+      const docWords = docs ? `${docs} ${docs === 1 ? 'document' : 'documents'}` : '';
+      const dayWords = days ? `${days} ${days === 1 ? 'date' : 'dates'}` : '';
+      text = t === 'profile' ? `${miss} ${miss === 1 ? 'detail' : 'details'} missing` : `${[dayWords, docWords].filter(Boolean).join(' and ')} missing`;
+      bad = true;
+    }
     // An agent (round 2): red only for what it can do itself (upload the Application documents); a profile detail is sent to NIEC.
     // Its Application documents are asked of it while the application is being made (as Waiting on you counts them); later they are
     // only not on file, grey.
@@ -1061,7 +1098,7 @@
     if (t === 'application') {
       const apps = el('section', 'nc-sec lg-apps');
       apps.append(optionsTab());
-      return [apps, pair(applicationDetails(), documentsBox('application')), ...under];
+      return [apps, ...(data.deferral ? [deferralBox()] : []), pair(applicationDetails(), documentsBox('application')), ...under];
     }
     if (t === 'mock') return [pair(mockInterviews(), documentsBox('mock')), ...under];
     if (t === 'payment') return [pair(paymentBox(), documentsBox('payment')), ...under];
@@ -1072,32 +1109,44 @@
     return [pair(profileBox(), right)];
   }
 
-  // ---- the documents of a tab: one line per document type, each with View, Download and Upload (no Remove: a new upload replaces) ----
+  // ---- the documents of a tab: one line per document type ----
+  // Answer 83 (the owner, 10 Dec 2026, replacing answer 34's "no Remove"): View opens the file in the card's own viewer (Download and
+  // Close at its top); Upload when nothing is kept; with a file kept, "Change" opens a small menu: "Upload a new file (replaces this
+  // one)", "Add another file" (while fewer than three are kept) and "Remove this file" (red, asked first). An account without upload
+  // rights sees View only. A Word .doc cannot be shown in the browser, so its line keeps Download.
+  // An agent (answer 84, now 91) never removes a file and never replaces NIEC's own: it keeps "Upload" / "Add or replace" (the upload
+  // window asks which), the server's agent route refuses a remove, and a file NIEC added stays (agent-portal.js documentUpload).
+  const VIEWABLE = ['.pdf', '.jpg', '.png', '.docx'];
   function documentsBox(tab) {
-    const types = F.DOCUMENT_TYPES.filter((t) => t.tab === tab);
+    const types = typesOf(tab);
     const up = tabUpload(tab);
     const have = types.filter((t) => docOf(t.key)).length;
-    // The Simple card: "Documents" with "6 of 8 added"; each document a line with its icon (green when added), its name, when it was
-    // added (or Missing, Optional), and View, Download and Replace (or Upload) as words. A new upload replaces the old file; no Remove.
     // An agent counts as its steps do (the agent journey, round 12: "0 of 8 added" here, "0 of 7 sent" in the steps): the required
     // types it sends; an optional one is marked Optional on its line.
     const need = types.filter((t) => t.required);
     const count = data.can.agent && up ? `${need.filter((t) => docOf(t.key)).length} of ${need.length} sent` : `${have} of ${types.length} added`;
-    const { sec } = box('Documents', 'lg-docs', `${count}${up ? '' : ', view and download only'}`);
+    const { sec } = box('Documents', 'lg-docs', `${count}${up ? '' : ', view only'}`);
     const list = el('ul', 'nc-docs');
     types.forEach((t) => {
       const d = docOf(t.key);
       // Up to three files of a type (the owner, 5 Dec 2026): one file shows as one line, as on the board; with more, each file has its
-      // own small line ("File 2 · Added 6 Dec 2026") with its own View and Download. The day is the office's own day (the QA review
-      // of 6 Dec 2026). A Word (.docx) document opens in a window, read in the browser (mammoth.js, the owner, 6 Dec 2026).
-      const all = docsOf(t.key);
+      // own small line ("File 2 · Added 6 Dec 2026") with its own View and Change. The day is the office's own day.
+      const all = docsShown(t.key);
+      const own = docsOf(t.key).length;
       const shown = t.name.replace(/ Of /g, ' of '); // shown in sentence style; the stored type name stays as it is
-      const fileUrl = (f) => `/api/cards/${encodeURIComponent(id)}/files/${t.key}${(f.slot || 1) > 1 ? `?slot=${f.slot}` : ''}`;
+      // Each file by its own key (an older Medium Of Instruction is fetched and removed under its own, answer 80).
+      const fileUrl = (f) => `/api/cards/${encodeURIComponent(id)}/files/${f.key || t.key}${(f.slot || 1) > 1 ? `?slot=${f.slot}` : ''}`;
       const fileLinks = (f, into) => {
-        const url = fileUrl(f); const join = (f.slot || 1) > 1 ? '&' : '?';
-        if (['.pdf', '.jpg', '.png'].includes(f.ext)) into.append(h('a', { class: 'nc-link', href: `${url}${join}open=1`, target: '_blank', rel: 'noopener' }, 'View'));
-        else if (f.ext === '.docx') into.append(h('button', { class: 'nc-link', type: 'button', onclick: () => viewWord(url, shown) }, 'View'));
-        into.append(h('a', { class: 'nc-link', href: url, download: f.name }, 'Download'));
+        const url = fileUrl(f);
+        if (VIEWABLE.includes(f.ext)) into.append(h('button', { class: 'nc-link', type: 'button', title: `View ${f.name}`, onclick: () => viewFile(f, url) }, 'View'));
+        else into.append(h('a', { class: 'nc-link', href: url, download: f.name, title: 'A Word .doc file cannot be shown here: it is downloaded' }, 'Download'));
+        if (!up || data.can.agent) return;
+        const older = f.key && f.key !== t.key;
+        changeMenu(into, f.name, [
+          !older && ['Upload a new file (replaces this one)', () => uploadWindow(tab, t.key, f.slot || 1)],
+          own < F.MAX_DOCUMENT_FILES && ['Add another file', () => uploadWindow(tab, t.key)],
+          ['Remove this file', () => removeDocument(f, shown), true],
+        ]);
       };
       const fileTitle = (f) => `${String(f.ext || '').replace('.', '').toUpperCase()}, ${sizeOf(f.size)}, by ${f.uploadedBy || 'someone'}`;
       const li = el('li', `nc-doc${d ? ' is-up' : ''}${all.length > 1 ? ' has-more' : ''}`);
@@ -1105,20 +1154,27 @@
       const words = el('div', 'nc-doc-words');
       words.append(el('div', 'nc-doc-name', all.length > 1 ? `${shown} (${all.length} files)` : shown));
       if (all.length === 1) { const m = el('div', 'nc-doc-meta', data.can.agent ? receipt(d) : `Added ${fileDay(d.uploadedAt)}`); m.title = fileTitle(d); words.append(m); }
-      else if (all.length > 1) all.forEach((f) => {
-        const line = el('div', 'nc-doc-meta nc-doc-file');
-        const w = el('span', '', `File ${f.slot || 1} · ${data.can.agent ? receipt(f) : `Added ${fileDay(f.uploadedAt)}`}`); w.title = fileTitle(f);
-        line.append(w); fileLinks(f, line); words.append(line);
+      // With more than one file (the owner, 10 Dec 2026: "make it clean, clear, arranged, aligned"): each file is its own line under the
+      // name, its words on the left and its View and Change on the right, in the same column as every other document's.
+      const fileLines = [];
+      if (all.length > 1) all.forEach((f, n) => {
+        const line = el('div', 'nc-doc-file');
+        // Numbered as listed (one kept under an older type has a file 1 of its own); an older type says what it is.
+        const older = f.key && f.key !== t.key ? ` · ${((F.documentType(f.key) || {}).name || '').replace(/ Of /g, ' of ')}` : '';
+        const w = el('span', 'nc-doc-meta nc-doc-file-words', `File ${n + 1}${older} · ${data.can.agent ? receipt(f) : `Added ${fileDay(f.uploadedAt)}`}`); w.title = fileTitle(f);
+        const fa = el('div', 'nc-doc-acts nc-doc-file-acts'); fileLinks(f, fa);
+        line.append(w, fa); fileLines.push(line);
       });
-      else if (docDue(t) && data.can.agent && !up) words.append(el('div', 'nc-doc-meta', 'Not added yet: NIEC adds this'));
-      else if (docDue(t) && data.can.agent && !agentDocsDue()) words.append(el('div', 'nc-doc-meta', 'Not on file'));
-      else if (docDue(t)) words.append(el('div', 'nc-doc-meta is-missing', data.can.agent ? 'Not sent yet' : 'Missing'));
-      else if (!t.required) words.append(el('div', 'nc-doc-meta', 'Optional'));
+      // An agent (round 2): NIEC's own document, or one past the time it was asked, is grey; one it still sends is red.
+      if (!all.length && docDue(t) && data.can.agent) words.append(!up ? el('div', 'nc-doc-meta', 'Not added yet: NIEC adds this') : !agentDocsDue() ? el('div', 'nc-doc-meta', 'Not on file') : el('div', 'nc-doc-meta is-missing', 'Not sent yet'));
+      else if (!all.length && docDue(t)) words.append(el('div', 'nc-doc-meta is-missing', 'Missing'));
+      else if (!all.length && !t.required) words.append(el('div', 'nc-doc-meta', 'Optional'));
       const acts = el('div', 'nc-doc-acts');
       if (all.length === 1) fileLinks(d, acts);
-      // A new file goes in as the next one, or in place of one kept: the upload window asks which (all three kept: one must be chosen).
-      if (up) acts.append(h('button', { class: `nc-link${d ? ' is-quiet' : ''}`, type: 'button', title: d ? (data.can.agent && !all.every((f) => f.fromYou) ? `Add another ${shown}: NIEC's own file stays` : `Add another ${shown} or upload one in place of a file kept`) : `Upload the ${shown}`, onclick: () => uploadWindow(tab, t.key) }, d ? (data.can.agent ? 'Add or replace' : 'Replace') : 'Upload'));
-      li.append(ic, words, acts);
+      // An agent: a new file goes in as the next one, or in place of one of its own (the upload window asks which); NIEC's own file stays.
+      if (up && data.can.agent) acts.append(h('button', { class: `nc-link${d ? ' is-quiet' : ''}`, type: 'button', title: d ? (!all.every((f) => f.fromYou) ? `Add another ${shown}: NIEC's own file stays` : `Add another ${shown} or upload one in place of a file kept`) : `Upload the ${shown}`, onclick: () => uploadWindow(tab, t.key) }, d ? 'Add or replace' : 'Upload'));
+      else if (up && !d) acts.append(h('button', { class: 'nc-link', type: 'button', title: `Upload the ${shown}`, onclick: () => uploadWindow(tab, t.key) }, 'Upload'));
+      li.append(ic, words, acts, ...fileLines);
       list.append(li);
     });
     // An agent (round 2, research idea 4): which document types are still empty, in one line above the list.
@@ -1138,6 +1194,55 @@
     if (!f.fromYou) return `Added by NIEC on ${at}`;
     const who = String(f.uploadedBy || '').split(', ')[0];
     return `Received by NIEC on ${at}${who ? `, sent by ${who}` : ''}`;
+  }
+  // "Change": a word that opens a small menu under it (the same menu as the "..." of Notes and history).
+  function changeMenu(cell, fileName, items) {
+    const b = h('button', { class: 'nc-link nc-doc-change', type: 'button', 'aria-haspopup': 'menu', 'aria-expanded': 'false', title: `Change ${fileName}` }, 'Change');
+    const wrap = el('span', 'nc-doc-menu');
+    b.addEventListener('click', () => {
+      const was = openMenu && openMenu.parentNode === wrap;
+      closeMenu();
+      if (was) return;
+      const m = el('div', 'lg-menu nc-doc-pop'); m.setAttribute('role', 'menu');
+      items.filter(Boolean).forEach(([label, fn, danger]) => {
+        const it = h('button', { class: `lg-menu-item${danger ? ' is-danger' : ''}`, type: 'button', role: 'menuitem' }, label);
+        it.addEventListener('click', () => { closeMenu(); b.focus({ preventScroll: true }); Promise.resolve().then(fn).catch(() => { /* said already */ }); });
+        m.append(it);
+      });
+      // Review 7, by keyboard: arrow Up and Down move between the items (round), Home and End to the first and last; Escape closes the
+      // menu and gives the keyboard back to "Change" (the Escape of every menu, below, reads `opener`); Tab closes it and goes on from
+      // "Change", as from any button. The items are left out of the Tab order: the arrows move between them.
+      const list = () => [...m.querySelectorAll('[role="menuitem"]')];
+      m.querySelectorAll('[role="menuitem"]').forEach((it) => { it.tabIndex = -1; });
+      m.addEventListener('keydown', (e) => {
+        const all = list(); const at = all.indexOf(document.activeElement);
+        const to = { ArrowDown: (at + 1) % all.length, ArrowUp: (at - 1 + all.length) % all.length, Home: 0, End: all.length - 1 }[e.key];
+        if (to !== undefined && all.length) { e.preventDefault(); all[to].focus({ preventScroll: true }); return; }
+        if (e.key === 'Tab') { closeMenu(); b.focus({ preventScroll: true }); } // the Tab itself then moves on from "Change"
+      });
+      m.opener = b;
+      wrap.append(m); openMenu = m; b.setAttribute('aria-expanded', 'true');
+      new MutationObserver((_, o) => { if (!m.isConnected) { b.setAttribute('aria-expanded', 'false'); o.disconnect(); } }).observe(wrap, { childList: true });
+      // Near the foot of the window the whole menu is brought into sight (at 1366 x 768 its last line fell below the screen).
+      try { m.scrollIntoView({ block: 'nearest' }); } catch (e) { /* older browsers */ }
+      const first = m.querySelector('button'); if (first) first.focus({ preventScroll: true });
+    });
+    wrap.append(b);
+    cell.append(wrap);
+  }
+  // Remove one file (answer 83): asked first in the portal's own question window; the server deletes it and moves the later files down.
+  async function removeDocument(f, shown) {
+    const who = (data.student && data.student.name) || 'this student';
+    const yes = await window.NiecUI.confirm(`Remove ${f.name} from ${who}'s ${shown}? It is deleted and cannot be brought back.`, { title: 'Remove this file?', danger: true, confirmText: 'Remove', cancelText: 'Cancel' });
+    if (!yes) return;
+    const res = await fetch(`/api/cards/${encodeURIComponent(id)}/files/${encodeURIComponent(f.key)}/remove?slot=${f.slot || 1}&at=${encodeURIComponent(f.uploadedAt || '')}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    const json = await res.json().catch(() => ({}));
+    // Review 7: changed by someone else meanwhile (409): nothing removed; the card shows the documents as they are now.
+    if (res.status === 409) { try { data = await api('/api/cards/' + encodeURIComponent(id)); render(); } catch (e) { /* said below */ } }
+    if (!res.ok) { say(json.error || 'The file was not removed. Please try again.', true); return; }
+    if (Array.isArray(json.documents)) data.documents = json.documents;
+    render();
+    say(`${shown}: ${f.name} removed`);
   }
   const ACCEPT = '.pdf,.jpg,.jpeg,.png,.doc,.docx,application/pdf,image/jpeg,image/png';
   // A file box that makes the chosen file 5 MB or smaller on this computer (doc-shrink.js) and says its size before and after.
@@ -1163,9 +1268,14 @@
     });
     return { input, sizes };
   }
-  async function sendDocument(key, ready, slot) {
-    const res = await fetch(`/api/cards/${encodeURIComponent(id)}/files/${encodeURIComponent(key)}?ext=${encodeURIComponent(ready.ext)}${slot ? `&slot=${slot}` : ''}`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: ready.blob });
+  // `at` (review 7): the upload time of the file this replaces, or "none" for a new place, so a change made meanwhile by someone else is
+  // refused (409) instead of replacing the wrong file.
+  async function sendDocument(key, ready, slot, confirm, at) {
+    const res = await fetch(`/api/cards/${encodeURIComponent(id)}/files/${encodeURIComponent(key)}?ext=${encodeURIComponent(ready.ext)}${slot ? `&slot=${slot}` : ''}${at ? `&at=${encodeURIComponent(at)}` : ''}${confirm ? '&confirm=1' : ''}`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: ready.blob });
     const json = await res.json().catch(() => ({}));
+    // Answer 85: the same file as another of the student's documents comes back unsaved, to be asked about.
+    if (res.status === 409 && json.warning === 'same-file') { const e = new Error(json.error); e.sameFile = json; throw e; }
+    if (res.status === 409) { const e = new Error(json.error || 'The file was not saved. Please try again.'); e.changed = true; throw e; } // review 7
     if (!res.ok) throw new Error(json.error || 'The file was not saved. Please try again.');
     if (Array.isArray(json.documents)) data.documents = json.documents;
     return json;
@@ -1175,7 +1285,7 @@
   // `slot` (the owner, 5 Dec 2026: up to three files of a type): which file, 1 to 3. Not given: the next free one; with all three kept,
   // the window asks which one the new file replaces.
   function uploadWindow(tab, key, slot) {
-    const types = F.DOCUMENT_TYPES.filter((t) => t.tab === tab);
+    const types = typesOf(tab);
     if (!types.length || !tabUpload(tab)) return;
     dialog('Upload a document', (body, close) => {
       const form = el('form', 'lg-form');
@@ -1231,24 +1341,62 @@
       }
       sel.addEventListener('change', refresh);
       refresh();
+      // Answer 85: a warning, never a block. "Choose another file" closes the question (the upload window stays, its file box ready);
+      // "Upload anyway" goes on.
+      // The words are read from the moment the file is chosen (the PDF reader loads meanwhile), so Upload seldom waits at all.
+      const wordsFor = { file: null, words: null };
+      pick.input.addEventListener('change', () => { const f = pick.input.files && pick.input.files[0]; wordsFor.file = f || null; wordsFor.words = f && window.DocKind ? readWords(f).catch(() => '') : null; });
+      const checkAsk = (message) => window.NiecUI.confirm(message, { title: 'Check the document', confirmText: 'Upload anyway', cancelText: 'Choose another file', focusCancel: true });
+      // "Choose another file" lets go of the file shown (the day run of 11 Dec 2026: it stayed chosen, so Upload sent the same wrong file) and
+      // puts the focus on the file box, ready for another file.
+      const againPick = () => {
+        try { pick.input.value = ''; } catch (e) { /* older browsers */ }
+        ready = null; wordsFor.file = null; wordsFor.words = null; pick.sizes.textContent = '';
+        refresh(); pick.input.focus();
+      };
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
         if (!ready) return;
         const t = F.documentType(sel.value);
-        ok.disabled = true; ok.textContent = 'Uploading...';
+        const shownType = t.name.replace(/ Of /g, ' of ');
+        const who = (data.student && data.student.name) || 'this student';
+        ok.disabled = true;
+        // Answer 85: does the file read like the document chosen? Read on this computer, at most about 1.5 seconds; nothing read, nothing said.
+        const original = pick.input.files && pick.input.files[0];
+        if (original && window.DocKind) {
+          ok.textContent = 'Checking...';
+          const guess = window.DocKind.check(await wordsOf(original, wordsFor.file === original ? wordsFor.words : null), t.key);
+          if (guess && !(await checkAsk(`This looks like ${window.DocKind.article(guess.name)} ${guess.name}, not ${window.DocKind.article(shownType)} ${shownType}. Please check the document before you upload.`))) { againPick(); return; }
+        }
+        ok.textContent = 'Uploading...';
         try {
-          const r = await sendDocument(t.key, ready, chosenSlot);
+          let r;
+          const seen = docsOf(t.key).find((k) => (k.slot || 1) === chosenSlot);
+          const at = seen ? seen.uploadedAt || '' : 'none';
+          try { r = await sendDocument(t.key, ready, chosenSlot, false, at); } catch (err) {
+            if (!err.sameFile) throw err;
+            const o = err.sameFile;
+            if (!(await checkAsk(`This is the same file as ${who}'s ${String(o.other || '').replace(/ Of /g, ' of ')} (${o.otherName}). Check that you chose the right document.`))) { againPick(); return; }
+            ok.disabled = true; ok.textContent = 'Uploading...';
+            r = await sendDocument(t.key, ready, chosenSlot, true, at);
+          }
           close(true); render();
           say(r.replaced ? `${t.name} replaced` : `${t.name} uploaded`);
-        } catch (err) { say(err.message, true); refresh(); }
+        } catch (err) {
+          // Review 7: the document was changed by someone else meanwhile: nothing saved; the window closes on the documents as they are now.
+          if (err.changed) { close(true); try { data = await api('/api/cards/' + encodeURIComponent(id)); } catch (e) { /* the card stays */ } render(); }
+          else refresh();
+          say(err.message, true);
+        }
       });
       body.append(form);
       setTimeout(() => pick.input.focus(), 0);
     }, { wide: true });
   }
 
-  // ---- View a Word (.docx) document: the file is read in the browser (mammoth.js, loaded only when needed) and shown in a window, in
-  // a frame that runs no script; nothing leaves the portal. ----
+  // ---- The viewer (answer 83): the file in a window, with Download and Close at its top. A PDF in the browser's own reader, a picture
+  // as it is, a Word (.docx) document read in the browser (mammoth.js, loaded only when needed) in a frame that runs no script; nothing
+  // leaves the portal. ----
   let mammothReady = null;
   const loadMammoth = () => mammothReady || (mammothReady = new Promise((ok, fail) => {
     if (window.mammoth) { ok(window.mammoth); return; }
@@ -1257,21 +1405,86 @@
     s.onerror = () => { mammothReady = null; fail(new Error('The Word reader did not load. Try again.')); };
     document.head.append(s);
   }));
-  function viewWord(url, title) {
-    dialog(title, (body) => {
-      const wait = el('p', 'lg-form-note', 'Opening the document...');
-      body.append(wait);
-      Promise.all([loadMammoth(), fetch(url, { credentials: 'same-origin' }).then((r) => { if (!r.ok) throw new Error('The document could not be opened.'); return r.arrayBuffer(); })])
-        .then(([mammoth, buf]) => mammoth.convertToHtml({ arrayBuffer: buf }))
-        .then((res) => {
-          const frame = document.createElement('iframe');
-          frame.className = 'lg-word-view';
-          frame.title = title;
-          frame.setAttribute('sandbox', '');
-          frame.srcdoc = '<!doctype html><meta charset="utf-8"><style>body{font:16px/1.6 Roboto,Arial,sans-serif;color:#1f1f1f;margin:32px 40px;max-width:760px}img{max-width:100%}table{border-collapse:collapse}td,th{border:1px solid #c4c7c5;padding:6px 10px}h1,h2,h3{font-weight:500}</style>' + res.value;
-          wait.replaceWith(frame);
-        })
-        .catch((err) => { wait.textContent = err.message || 'The document could not be opened.'; });
+  // Answer 85: the words of a chosen file, read on this computer: a PDF's first two pages (the PDF reader of doc-shrink.js) or a Word
+  // .docx's text (mammoth.js), at most about 4000 characters. Upload waits at most about 1.5 seconds for them: what is not read by then is not used,
+  // and nothing read (a scan, a picture, an error) is simply no words, so the upload goes on as before.
+  const READ_MS = 1500;
+  async function readWords(file) {
+    const ext = window.DocShrink ? window.DocShrink.extOf(file.name) : '';
+    if (ext === '.pdf') {
+      const lib = await window.DocShrink.loadReader();
+      const doc = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false }).promise;
+      let out = '';
+      try {
+        for (let i = 1; i <= Math.min(2, doc.numPages) && out.length < 4000; i += 1) {
+          const tc = await (await doc.getPage(i)).getTextContent();
+          out += ' ' + tc.items.map((x) => x.str || '').join(' ');
+        }
+      } finally { try { doc.destroy(); } catch (e) { /* gone */ } }
+      return out.slice(0, 4000);
+    }
+    if (ext === '.docx') {
+      const mammoth = await loadMammoth();
+      const r = await mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
+      return String(r.value || '').slice(0, 4000);
+    }
+    return '';
+  }
+  // `started`: the reading begun when the file was chosen; at Upload it gets at most READ_MS more.
+  const wordsOf = (file, started) => Promise.race([started || readWords(file).catch(() => ''), new Promise((ok) => setTimeout(() => ok(''), READ_MS))]);
+  function viewFile(f, url) {
+    const open = `${url}${url.includes('?') ? '&' : '?'}open=1`;
+    dialog(f.name, (body, close) => {
+      const d = body.closest('dialog');
+      d.classList.add('lg-viewer');
+      // The page is drawn at about 80% (decision 14): the window is sized by the screen itself, so the document gets the room it needs.
+      d.style.setProperty('--vz', String((window.sr360Pos && window.sr360Pos.zoom()) || parseFloat(getComputedStyle(document.documentElement).zoom) || 1));
+      const head = d.querySelector('.p-dialog-head');
+      const bar = el('div', 'lg-viewer-bar');
+      bar.append(h('a', { class: 'btn', href: url, download: f.name }, 'Download'), h('button', { class: 'btn', type: 'button', onclick: () => close() }, 'Close'));
+      const x = head.querySelector('.p-x'); if (x) x.remove();
+      head.append(bar);
+      if (f.ext === '.pdf') {
+        // Fitted to the width, the page list closed (the owner, 11 Dec 2026: "it cuts documents, we couldn't see the full document").
+        const frame = h('iframe', { class: 'lg-file-view', title: f.name, src: `${open}#navpanes=0&view=FitH` });
+        body.append(frame);
+      } else if (f.ext === '.jpg' || f.ext === '.png') {
+        // Review 7: a tall picture is fitted whole into the viewer (no scrolling); a click (or Enter) on a picture larger than the viewer
+        // shows it at its actual size, scrolled inside the viewer, and a second click fits it again. The pointer says which (zoom in, out).
+        const pic = el('div', 'lg-pic-view');
+        const img = h('img', { src: open, alt: f.name });
+        const big = () => img.naturalWidth > pic.clientWidth - 32 || img.naturalHeight > pic.clientHeight - 32; // 16px padding each side
+        const toggle = () => {
+          if (!pic.classList.contains('is-actual') && !big()) return;
+          const actual = pic.classList.toggle('is-actual');
+          img.title = actual ? 'Click to fit the picture in the window' : 'Click to see the picture at its actual size';
+          img.setAttribute('aria-pressed', String(actual));
+          if (!actual) pic.scrollTo(0, 0);
+        };
+        img.addEventListener('load', () => {
+          if (!big()) return;
+          pic.classList.add('can-zoom');
+          img.tabIndex = 0; img.setAttribute('role', 'button'); img.setAttribute('aria-pressed', 'false');
+          img.title = 'Click to see the picture at its actual size';
+        });
+        img.addEventListener('click', toggle);
+        img.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && pic.classList.contains('can-zoom')) { e.preventDefault(); toggle(); } });
+        pic.append(img); body.append(pic);
+      } else {
+        const wait = el('p', 'lg-form-note', 'Opening the document...');
+        body.append(wait);
+        Promise.all([loadMammoth(), fetch(url, { credentials: 'same-origin' }).then((r) => { if (!r.ok) throw new Error('The document could not be opened.'); return r.arrayBuffer(); })])
+          .then(([mammoth, buf]) => mammoth.convertToHtml({ arrayBuffer: buf }))
+          .then((res) => {
+            const frame = document.createElement('iframe');
+            frame.className = 'lg-word-view';
+            frame.title = f.name;
+            frame.setAttribute('sandbox', '');
+            frame.srcdoc = '<!doctype html><meta charset="utf-8"><style>body{font:16px/1.6 Roboto,Arial,sans-serif;color:#1f1f1f;margin:32px 40px;max-width:760px}img{max-width:100%}table{border-collapse:collapse}td,th{border:1px solid #c4c7c5;padding:6px 10px}h1,h2,h3{font-weight:500}</style>' + res.value;
+            wait.replaceWith(frame);
+          })
+          .catch((err) => { wait.textContent = err.message || 'The document could not be opened.'; });
+      }
     }, { wide: true });
   }
 
@@ -1303,10 +1516,9 @@
   // ---- one window to change the details of a tab, with "Check before saving" (Payment, CAS, Visa) ----
   // `specs`: [{ group }] or [{ col, label, kind: 'date' | 'select' | 'amount', choices, when(values) }]. A field whose `when` says no is
   // hidden and emptied (shown in "Will change" and at "Check before saving", so nothing is emptied without the person seeing it).
-  function checkedEdit(title, specs, { savedText, help } = {}) {
+  function checkedEdit(title, specs, { savedText, help, url = `/api/cards/${encodeURIComponent(id)}/sheet`, undo = true } = {}) {
     const items = specs.filter((s) => s.col);
     const before = Object.fromEntries(items.map((s) => [s.col, cell(s.col)]));
-    const url = `/api/cards/${encodeURIComponent(id)}/sheet`;
     dialog(title, (body, close) => {
       const form = el('form', 'lg-form');
       form.noValidate = true;
@@ -1322,6 +1534,7 @@
           [['', 'Not set'], ...s.choices.map((v) => [v, v]), ...(kept && !s.choices.includes(kept) ? [[kept, kept]] : [])].forEach(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; input.append(o); });
           input.value = kept;
         } else if (s.kind === 'text') input = h('input', { type: 'text', value: kept, maxlength: String(s.max || 120) }); // words (the E-Visa)
+        else if (s.kind === 'tel') input = h('input', { type: 'tel', value: kept, maxlength: String(s.max || 40) }); // a phone number (answer 80)
         else input = h('input', { type: 'text', value: kept, maxlength: '40', inputmode: 'decimal', placeholder: s.hint || '' });
         input.id = 'te-' + s.col.replace(/\W+/g, '-').toLowerCase(); input.classList.add('lg-input');
         if (!mayEdit(s.col)) input.disabled = true;
@@ -1365,7 +1578,7 @@
             Object.keys(fields).forEach((k) => { was.sheet[k] = before[k]; now2.sheet[k] = fields[k]; });
             tookOver(was, await api(url, { fields, seen, confirmed: true }));
             data = await api('/api/cards/' + encodeURIComponent(id));
-            close(true); render(); savedWithUndo(savedText || `${title} saved`, was, now2);
+            close(true); render(); if (undo) savedWithUndo(savedText || `${title} saved`, was, now2); else say(savedText || `${title} saved`);
           });
         } catch (err) { say(err.message, true); }
         next.disabled = false;
@@ -1376,12 +1589,12 @@
   }
   const DATE_LIST = (rows) => {
     const dl = el('dl', 'nc-rows');
-    rows.forEach(([label, value, chip, tone]) => {
+    rows.forEach(([label, value, chip, tone, none]) => {
       const r = el('div', 'nc-row');
       const dd = el('dd', 'nc-v');
       if (chip && value) { dd.textContent = value; if (/is-done/.test(chip)) dd.classList.add('is-good'); if (/is-fail/.test(chip)) dd.classList.add('is-bad'); }
       else if (value) { dd.textContent = isoDay(value) ? day(value) : value; if (tone) dd.classList.add(tone); }
-      else { dd.textContent = 'Not recorded'; dd.classList.add('is-none'); }
+      else { dd.textContent = none || 'Not recorded'; dd.classList.add('is-none'); }
       r.append(el('dt', 'nc-k', label), dd);
       dl.append(r);
     });
@@ -1435,7 +1648,7 @@
       r.append(el('span', 'nc-k', i.label));
       const d = cell(i.date); const via = cell(i.via); const amt = (f.paidEach || [])[k] || amountOf(cell(i.amount));
       if (paid) r.append(el('span', 'nc-v', [d ? (isoDay(d) ? day(d) : d) : 'Paid, day not recorded', via].filter(Boolean).join(', ')), el('span', 'nc-inst-amt', amt ? pounds(amt) : 'Amount not recorded'));
-      else r.append(el('span', 'nc-v is-none', 'Not paid yet'), el('span', 'nc-inst-amt', ''));
+      else r.append(el('span', 'nc-v is-none', 'Not paid yet'), el('span', 'nc-inst-amt is-none', pounds(0))); // answer 80: 0, not a blank
       ul.append(r);
     });
     sec.append(ul);
@@ -1538,6 +1751,9 @@
     { col: 'VISA REFUSED DATE', label: 'Visa Refused Date', kind: 'date', when: (v) => !(v['UKVI INTERVIEW'] === 'Yes' && v['UKVI INTERVIEW RESULT'] !== 'Fail') },
     // Typed on All Students until answer 66 (the owner, 8 Dec 2026): changed here now, with the window's Check before saving.
     { col: 'E-VISA', label: 'E-Visa', kind: 'text', max: 120 },
+    // Answer 80 (the owner, 10 Dec 2026): the UK contact number here too, with the visa details: the same column, box and rights as in
+    // Edit profile (40 characters; who may change it there may change it here: the server's can.cols and its card save).
+    { col: 'UK CONTACT NUMBER', label: 'UK contact number', kind: 'tel', max: 40 },
   ];
   const editVisa = () => checkedEdit('Visa', VISA_FIELDS(), { savedText: 'Visa saved', help: 'UKVI Interview Yes asks the Interview Result: Pass, then the Visa Received Date; Fail, then the Visa Refused Date. No: the Visa Received Date (or the Visa Refused Date, for a visa refused without an interview). Saving never moves the stage.' });
   function visaBox() {
@@ -1552,7 +1768,9 @@
     if (cell('VISA REFUSED DATE') || (ukvi === 'Yes' && res === 'Fail') || data.student.stage === 'Visa Rejected') rows.push(['Visa refused', cell('VISA REFUSED DATE'), '', 'is-bad']);
     // The E-Visa (changed in this window since answer 66) and the UK contact number (changed in Edit profile): shown when there is something.
     if (cell('E-VISA')) rows.push(['E-Visa', cell('E-VISA')]);
-    if (cell('UK CONTACT NUMBER')) rows.push(['UK contact number', cell('UK CONTACT NUMBER')]);
+    // Answer 80: the UK contact number always has its line, "Not provided" in grey when there is none (or only "NA" or "-").
+    const uk = notGiven(cell('UK CONTACT NUMBER')) ? '' : cell('UK CONTACT NUMBER');
+    rows.push(['UK contact number', uk, '', '', 'Not provided']);
     sec.append(DATE_LIST(rows));
     return sec;
   }
@@ -1673,8 +1891,8 @@
   // is in its small "..." menu. What is written stays as it was written.
   let openMenu = null;
   const closeMenu = () => { if (openMenu) { openMenu.remove(); openMenu = null; } };
-  document.addEventListener('click', (e) => { if (openMenu && !openMenu.contains(e.target) && !e.target.closest('.lg-more')) closeMenu(); });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && openMenu) { e.stopPropagation(); closeMenu(); } }, true);
+  document.addEventListener('click', (e) => { if (openMenu && !openMenu.contains(e.target) && !e.target.closest('.lg-more, .nc-doc-change')) closeMenu(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && openMenu) { e.stopPropagation(); const back = openMenu.opener; closeMenu(); if (back && back.isConnected) back.focus({ preventScroll: true }); } }, true);
   function moreMenu(cell, items) {
     const b = h('button', { class: 'lg-more', type: 'button', 'aria-haspopup': 'menu', 'aria-label': 'More for this event', title: 'More' }, '...');
     b.addEventListener('click', () => {
@@ -2667,6 +2885,12 @@
       const gone = [['date of birth', pp.dob], ['passport number', pp.passportNo], ['address', pp.address]].filter(([, v]) => !v).map(([k]) => k);
       step = { title: 'Add the passport details', why: `Missing: ${gone.join(', ')}`, edit: true };
     }
+    // Only a step this account may do (the overnight live check, 11 Dec 2026: the Mock Team, which cannot change the Application tab,
+    // was offered "Record offer"): applications need the Application tab's edit, the passport details the Profile's, a day its column.
+    const ed = (data.tabs && data.tabs.edit) || {};
+    if (step && step.apps && ed.application === false) step = null;
+    else if (step && step.edit && ed.profile === false) step = null;
+    else if (step && step.col && Array.isArray(data.can.cols) && !data.can.cols.includes(step.col)) step = null;
     if (!step) return null;
     const box = el('section', 'sc-next');
     const ic = el('span', 'sc-next-ico'); ic.append(icon('arrow'));
@@ -2745,6 +2969,8 @@
     const q = queueBar(); if (q) frag.append(q);
     const heroEl = hero();
     frag.append(heroEl);
+    // Answer 84: a deferred student's card says so on top, on every tab.
+    if (data.deferral) { const b = el('div', 'nc-note sc-deferred'); b.setAttribute('role', 'note'); b.append(icon('calendar', 'sc-deferred-ico'), el('span', '', F.deferBanner(data.deferral))); frag.append(b); }
     if (!tabsOf().tabs.includes(currentTab)) currentTab = 'profile';
     if (canApp()) warmPartnerChoices(); // Add application and the application's Edit open without waiting (speed, 6 Dec 2026)
     // Next step and Details to check (only when there is something) sit under the tabs, a soft grey line each.

@@ -228,7 +228,7 @@ test('the page: a login that ended keeps an open window with what was typed; the
   await page.goto(`/student?id=${student._id}`);
   await page.getByRole('button', { name: 'Edit profile' }).first().click();
   const win = page.locator('dialog[open]');
-  await win.getByLabel(/Address/).fill('A made-up address typed before the login ended');
+  await win.getByLabel(/Address/).fill('A Made-up Address Typed Before the Login Ended');
   // The server cannot be reached for a moment: the window stays, with plain words over it.
   await page.route('**/api/cards/**', (r) => (r.request().method() === 'POST' ? r.abort('connectionrefused') : r.continue()));
   await win.getByRole('button', { name: 'Save changes' }).click();
@@ -247,14 +247,14 @@ test('the page: a login that ended keeps an open window with what was typed; the
   await win.getByRole('button', { name: 'Save changes' }).click();
   await page.locator('.ui-toast-text', { hasText: 'Your login has ended' }).waitFor();
   assert.ok(page.url().includes('/student?id='), `still on the card: ${page.url()}`);
-  assert.strictEqual(await win.getByLabel(/Address/).inputValue(), 'A made-up address typed before the login ended');
+  assert.strictEqual(await win.getByLabel(/Address/).inputValue(), 'A Made-up Address Typed Before the Login Ended');
   // Logged in again (in another tab), Save goes through.
   assert.ok((await ctx.request.post('/api/login', { data: { username: 'asha', password: PASSWORD } })).ok());
   await win.getByRole('button', { name: 'Save changes' }).click();
   await page.locator('dialog[open]').waitFor({ state: 'detached' }).catch(() => {});
   await wait(500);
   const owner = await client('owner');
-  assert.strictEqual((await owner('GET', `/api/cards/${student._id}`)).json.card.profile.address, 'A made-up address typed before the login ended');
+  assert.strictEqual((await owner('GET', `/api/cards/${student._id}`)).json.card.profile.address, 'A Made-up Address Typed Before the Login Ended');
   // With no window open, an ended login goes to the login page as before.
   await ctx.request.post('/api/logout');
   await page.reload().catch(() => {});

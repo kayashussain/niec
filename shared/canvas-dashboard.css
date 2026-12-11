@@ -320,6 +320,8 @@
 #cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash .bd-card-sub { margin: -8px 0 12px !important; font-size: 13px !important; font-weight: 400 !important; line-height: 1.4 !important; color: #69707c !important; }
 #cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash .bd-q { display: inline-grid !important; place-items: center !important; width: 18px !important; height: 18px !important; border: 0 !important; border-radius: 9px !important; background: #f0f2f5 !important; color: #69707c !important; font-size: 11px !important; font-weight: 600 !important; }
 #cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash .bd-q:hover, #cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash .bd-q:focus-visible { background: #e4e7ec !important; color: #16181d !important; }
+/* Polish 10 Dec 2026: the ? reached with Tab shows the page's green focus ring (a grey tint alone could not be seen). */
+#cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash .bd-q:focus-visible { outline: 2px solid #166534 !important; outline-offset: 2px !important; }
 #cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash .bd-tip { border: 1px solid #e7e9ee !important; border-radius: 10px !important; background: #ffffff !important; box-shadow: 0 8px 24px rgba(22, 24, 29, .14) !important; color: #3d434d !important; font-size: 13px !important; font-weight: 400 !important; line-height: 1.45 !important; }
 
 /* needs attention */

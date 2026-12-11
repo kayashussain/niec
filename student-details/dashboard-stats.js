@@ -221,7 +221,9 @@ function chaseRules(row, status, p, today) {
   const casDays = waited('CAS RECEIVED DATE');
   if (status === 'CAS Stage' && !has(row, 'VISA LODGE DATE') && casDays !== null && casDays >= 7) rule('visaNotLodged', `CAS received ${casDays} days ago, visa not lodged`, casDays);
   const lodgeDays = waited('VISA LODGE DATE');
-  if (status === 'Visa Lodge' && lodgeDays !== null && lodgeDays >= 21) rule('visaWaiting', `Visa lodged ${lodgeDays} days ago, no decision`, lodgeDays);
+  // A Visa Refused Date saved on the Visa tab is the decision, while the stage waits to be moved by hand (answer 37): the Dashboard
+  // counts that student as refused, so it is never also chased as "no decision" (account A's numbers round, 10 Dec 2026).
+  if (status === 'Visa Lodge' && lodgeDays !== null && lodgeDays >= 21 && !visaRefused(row, status)) rule('visaWaiting', `Visa lodged ${lodgeDays} days ago, no decision`, lodgeDays);
   return out;
 }
 const CHASE_LABELS = {

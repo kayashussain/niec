@@ -62,7 +62,8 @@ async function startServer(t, rows) {
       return { status: res.status, json, buf, headers: res.headers };
     };
     const call = (method, url, body) => send(method, url, body, false);
-    call.upload = (rowId, key, ext, bytes) => send('POST', `/api/cards/${rowId}/files/${key}?ext=${encodeURIComponent(ext)}`, bytes, true);
+    // The same made-up PDF goes into several documents here: said yes to at once (answer 85 asks first; test/answer-85.test.js).
+    call.upload = (rowId, key, ext, bytes) => send('POST', `/api/cards/${rowId}/files/${key}?ext=${encodeURIComponent(ext)}&confirm=1`, bytes, true);
     call.download = (rowId, key, open) => send('GET', `/api/cards/${rowId}/files/${key}${open ? '?open=1' : ''}`);
     assert.strictEqual((await call('POST', '/api/login', { username, password: PASSWORD })).status, 200, username);
     return call;
@@ -263,8 +264,9 @@ test('J1: the new choices, the order of the new days, and Visa Rejected needs th
   assert.match(Teams.rowProblem(lodged, { ...lodged, 'UKVI INTERVIEW': 'No', 'UKVI INTERVIEW RESULT': 'Pass' }), /UKVI Interview is Yes/);
   assert.strictEqual(Teams.rowProblem(lodged, { ...lodged, 'UKVI INTERVIEW': 'Yes', 'UKVI INTERVIEW RESULT': 'Fail' }), '');
   // The documents' fixed names, and the name a file is saved under.
-  assert.deepStrictEqual(Fields.DOCUMENT_TYPES.filter((d) => d.tab === 'application').map((d) => d.name), ['Academics', 'Passport', 'English Test Report', 'Curriculum Vitae', 'Letter Of Recommendation', 'Medium Of Instruction', 'Statement Of Purpose', 'Additional / Supporting Document']);
-  assert.deepStrictEqual(Fields.DOCUMENT_TYPES.filter((d) => !d.required).map((d) => d.name), ['Additional / Supporting Document']);
+  // (Answer 80: English Test Report and Medium Of Instruction are one document; test/answer-80.test.js.)
+  assert.deepStrictEqual(Fields.documentTypesOf('application').map((d) => d.name), ['Academics', 'Passport', 'English Test Report / Medium Of Instruction', 'Curriculum Vitae', 'Letter Of Recommendation', 'Statement Of Purpose', 'Offer Letter', 'Deferred Offer Letter', 'Additional / Supporting Document']); // answer 84: the two offer letters
+  assert.deepStrictEqual(Fields.DOCUMENT_TYPES.filter((d) => !d.required && !d.olderOf && !d.when).map((d) => d.name), ['Additional / Supporting Document']); // answer 84: the offer letters are needed by `when`
   assert.strictEqual(Fields.documentName('Academics', 'Sarita Adhikari', '.pdf'), 'Academics_Sarita Adhikari.pdf');
   assert.strictEqual(Fields.documentName('Passport', 'Ram_Bahadur  Thapa', '.JPG'), 'Passport_Ram Bahadur Thapa.jpg');
 });

@@ -262,7 +262,7 @@ test('6. a bank name or a file name with HTML is shown as text in the requests b
   assert.strictEqual(ok.status, 200);
   await page.goto(`${base}/agents`);
   await page.waitForSelector('#list', { timeout: 30000 });
-  await page.evaluate((name) => { const row = [...document.querySelectorAll('#list *')].find((e) => e.textContent.trim() === name); if (row) row.click(); }, reg.company);
+  await page.evaluate((name) => { const row = [...document.querySelectorAll('#list *')].find((e) => e.textContent.trim().toLowerCase() === name); if (row) row.click(); }, reg.company.toLowerCase()); // answer 86: the name in proper capitals
   await page.waitForSelector('.agp-bank .agp-kv', { timeout: 30000 });
   const panel = await page.evaluate(() => ({ pwn: window.__pwn || 0, img: Boolean(document.getElementById('pwn1')), text: document.querySelector('.agp-bank').textContent + document.querySelector('.agp-docs-panel').textContent }));
   assert.strictEqual(panel.pwn, 0);

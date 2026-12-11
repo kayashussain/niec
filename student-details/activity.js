@@ -197,9 +197,12 @@ const plainLine = (t) => dayWords(String(t).replace(/^Saved in \S+\.\s*/, '').re
     td.append(el('b', '', `Restore from ${named}`));
     const box = el('div', 'filter-row'); box.style.marginTop = '8px';
     const parts = [['students', `Students${b.counts && b.counts.students != null ? ` (${b.counts.students})` : ''}`], ['facts', `Universities${b.counts && b.counts.facts != null ? ` (${b.counts.facts})` : ''}`], ['partners', `Partner Universities${b.counts && b.counts.partners != null ? ` (${b.counts.partners})` : ''}`]];
+    // Answer 81 (10 Dec 2026): the student cards (notes, applications, tasks, history, the documents list and the course links), with
+    // All Students or alone. Not ticked at first: a restore of the cards is chosen on purpose.
+    if (b.counts && b.counts.cards != null) parts.push(['cards', `Student cards (${b.counts.cards}): notes, applications, tasks, documents list, course links`]);
     const boxes = parts.map(([key, label]) => {
       const l = el('label'); l.style.flexDirection = 'row'; l.style.gap = '6px'; l.style.alignItems = 'center';
-      const c = el('input'); c.type = 'checkbox'; c.checked = true; c.value = key; c.style.width = 'auto';
+      const c = el('input'); c.type = 'checkbox'; c.checked = key !== 'cards'; c.value = key; c.style.width = 'auto'; c.name = 'restorePart';
       l.append(c, document.createTextNode(label));
       box.append(l);
       return c;
@@ -210,7 +213,11 @@ const plainLine = (t) => dayWords(String(t).replace(/^Saved in \S+\.\s*/, '').re
     go.addEventListener('click', async () => {
       const chosen = boxes.filter((c) => c.checked).map((c) => c.value);
       if (!chosen.length) { restoreSay('Tick at least one thing to restore.', true); return; }
-      const yes = await NiecUI.confirm(`The ${chosen.map((k) => ({ students: 'students', facts: 'Universities', partners: 'Partner Universities' }[k])).join(', ')} will be replaced with the copy saved on ${named}. Today’s data is saved first, so it can be undone.`,
+      // Asked in plain words (answer 81): "Bring back the student cards as they were on 9 Dec 2026? Today's cards are kept aside as a copy first."
+      const words = chosen.map((k) => ({ students: 'All Students', facts: 'Universities', partners: 'the Partner Universities', cards: 'the student cards' }[k]));
+      const list = words.length > 1 ? `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}` : words[0];
+      const onlyCards = chosen.length === 1 && chosen[0] === 'cards';
+      const yes = await NiecUI.confirm(`Bring back ${list} as they were on ${b.day || named}? Today’s ${onlyCards ? 'cards are' : 'data is'} kept aside as a copy first.`,
         { title: 'Restore this backup?', confirmText: 'Restore', danger: true });
       if (!yes) return;
       go.disabled = true; restoreSay('Restoring...');
@@ -233,7 +240,8 @@ const plainLine = (t) => dayWords(String(t).replace(/^Saved in \S+\.\s*/, '').re
     window.NiecBackup.loadCompare(b.id).then((compare) => {
       preview.replaceChildren();
       if (!compare) { preview.textContent = 'Could not work out what would change.'; return; }
-      ['students', 'facts', 'partners'].forEach((key) => {
+      ['students', 'facts', 'partners', 'cards'].forEach((key) => {
+        if (key === 'cards' && !compare.cards) return; // a copy made before the cards existed
         const d = window.NiecBackup.describe(key, compare[key]);
         const line = el('div'); line.append(el('b', '', window.NiecBackup.NAMES[key][0].toUpperCase() + window.NiecBackup.NAMES[key].slice(1) + ': '), document.createTextNode(d.text));
         if (d.warn) line.style.color = 'var(--danger)';
@@ -261,6 +269,7 @@ const plainLine = (t) => dayWords(String(t).replace(/^Saved in \S+\.\s*/, '').re
         const name = el('td'); name.append(el('b', '', dayWords), el('div', 'muted', `${KIND[b.kind] || b.kind}${time}`));
         name.title = b.id;
         b.label = `${dayWords}${time ? `, ${(KIND[b.kind] || b.kind).toLowerCase()}${time.replace(/^,/, '')}` : ''}`;
+        b.day = Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kathmandu' }).replace(/\bSept\b/, 'Sep'); // "9 Dec 2026" (answer 81)
         const c = b.counts;
         const num = (n) => (n == null ? '-' : Number(n).toLocaleString('en-US'));
         const holds = el('td', '', c ? `${num(c.students)} students \u00b7 ${num(c.facts)} universities \u00b7 ${num(c.partners)} partners` : 'Could not be read');

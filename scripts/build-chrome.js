@@ -1921,6 +1921,9 @@ ${A} body:not(#pt0) ${PT} .bp-table :is(th, td).bp-c-login { min-width: 150px; w
 /* How to apply on the row (kept from 5 Dec): Open portal, then the username and the password, wrapping inside its 280px column. */
 ${A} body:not(#pt0) ${PT} .pl-login.is-line { flex-wrap: wrap; gap: 2px 14px; }
 ${A} body:not(#pt0) ${PT} .pl-login.is-line .pl-login-value { max-width: 210px; }
+/* QA 8 (10 Dec 2026): a short username ("NA") sat beside Open portal on Oxford International and Northumbria while every other row
+   put it on its own line: the username and the password each on their own line, on every row alike. */
+${A} body:not(#pt0) ${PT} .pl-login.is-line .pl-login-line { flex-basis: 100%; }
 /* Live polish (7 Dec 2026): an email or username was cut at 150px ("associate@awardede…") with the column's room unused; and a
    column with nothing recorded (City or country, Agreement, Main contact, Campuses) was a blank cell: now a calm grey "Not added",
    as on the student card. Display only; nothing is stored. */

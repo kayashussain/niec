@@ -94,12 +94,12 @@ test('the agent journey: from registration to the statement, what the agent sees
   const anon = browser();
   // ---- 1. A new agency registers (answer 83) ----
   assert.strictEqual((await anon('GET', '/agent-register')).status, 200, 'the registration page opens without a login');
-  const reg = await anon('POST', '/api/agent-register', { company: 'Himal Study Link Pvt Ltd (test)', owner: 'Ramesh Thapa', email: 'ramesh@example.org', phone: '+977 9811122233', place: 'Butwal, Nepal', address: 'Traffic Chowk, Butwal', website: '', username: 'himalstudy', password: OWNER_PW, password2: OWNER_PW, ...REG_EXTRA });
+  const reg = await anon('POST', '/api/agent-register', { company: 'Himal Study Link Pvt Ltd (Test)', owner: 'Ramesh Thapa', email: 'ramesh@example.org', phone: '+977 9811122233', place: 'Butwal, Nepal', address: 'Traffic Chowk, Butwal', website: '', username: 'himalstudy', password: OWNER_PW, password2: OWNER_PW, ...REG_EXTRA });
   assert.strictEqual(reg.status, 200, reg.text);
   // ---- 2. Before approval: the owner is told the registration waits (fix 1); a wrong password is not told anything more ----
   const early = await browser()('POST', '/api/login', { username: 'himalstudy', password: OWNER_PW });
   assert.strictEqual(early.status, 401);
-  assert.match(early.json.error, /Your registration of Himal Study Link Pvt Ltd \(test\) is waiting for NIEC's approval/);
+  assert.match(early.json.error, /Your registration of Himal Study Link Pvt Ltd \(Test\) is waiting for NIEC's approval/);
   const guess = await browser()('POST', '/api/login', { username: 'himalstudy', password: 'Not-The-Password-99' });
   assert.strictEqual(guess.json.error, 'Wrong username or password.', 'a stranger learns nothing about the registration');
   // ---- 3. Admin approves ----
@@ -108,11 +108,11 @@ test('the agent journey: from registration to the statement, what the agent sees
   const waiting = (await admin('GET', '/api/agent-requests')).json.requests.find((r) => r.username === 'himalstudy');
   assert.strictEqual(waiting.status, 'pending');
   assert.strictEqual((await admin('POST', `/api/agent-requests/${waiting.id}/approve`, {})).status, 200);
-  const agentId = (await admin('GET', '/api/agent-requests')).json.agents.find((a) => a.name === 'Himal Study Link Pvt Ltd (test)').id;
+  const agentId = (await admin('GET', '/api/agent-requests')).json.agents.find((a) => a.name === 'Himal Study Link Pvt Ltd (Test)').id;
   // ---- 4. The owner's first login: Today shows the first step, no student yet, no account manager named yet ----
   const owner = await login('himalstudy', OWNER_PW);
   const me = (await owner('GET', '/api/agent/me')).json;
-  assert.deepStrictEqual([me.owner, me.agent.name], [true, 'Himal Study Link Pvt Ltd (test)']);
+  assert.deepStrictEqual([me.owner, me.agent.name], [true, 'Himal Study Link Pvt Ltd (Test)']);
   let day0 = (await owner('GET', '/api/today')).json;
   assert.strictEqual(day0.waitingOnYou.total, 0, 'no students yet: Today shows Add student as the first step');
   assert.deepStrictEqual(day0.closingSoon, []);
@@ -135,7 +135,7 @@ test('the agent journey: from registration to the statement, what the agent sees
   assert.strictEqual((await rowOf(owner))[S], 'Inquiry', 'the owner sees the member\'s student on All Students');
   let card = (await member('GET', `/api/cards/${id}`)).json;
   assert.deepStrictEqual([card.agentSteps.added, card.agentSteps.shortlisted, card.agentSteps.requested], [true, false, false]);
-  assert.strictEqual(card.agentSteps.docsNeeded, 7);
+  assert.strictEqual(card.agentSteps.docsNeeded, 6); // answer 80 (master): English test and MOI are one document
   // ---- 7. Find course and Shortlist (two courses) ----
   // Two courses whose pages carry apply-by dates in the next 21 days (Universities' demo data), as the agent finds them.
   for (const [university, course] of [['University of Hertfordshire', 'MSc Data Science'], ['University of Surrey', 'MSc Business Analytics']]) {
@@ -145,10 +145,10 @@ test('the agent journey: from registration to the statement, what the agent sees
   assert.strictEqual(card.agentSteps.shortlisted, true);
   assert.strictEqual(card.agentSteps.waiting.length, 2);
   // ---- 8. The documents (every required type of the Application tab) ----
-  const types = ['academics', 'passport', 'english-test-report', 'curriculum-vitae', 'letter-of-recommendation', 'medium-of-instruction', 'statement-of-purpose'];
+  const types = ['academics', 'passport', 'english-test-report', 'curriculum-vitae', 'letter-of-recommendation', 'statement-of-purpose']; // answer 80 (master): no Medium Of Instruction of its own
   for (const k of types) assert.strictEqual((await member('POST', `/api/cards/${id}/files/${k}?ext=.pdf&slot=1`, undefined, PDF)).status, 200, k);
   card = (await member('GET', `/api/cards/${id}`)).json;
-  assert.deepStrictEqual([card.agentSteps.documents, card.agentSteps.docsSent], [true, 7]);
+  assert.deepStrictEqual([card.agentSteps.documents, card.agentSteps.docsSent], [true, 6]);
   assert.strictEqual((await member('GET', '/api/today')).json.waitingOnYou.count, 0, 'nothing waits on the agent now');
   // ---- 9. Request application submission: refused unconfirmed (answer 8), then one task to NIEC ----
   const ids = card.agentSteps.waiting.map((w) => w.id);
@@ -164,7 +164,7 @@ test('the agent journey: from registration to the statement, what the agent sees
   // ---- 10. NIEC applies for the first course and saves the offer ----
   const niecCard = (await admin('GET', `/api/cards/${id}`)).json.card;
   const req = niecCard.tasks.find((x) => /Please submit the application for:/.test(x.text));
-  assert.ok(req.text.startsWith('Request from the agent Himal Study Link Pvt Ltd (test): '), 'NIEC reads who asked');
+  assert.ok(req.text.startsWith('Request from the agent Himal Study Link Pvt Ltd (Test): '), 'NIEC reads who asked');
   const opt = niecCard.options.find((o) => o.course === 'MSc Data Science');
   const t0 = today();
   assert.strictEqual((await asha('POST', `/api/cards/${id}/options/${opt.id}`, { applied: dayBefore(t0) })).status, 200);

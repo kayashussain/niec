@@ -212,7 +212,7 @@ test('registration: a request waits for approval, nothing logs in before; Admin,
   assert.strictEqual(me.json.agentOwner, true);
   const owner = await client('owner');
   const agents = await owner('GET', '/api/agents');
-  assert.ok(agents.json.partners.some((p) => p.name === form.company), 'the agent is on Partners > Agents');
+  assert.ok(agents.json.partners.some((p) => p.name.toLowerCase() === form.company.toLowerCase()), 'the agent is on Partners > Agents');
   // A refusal needs a reason.
   assert.strictEqual((await anon('POST', '/api/agent-register', { ...form, company: 'Second Made Up (test)', email: 'two@example.com', username: 'secondmadeup' })).status, 200);
   const r2 = (await owner('GET', '/api/agent-requests')).json.requests.find((r) => r.username === 'secondmadeup');
@@ -294,7 +294,7 @@ test('an agent login: its own students only, on the portal\'s own pages (answer 
   await bd('POST', `/api/cards/${mine._id}/notes`, { text: 'Internal note of BD only' });
   await ag('POST', `/api/cards/${mine._id}/notes`, { text: 'Our own note' });
   const detail = await ag('GET', `/api/cards/${mine._id}`);
-  assert.ok(detail.json.card.notes.some((n) => n.text === 'Our own note'));
+  assert.ok(detail.json.card.notes.some((n) => n.text === 'Our Own Note') /* answer 86 */);
   assert.ok(!JSON.stringify(detail.json).includes('Internal note of BD only'));
   // The quick search: its own students only.
   const s = await ag('GET', `/api/students/search?q=${encodeURIComponent(theirs['FIRST NAME'] + ' ' + theirs['LAST NAME'])}`);

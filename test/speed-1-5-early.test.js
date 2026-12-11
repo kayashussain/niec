@@ -109,7 +109,10 @@ test('in the browser: every first question is asked once, early, and used', { ti
       if (e.request.method !== 'GET' || !u.pathname.startsWith('/api/') || POLLS.test(u.pathname)) return;
       const frames = ((e.initiator && e.initiator.stack && e.initiator.stack.callFrames) || []).map((f) => f.url);
       // Who asked: the outermost script on the stack (every question passes through session.js's own fetch on its way).
-      asked.push({ url: u.pathname + u.search, by: (frames[frames.length - 1] || '').split('/').pop().split('?')[0] });
+      // Speed round 3: a question named at the top of the page (<link rel="preload" as="fetch">, early-answers.js withEarlyFetches) is asked
+      // by the browser as the page arrives, sooner still: "preload".
+      const byPage = e.initiator && e.initiator.type === 'parser';
+      asked.push({ url: u.pathname + u.search, by: byPage ? 'preload' : (frames[frames.length - 1] || '').split('/').pop().split('?')[0] });
     });
     await page.goto(url, { waitUntil: 'networkidle' });
     await wait(400);
@@ -124,7 +127,7 @@ test('in the browser: every first question is asked once, early, and used', { ti
     early.forEach((u) => {
       const a = asked.find((x) => x.url === u);
       assert.ok(a, `${label}: ${u} is asked`);
-      assert.strictEqual(a.by, 'session.js', `${label}: ${u} is asked as the page arrives`);
+      assert.ok(a.by === 'session.js' || a.by === 'preload', `${label}: ${u} is asked as the page arrives (${a.by})`);
     });
     assert.deepStrictEqual(errors, [], `${label}: no script errors`);
     await ctx.close();

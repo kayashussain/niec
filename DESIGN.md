@@ -299,3 +299,19 @@ set to Apple's timings above.
 - **One window look (7 Dec 2026):** the card's window lines (`html body.nc-page dialog.p-dialog...` in simple-card.css) are copied by
   `scripts/build-chrome.js` (CARD_WINDOWS) into chrome.css for every other page of the Mock and Application Teams, so Today's and
   Bookings' windows are the card's. Change a window line in simple-card.css, then run build-chrome.js (`test/mock-deep.test.js`).
+
+## A partner's commission structure, read in seconds (the owner, 11 Dec 2026)
+- Where: a partner's side panel, "Commission structure by intake" (answers 42, 72, 74, 75 keep their layout and workflow). Code:
+  `details()` in `student-details/commission-structure-page.js`; styles: the last block of `scripts/chrome-commission.js`.
+- The question it answers: "what do we earn for this university, this level, this intake". The intake switch picks the intake; the
+  sticky bar under it holds the search (every word must match, UG / PG / IFP / IY1 understood), the Level (with counts; a rate for
+  "All levels" shows under every level) and By university (the PDF's order) or By level (universities A to Z).
+- A rate is drawn by what it is: a percentage plain, a fixed amount with a small FIXED tag (and its currency sign), tiers as a ladder
+  of "N-M students" and the rate, anything else as written; the commission as written is always kept in `.cs-com-text` (screen
+  readers, tests). Figures right-aligned, tabular, semi-bold green #14532d; notes grey 12px under the level.
+- Above the table: a glance line of grey chips (the range of rates and of fixed amounts, how many are tiered) and, when 60% of the
+  rates or more carry the same note, that note once ("On every rate ...").
+- Sticky: the tools bar, then the column names, then the band of the university being read (only that band sticks; a band reaching
+  it takes its place). Measured in the page (`--cs-top`, `--cs-th`), so it holds at every zoom. The side panel (`.bp-sheet`) clips
+  (overflow: clip), so nothing inside it can scroll it away from its header and foot.
+- Display only: nothing stored changes; Partners stays Admin's and the Manager's (answer 72). `test/partners-commission-view.test.js`.

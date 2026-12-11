@@ -48,11 +48,11 @@ test('the same task finished twice at once is written once', { timeout: 120000 }
   const { admin, login } = await start(t);
   const app = await login('asha', ['application']);
   const id = (await admin('POST', '/api/students/new', { stage: 'Application Stage', fields: { 'FIRST NAME': 'Gita', 'LAST NAME': 'Demo', 'CONTACT NUMBER': '9800000071', 'UNIVERSITY NAME': 'Example University' } })).json.id;
-  const tid = (await admin('POST', `/api/cards/${id}/tasks`, { team: 'application', text: 'Make the NOC account', tag: 'noc' })).json.card.tasks[0].id;
-  const send = () => app('POST', `/api/cards/${id}/tasks/${tid}`, { done: true, finish: { next: 'none', noc: 'Pending', note: 'Account created', confirmed: true } });
+  const tid = (await admin('POST', `/api/cards/${id}/tasks`, { team: 'application', text: 'Make The NOC Account', tag: 'noc' })).json.card.tasks[0].id;
+  const send = () => app('POST', `/api/cards/${id}/tasks/${tid}`, { done: true, finish: { next: 'none', noc: 'Pending', note: 'Account Created', confirmed: true } });
   const results = await Promise.all([send(), send(), send()]);
   const card = (await admin('GET', `/api/cards/${id}`)).json.card;
-  const finishedNotes = card.notes.filter((n) => /Account created|NOC/.test(n.text) && !/marked the task/.test(n.text));
+  const finishedNotes = card.notes.filter((n) => /Account Created|NOC/.test(n.text) && !/marked the task/.test(n.text));
   assert.ok(results.some((r) => r.status === 200), JSON.stringify(results.map((r) => r.status)));
   assert.ok(results.every((r) => r.status === 200), 'a repeated press is answered, not refused: ' + JSON.stringify(results.map((r) => [r.status, r.json && r.json.error])));
   assert.strictEqual(card.tasks[0].done, true);
@@ -141,7 +141,7 @@ test('a task for a student who has moved on (Payment Stage) still writes the she
   const { admin, login } = await start(t);
   const app = await login('asha', ['application']);
   const id = (await admin('POST', '/api/students/new', { stage: 'Application Stage', fields: { 'FIRST NAME': 'Mina', 'LAST NAME': 'Demo', 'CONTACT NUMBER': '9800000099' } })).json.id;
-  const tid = (await admin('POST', `/api/cards/${id}/tasks`, { team: 'application', text: 'Book the medical test', tag: 'medical' })).json.card.tasks[0].id;
+  const tid = (await admin('POST', `/api/cards/${id}/tasks`, { team: 'application', text: 'Book The Medical Test', tag: 'medical' })).json.card.tasks[0].id;
   // The student moves on to Payment Stage (Admin, with what the stage needs: version 1.6), the task stays with the Application Team.
   assert.strictEqual((await moveAs(admin, id, 'Payment Stage')).status, 200);
   const today = (await admin('GET', '/api/tasks')).json.today;
@@ -168,9 +168,9 @@ test('task workflow end to end: give, see, comment, move the day, hand on, finis
   // Give: Admin gives; the Application Team cannot give tasks to others unless allowed; a made-up team is refused; nonsense text is refused.
   assert.strictEqual((await admin('POST', url(''), { team: 'nobody', text: 'x' })).status, 400);
   assert.strictEqual((await admin('POST', url(''), { team: 'application', text: '' })).status >= 400, true, 'an empty task is refused');
-  const made = await admin('POST', url(''), { team: 'application', text: 'Check the passport copy', tag: 'application' });
+  const made = await admin('POST', url(''), { team: 'application', text: 'Check The Passport Copy', tag: 'application' });
   assert.strictEqual(made.status, 200);
-  const tid = made.json.card.tasks.find((x) => x.text === 'Check the passport copy').id;
+  const tid = made.json.card.tasks.find((x) => x.text === 'Check The Passport Copy').id;
 
   // Seen: the team has it in its list; the Mock Team cannot touch it.
   const list = (await app('GET', '/api/tasks')).json;
@@ -182,7 +182,7 @@ test('task workflow end to end: give, see, comment, move the day, hand on, finis
   // Comment and move the day.
   assert.strictEqual((await app('POST', url(tid), { comment: 'Passport page 2 is blurred, asked the student.' })).status, 200);
   assert.strictEqual((await app('POST', url(tid), { schedule: day(-1) })).status >= 400, true, 'not a day in the past');
-  assert.strictEqual((await app('POST', url(tid), { schedule: day(3), reason: 'Student away until then' })).status, 200);
+  assert.strictEqual((await app('POST', url(tid), { schedule: day(3), reason: 'Student Away Until Then' })).status, 200);
   assert.strictEqual((await card()).tasks.find((x) => x.id === tid).doOn, day(3));
 
   // Done needs words; then done writes; done again changes nothing; reopen works; a finished task is not "moved".
@@ -204,7 +204,7 @@ test('task workflow end to end: give, see, comment, move the day, hand on, finis
   }
 
   // Remove: only Admin, the Manager or whoever gave it; the Application Team (not the giver) cannot.
-  const t2 = (await admin('POST', url(''), { team: 'application', text: 'Second task', tag: 'application' })).json.card.tasks.find((x) => x.text === 'Second task').id;
+  const t2 = (await admin('POST', url(''), { team: 'application', text: 'Second Task', tag: 'application' })).json.card.tasks.find((x) => x.text === 'Second Task').id;
   assert.strictEqual((await other('POST', url(t2, '/delete'), {})).status, 403);
   assert.strictEqual((await app('POST', url(t2, '/delete'), {})).status, 403);
   assert.strictEqual((await admin('POST', url(t2, '/delete'), {})).status, 200);
@@ -234,7 +234,7 @@ test('The card carries the mock bookings, read only, for the Application Team', 
   const id = (await admin('POST', '/api/students/new', { stage: 'Application Stage', fields: { 'FIRST NAME': 'Gita', 'LAST NAME': 'Demo', 'CONTACT NUMBER': '9800000081', 'UNIVERSITY NAME': 'Example University', 'COURSE NAME': 'BSc Example' } })).json.id;
   assert.ok(id, 'a student to list');
   assert.ok((await admin('POST', `/api/cards/${id}/sheet`, { fields: { 'UNIVERSITY NAME': 'Example University', 'COURSE NAME': 'BSc Example' } })).json, 'the university on All Students');
-  await admin('POST', `/api/cards/${id}/tasks`, { team: 'application', text: 'Apply to Example University', tag: 'application' });
+  await admin('POST', `/api/cards/${id}/tasks`, { team: 'application', text: 'Apply To Example University', tag: 'application' });
   // The card carries the mock bookings, an empty list when there are none.
   const card = (await app('GET', `/api/cards/${id}`)).json;
   assert.ok(Array.isArray(card.mockInfo), 'mockInfo is a list');
