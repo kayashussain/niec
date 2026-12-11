@@ -8,6 +8,12 @@
 // same university by the one name rule (uni-names.js). Its window shows each pair side by side, the page added first marked as the one kept,
 // and Merge; Merge asks first, then keeps the page added first, fills only its empty places from the other, keeps both names, and removes the
 // other page. Nothing is merged by itself.
+//
+// Coverage (11 Dec 2026, the owner: "we have to go very aggressive onto the April May intake"): beside it, for Admin and the Manager,
+// "Coverage" opens a window that says at once whether each intake is full: the universities with courses, with a page naming the intake
+// only and with nothing; the courses, open, and those without a fee, an entry requirement or an apply-by date (with the universities to
+// fill first); each partner reading's courses per intake, its last reading and the change since the daily backup taken before the last
+// partner reading; the possible duplicates. Read only (GET /api/facts/coverage, course-list.js).
 (function () {
   if (new URLSearchParams(location.search).get('backup')) return;
   const P = window.Portal;
@@ -159,6 +165,69 @@
       body.append(list, foot);
     }, { wide: true });
   }
+  // ---- Coverage ----
+  const fmt = (n) => Number(n || 0).toLocaleString('en-GB');
+  const dayOf = (iso) => (iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).replace(/\bSept\b/, 'Sep') : '');
+  function coverage() {
+    P.dialog('Coverage', (body, close) => {
+      body.append(el('p', 'rd-intro', 'Is each intake full? What Universities has for each intake now, where it comes from, and what is still to fill. Nothing here changes anything.'));
+      const box = el('div', 'cv-box');
+      box.append(el('p', 'rd-intro', 'Counting...'));
+      body.append(box);
+      const foot = el('div', 'p-dialog-foot');
+      const ok = el('button', 'btn btn-primary', 'Close'); ok.type = 'button'; ok.addEventListener('click', () => close());
+      foot.append(ok);
+      body.append(foot);
+      fetch('/api/facts/coverage', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : Promise.reject(new Error('The coverage could not be counted. Try again in a moment.')))).then((c) => {
+        box.replaceChildren(...coverageParts(c));
+      }).catch((e) => { box.replaceChildren(el('p', 'rd-text', e.message)); });
+    }, { wide: true });
+  }
+  function table(label, head, rows) {
+    const t = el('table', 'cv-table');
+    t.setAttribute('aria-label', label);
+    const thead = el('thead'); const tr = el('tr');
+    head.forEach((h, i) => { const th = el('th', i ? 'cv-n' : '', h); th.scope = 'col'; tr.append(th); });
+    thead.append(tr);
+    const tbody = el('tbody');
+    rows.forEach((r) => { const row = el('tr', r.cls || ''); r.cells.forEach((v, i) => { const td = el(i ? 'td' : 'th', i ? 'cv-n' : ''); if (!i) td.scope = 'row'; if (v instanceof Node) td.append(v); else td.textContent = v; if (r.warn && r.warn.includes(i)) td.classList.add('is-warn'); row.append(td); }); tbody.append(row); });
+    t.append(thead, tbody);
+    return t;
+  }
+  function coverageParts(c) {
+    const out = [];
+    out.push(el('h3', 'cv-h', 'By intake'));
+    const most = Math.max(1, ...c.intakes.map((i) => i.withCourses)); // an intake with under half the universities of the fullest is marked
+    out.push(table('Universities and courses by intake', ['Intake', 'With courses', 'Naming it only', 'Nothing', 'Courses', 'Open', 'No fee', 'No entry requirement', 'No apply-by date'],
+      c.intakes.map((i) => ({ cells: [i.title, fmt(i.withCourses), fmt(i.named), fmt(i.none), fmt(i.courses), fmt(i.open), fmt(i.noFee), fmt(i.noEntry), fmt(i.noDate)], warn: [i.withCourses < most / 2 ? 1 : -1, i.noFee ? 6 : -1, i.noEntry ? 7 : -1, i.noDate ? 8 : -1] }))));
+    out.push(el('p', 'cv-note', `Out of ${fmt(c.universities)} universities. "Naming it only": the university's page names a start month of the intake but no course list was read (shown on Universities with "course list not given"). "Nothing": no course and no start month of the intake.`));
+    c.intakes.forEach((i) => {
+      const d = el('details', 'cv-more');
+      const sum = el('summary', '', `${i.title}: what to fill`);
+      d.append(sum);
+      if (i.gaps.length) {
+        d.append(el('p', 'cv-sub', 'Courses without a fee or an entry requirement, most first'));
+        const ul = el('ul', 'cv-list');
+        i.gaps.forEach((g) => { const li = el('li'); const a = el('a', '', g.name); a.href = '/universities?u=' + encodeURIComponent(g.id) + '&intake=' + encodeURIComponent(i.code); a.target = '_blank'; a.rel = 'noopener'; li.append(a, el('span', 'cv-muted', ` · ${[g.noFee ? `${fmt(g.noFee)} without a fee` : '', g.noEntry ? `${fmt(g.noEntry)} without an entry requirement` : ''].filter(Boolean).join(', ')} (of ${fmt(g.courses)})`)); ul.append(li); });
+        d.append(ul);
+      }
+      if (i.namedList.length) { d.append(el('p', 'cv-sub', `Naming ${i.title} with no course list (${fmt(i.namedList.length)})`)); d.append(el('p', 'cv-names', i.namedList.map((u) => u.name).join(', '))); }
+      if (i.noneList.length) { d.append(el('p', 'cv-sub', `Nothing for ${i.title} (${fmt(i.noneList.length)})`)); d.append(el('p', 'cv-names', i.noneList.map((u) => u.name).join(', '))); }
+      out.push(d);
+    });
+    out.push(el('h3', 'cv-h', 'By partner reading'));
+    const codes = c.intakes.map((i) => i.code);
+    const change = (p, code) => { const n = p.change ? p.change[code] : null; return n ? ` (${n > 0 ? '+' : ''}${fmt(n)})` : ''; };
+    out.push(table('Courses by partner reading and intake', ['Read from', 'Universities', 'Last read', ...c.intakes.map((i) => i.title)],
+      c.partners.map((p) => ({ cells: [p.partner, fmt(p.universities), p.lastRead ? dayOf(p.lastRead) : (p.partner === 'Own page' ? 'Typed or from its website' : 'Not read'), ...codes.map((k) => fmt(p.courses[k]) + change(p, k))], warn: codes.map((k, n) => (p.partner !== 'Own page' && !p.courses[k] ? 3 + n : -1)) }))));
+    const notes = [];
+    if (c.lastRun) notes.push(`Last partner reading: ${dayOf(c.lastRun.at)}${c.lastRun.by === 'admin' ? ' (started by Admin)' : ''}, ${c.lastRun.ok ? 'worked' : 'did not work'}: ${fmt(c.lastRun.read)} universities updated, ${fmt(c.lastRun.kept)} kept as they were.`);
+    if (c.since) notes.push(`In brackets: the change since the daily backup of ${dayOf(c.since)}, taken before that reading.`);
+    notes.push('A page is counted under the partner it is read from first; the others only fill its gaps.');
+    out.push(el('p', 'cv-note', notes.join(' ')));
+    out.push(el('p', 'cv-note', c.duplicates ? `Possible duplicates: ${fmt(c.duplicates)} pairs of pages look like one university (see "Possible duplicates" beside Coverage).` : 'Possible duplicates: none.'));
+    return out;
+  }
   const setCount = (line, n) => { line.hidden = !n; line.lastChild.textContent = `Possible duplicates (${n})`; };
 
   fetch('/api/readings', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((data) => {
@@ -175,6 +244,12 @@
     line.title = 'The live readings that bring data into Universities';
     line.addEventListener('click', () => details(data));
     head.append(line);
+    const cov = el('button', 'rd-line cv-line is-quiet');
+    cov.type = 'button';
+    cov.append(el('span', '', 'Coverage'));
+    cov.title = 'Is each intake full: universities, courses and what is still to fill';
+    cov.addEventListener('click', coverage);
+    head.append(cov);
     pairs = Array.isArray(data.duplicates) ? data.duplicates : [];
     if (pairs.length) {
       const dup = el('button', 'rd-line dup-line');
@@ -186,5 +261,6 @@
       head.append(dup);
     }
     if (new URLSearchParams(location.search).get('readings') === '1') details(data);
+    if (new URLSearchParams(location.search).get('coverage') === '1') coverage();
   }).catch(() => { /* the page works without it */ });
 })();

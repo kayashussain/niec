@@ -663,3 +663,34 @@ html[data-theme="dark"] #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-ic-lang::
    (Admin, all fine) is grey. */
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .us-none.is-open { background: var(--uv-green-s) !important; color: var(--uv-green-t) !important; }
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .rd-line.is-quiet { color: var(--uv-muted) !important; font-weight: 400 !important; }
+
+/* Universities as the counsellor's tool (the owner, 11 Dec 2026: "make it strong"): Universities or Courses at the left of the bar, as
+   the grey segmented control of Partners; the entry requirement and (Admin and the Manager) the route under a course's name; a course
+   with no apply-by date says it is open; the note under the Tuition fee list. Same six ids and !important as every rule here. */
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody #usBar .us-view { display: inline-flex !important; align-items: center !important; height: 34px !important; padding: 3px !important; gap: 2px !important; border-radius: 8px !important; background: var(--uv-track) !important; border: 0 !important; box-sizing: border-box !important; flex: 0 0 auto !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody #usBar .us-view .us-seg-b { height: 28px !important; min-height: 0 !important; padding: 0 12px !important; border: 0 !important; border-radius: 6px !important; background: transparent !important; color: var(--uv-ink2) !important; font: 500 13px/1 var(--uv-font) !important; white-space: nowrap !important; cursor: pointer !important; box-shadow: none !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody #usBar .us-view .us-seg-b:hover { color: var(--uv-ink) !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody #usBar .us-view .us-seg-b.is-on { background: var(--uv-card) !important; color: var(--uv-ink) !important; font-weight: 600 !important; box-shadow: 0 1px 2px rgba(22, 24, 29, .12), 0 0 0 1px rgba(22, 24, 29, .04) !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody #usBar .us-view .us-seg-b:focus-visible { outline: 2px solid var(--uv-green) !important; outline-offset: 1px !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .cr-row .cr-entry { color: var(--uv-ink2) !important; font-size: 12px !important; line-height: 1.35 !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .cr-row .cr-route { display: inline-flex !important; align-items: center !important; height: 20px !important; padding: 0 7px !important; border-radius: 6px !important; background: var(--uv-grey-s) !important; color: var(--uv-ink2) !important; font-size: 11.5px !important; font-weight: 500 !important; white-space: nowrap !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .cr-row .cr-date.is-open { color: var(--uv-green-t) !important; font-size: 12px !important; font-weight: 500 !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .us-pop-note { margin: 8px 2px 0 !important; color: var(--uv-muted) !important; font-size: 12px !important; line-height: 1.4 !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody #usSearch .us-pill[aria-pressed="true"] { background: var(--uv-green-s) !important; color: var(--uv-green-t) !important; border-color: transparent !important; }
+/* Coverage (Admin and the Manager, 11 Dec 2026): two plain tables in the readings window, hairlines, figures right-aligned, a figure to
+   look at in amber; the lists to fill folded under each intake. */
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .cv-h { margin: 18px 0 8px !important; font: 600 15px/1.3 var(--uv-font) !important; color: var(--uv-ink) !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .cv-table { width: 100% !important; border-collapse: collapse !important; font: 400 13px/1.35 var(--uv-font) !important; color: var(--uv-ink2) !important; border: 1px solid var(--uv-line) !important; border-radius: 10px !important; overflow: hidden !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .cv-table th, #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .cv-table td { padding: 8px 10px !important; border-bottom: 1px solid var(--uv-hair) !important; text-align: left !important; vertical-align: top !important; background: var(--uv-card) !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .cv-table thead th { background: var(--uv-soft) !important; color: var(--uv-muted) !important; font-weight: 500 !important; font-size: 12px !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .cv-table tbody th { color: var(--uv-ink) !important; font-weight: 600 !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .cv-table .cv-n { text-align: right !important; font-variant-numeric: tabular-nums !important; white-space: nowrap !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .cv-table td.is-warn { color: var(--uv-amber) !important; font-weight: 600 !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .cv-table tbody tr:last-child > * { border-bottom: 0 !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .cv-note { margin: 8px 0 0 !important; color: var(--uv-muted) !important; font-size: 12.5px !important; line-height: 1.45 !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .cv-more { margin: 8px 0 0 !important; border: 1px solid var(--uv-line) !important; border-radius: 10px !important; padding: 8px 12px !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .cv-more > summary { cursor: pointer !important; font: 500 13px/1.4 var(--uv-font) !important; color: var(--uv-green-t) !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .cv-sub { margin: 10px 0 4px !important; font: 600 12.5px/1.4 var(--uv-font) !important; color: var(--uv-ink) !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .cv-list { margin: 0 !important; padding-left: 18px !important; font-size: 12.5px !important; line-height: 1.6 !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .cv-list a { color: var(--uv-green-t) !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .cv-muted, #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .cv-names { color: var(--uv-muted) !important; font-size: 12.5px !important; line-height: 1.5 !important; }

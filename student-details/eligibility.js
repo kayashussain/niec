@@ -42,10 +42,11 @@ const TESTS = { IELTS: /ielts/i, PTE: /\bpte\b/i, DUOLINGO: /duolingo|\bdet\b/i,
 const testOf = (name) => Object.keys(TESTS).find((k) => TESTS[k].test(String(name || ''))) || '';
 // The overall score asked for: the first number of the line ("6.0 overall (5.5 in each)" is 6.0).
 // The lowest band (every part, component or element) a test asks for: "6.0 overall (5.5 in each component)" is 5.5, "no band less
-// than 6.0" is 6.0, "59 overall (59 in each)" is 59; null when it is not said.
+// than 6.0" is 6.0, "59 overall (59 in each)" is 59; null when it is not said. 11 Dec 2026: "no band below 5.5" too (the partners'
+// requirements are written so on Universities; the band was not read, so the English filter never checked it).
 function bandOf(score) {
   const t = String(score || '');
-  const m = /(\d{1,3}(?:\.\d)?)\s*(?:in|for)?\s*(?:each|every|all)\b|(?:no|without)\s+(?:band|element|component|skill|section|part|sub-?score)s?\s+(?:score\s+)?(?:less|lower|below)\s+than\s+(\d{1,3}(?:\.\d)?)|(?:minimum|min\.?|at least)\s+(\d{1,3}(?:\.\d)?)\s+(?:in|for)\s+(?:each|every|all)|(?:each|every|all)\s+(?:band|element|component|skill|section|part)s?\s*(?:of|at|:|-)?\s*(?:at least|minimum|min\.?)?\s*(\d{1,3}(?:\.\d)?)/i.exec(t);
+  const m = /(\d{1,3}(?:\.\d)?)\s*(?:in|for)?\s*(?:each|every|all)\b|(?:no|without)\s+(?:band|element|component|skill|section|part|sub-?score)s?\s+(?:score\s+)?(?:less|lower|below)(?:\s+than)?\s+(\d{1,3}(?:\.\d)?)|(?:minimum|min\.?|at least)\s+(\d{1,3}(?:\.\d)?)\s+(?:in|for)\s+(?:each|every|all)|(?:each|every|all)\s+(?:band|element|component|skill|section|part)s?\s*(?:of|at|:|-)?\s*(?:at least|minimum|min\.?)?\s*(\d{1,3}(?:\.\d)?)/i.exec(t);
   let v = m ? num(m[1] || m[2] || m[3] || m[4]) : null;
   // The parts named one by one ("Reading: 100, Speaking, Writing, Listening: 95"): the lowest of them.
   if (v === null && /reading|writing|speaking|listening/i.test(t)) {

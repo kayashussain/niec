@@ -258,6 +258,7 @@ const withStarterDetails = (u) => (hasStarter(u.name) ? { ...u, ...clean({ ...ST
 // What each card of the list shows at a glance (the owner, 17 Nov 2026: less opening of pages): the next "Apply by" still open, how many
 // courses, and whether it is a pathway college. Worked out once per page and day (the stored page object is kept while the file is unchanged).
 const FactPresent = require('./fact-present');
+const CourseList = require('./course-list');
 const glanceMemo = new WeakMap();
 // ARU College (Anglia Ruskin) and The College, Swansea University are pathway colleges too (the owner, 17 Nov 2026). One rule for the
 // server and the page (levels.js, version 1.6).
@@ -380,9 +381,19 @@ const courseLines = (u, season = null) => (u.profile && !u.profile.own ? u.profi
 // Each matching course says what the filters read from it (`f`: its levels, subjects and study modes, by the same rules as the
 // university's own), so the search shows only the courses that meet every filter chosen (the owner, 5 Dec 2026: Postgraduate and
 // "engineering" showed a Foundation course).
+// 11 Dec 2026 (the owner: "make it strong"): each course also says its entry requirement in short and its IELTS (`entry`, `ielts`),
+// its lowest yearly fee in pounds (`feeN`) and whether it names a scholarship (`sch`), so the list can be filtered by them
+// (course-list.js). `english` and `academic` are read here only and not sent.
 function matchingCourses(u, words, season = null) {
-  return matchingCoursesOf(u, words, season).map((c) => ({ ...c, f: searchFacts([{ name: c.full || c.course, level: c.level }]) }));
+  return matchingCoursesOf(u, words, season).map(({ english, academic, ...c }) => {
+    const e = CourseList.entryOf(english, academic);
+    const feeN = CourseList.feeOf(c.fee);
+    return { ...c, f: searchFacts([{ name: c.full || c.course, level: c.level }]), ...(e.entry ? { entry: e.entry } : {}), ...(e.ielts ? { ielts: e.ielts } : {}), ...(feeN ? { feeN } : {}), ...(CourseList.hasScholarship(c.scholarship) ? { sch: true } : {}) };
+  });
 }
+// Every course of the intake chosen, each university with its own (the Courses view of Universities, 11 Dec 2026), as a search's
+// answer is shaped, so the page filters and draws them the same way.
+const allCoursesIn = (universities, season = null) => universities.map((u) => ({ ...summary(u, season), courses: matchingCourses(u, [], season).slice(0, 400) })).sort(byDeadline);
 function matchingCoursesOf(u, words, season = null) {
   const out = [];
   const seen = new Set();
@@ -402,7 +413,7 @@ function matchingCoursesOf(u, words, season = null) {
     const name = c ? c.name : m ? m[1].trim() : line;
     const L = (c && FactPresent.levelCard(shown.levels, c.level)) || {};
     const starts = c ? String(c.start || '').split(/,\s*/).filter(Boolean) : [];
-    return { course: name, ...(name !== line ? { full: line } : {}), ...(c ? { level: c.level } : {}), ...(c && c.progression ? { progression: true } : {}), fee: (c && c.fee) || (m ? m[2] : '') || L.tuition || '', scholarship: L.scholarship || '', campus: (c && c.campus) || '', starts };
+    return { course: name, ...(name !== line ? { full: line } : {}), ...(c ? { level: c.level } : {}), ...(c && c.progression ? { progression: true } : {}), fee: (c && c.fee) || (m ? m[2] : '') || L.tuition || '', scholarship: L.scholarship || '', campus: (c && c.campus) || '', starts, english: L.english || '', academic: L.academic || '' };
   };
   const read = (text, intake) => {
     let level = '';
@@ -437,7 +448,7 @@ function matchingCoursesOf(u, words, season = null) {
       const L = FactPresent.levelCard(u.profile.levels, c.level) || {};
       // A pathway college's degree is filed under the programme the student starts on (version 1.6, D1), as on its page.
       const level = Levels.courseLevel(c.level, c.name, college, c.duration);
-      out.push({ course: c.name, level, ...(college && !Levels.isProgramme(c.name) ? { progression: true } : {}), intakes: starts.length ? starts : (season ? [season.label] : []), fee: c.fee || L.tuition || '', scholarship: c.scholarship || L.scholarship || '', duration: c.duration || '', campus: c.campus || '', deadline: FactPresent.deadlineFor(c, [season || IntakeWindow.of()]) });
+      out.push({ course: c.name, level, ...(college && !Levels.isProgramme(c.name) ? { progression: true } : {}), intakes: starts.length ? starts : (season ? [season.label] : []), fee: c.fee || L.tuition || '', scholarship: c.scholarship || L.scholarship || '', duration: c.duration || '', campus: c.campus || '', deadline: FactPresent.deadlineFor(c, [season || IntakeWindow.of()]), english: c.english || L.english || '', academic: c.academic || L.academic || '' });
     });
     return out;
   }
@@ -646,6 +657,16 @@ function createFacts(dir, { now = () => new Date() } = {}) {
       if (!listMemo || listMemo.universities !== universities || listMemo.day !== day) listMemo = { universities, day, lists: new Map() };
       const key = season ? season.code : '';
       if (!listMemo.lists.has(key)) listMemo.lists.set(key, listIn(universities, '', season));
+      return listMemo.lists.get(key);
+    },
+    // The Courses view (11 Dec 2026): every university with every course of the intake (a search: the matching ones), kept as the list.
+    courseList: (q = '', season = null) => {
+      const universities = load().universities;
+      if (String(q).trim()) return listIn(universities, q, season);
+      const day = localDate(now());
+      if (!listMemo || listMemo.universities !== universities || listMemo.day !== day) listMemo = { universities, day, lists: new Map() };
+      const key = 'courses:' + (season ? season.code : '');
+      if (!listMemo.lists.has(key)) listMemo.lists.set(key, allCoursesIn(universities, season));
       return listMemo.lists.get(key);
     },
     // The tiles of the question "Which intake are you looking for?" (version 1.6): for each season read, how many universities have

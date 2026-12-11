@@ -1510,6 +1510,29 @@ function partnerFreeFacts(user, uni) {
   if (out.source && typeof out.source === 'object') { const { route2uni, ...keep } = out.source; out.source = Object.keys(keep).length ? keep : null; } // eslint-disable-line no-unused-vars
   return out;
 }
+// The coverage, worked out once per version of Universities, day and backup compared with (each backup is read once and its counts kept).
+const CourseList = require('./course-list');
+let coverageMemo = null;
+const backupCounts = new Map(); // backup id -> the universities of that backup (only the newest one compared with is kept)
+function coverageNow() {
+  const universities = facts.all();
+  const last = (typeof partnerRefresh !== 'undefined' && partnerRefresh.lastRun()) || null;
+  let pick = null;
+  try { pick = CourseList.backupBefore(backups.list(), last && (last.started || last.at)); } catch (e) { pick = null; }
+  const key = [localDate(), pick ? pick.id : ''].join('|');
+  if (coverageMemo && coverageMemo.universities === universities && coverageMemo.key === key) return coverageMemo.value;
+  let then = null;
+  if (pick) {
+    if (!backupCounts.has(pick.id)) { backupCounts.clear(); const snap = backups.read(pick.id); backupCounts.set(pick.id, snap && Array.isArray(snap.facts) ? snap.facts : null); }
+    then = backupCounts.get(pick.id);
+  }
+  let runs = [];
+  try { runs = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'partner-refresh.json'), 'utf8')).runs || []; } catch (e) { runs = last ? [last] : []; }
+  const value = CourseList.coverage({ universities, seasons: IntakeWindow.choices(), list: (s) => facts.list('', s), pageData: pageDataOf,
+    sinceUniversities: then, since: then && pick ? pick.createdAt : null, runs, duplicates: facts.duplicates().length });
+  coverageMemo = { universities, key, value };
+  return value;
+}
 async function handleFacts(req, res, urlPath) {
   const id = (urlPath.match(/^\/api\/facts\/([a-f0-9]{12})/) || [])[1];
   if (req.method === 'GET') {
@@ -1532,19 +1555,31 @@ async function handleFacts(req, res, urlPath) {
       if (!hasAdminRights(req.user)) return sendJSON(res, 403, { error: 'Only Admin and the Manager merge pages.' });
       return sendJSON(res, 200, { pairs: facts.duplicates() });
     }
+    // Coverage (11 Dec 2026, Admin and the Manager): is each intake full? Per intake the universities with courses, naming it only and
+    // with nothing, the courses without a fee, an entry requirement or a date; per partner reading its courses per intake and the change
+    // since the daily backup taken before the last partner reading (course-list.js). Read only.
+    if (urlPath === '/api/facts/coverage') {
+      if (!hasAdminRights(req.user)) return sendJSON(res, 403, { error: 'Only Admin and the Manager see the coverage.' });
+      return sendJSON(res, 200, coverageNow());
+    }
     if (!id) {
       const q = new URL(req.url, 'http://x').searchParams;
       const season = IntakeWindow.byCode(q.get('intake'));
       // A university with no partner to apply through (no B2B partner and no direct route) says so: "No active partner" (the owner,
       // 5 Dec 2026: to apply there, NIEC first finds a representative).
       const partnered = (name) => { try { const e = applyThrough.find(name); return Boolean(e && (e.partner || e.direct)); } catch (err) { return true; } };
-      const list = facts.list((q.get('q') || '').slice(0, 100), season).map((u) => (partnered(u.name) ? u : { ...u, noPartner: true }));
-      if (!String(q.get('q') || '').trim()) return sendJSON(res, 200, pictureFree(req.user, list));
+      // The Courses view (11 Dec 2026, ?courses=1): every course of the intake, each university with its own, shaped as a search's answer.
+      const everyCourse = q.get('courses') === '1';
+      const words = (q.get('q') || '').slice(0, 100);
+      const list = (everyCourse ? facts.courseList(words, season) : facts.list(words, season)).map((u) => (partnered(u.name) ? u : { ...u, noPartner: true }));
+      if (!everyCourse && !String(q.get('q') || '').trim()) return sendJSON(res, 200, pictureFree(req.user, list));
       // A course search: each matching course with its page on the university's own website, when the sitemap reading found it.
       const links = courseLinks.all(facts.all());
       const linkOf = (uid, c) => links[linkKey(uid, c)] || links[linkKey(uid, bareCourse(c))] || '';
+      // The route NIEC applies through (Apply through: a B2B partner, or Direct), for Admin and the Manager only (answers 68 to 71).
+      const routeOf = hasAdminRights(req.user) ? (name) => { try { const e = applyThrough.find(name); return e && e.partner ? (e.direct ? `Direct (${e.partner})` : e.partner) : ''; } catch (err) { return ''; } } : () => '';
       // A direct route's course is found by the line it was written on as well (`full`, version 1.6, fix round 2).
-      return sendJSON(res, 200, pictureFree(req.user, list.map((u) => (u.courses ? { ...u, courses: u.courses.map((c) => ({ ...c, link: linkOf(u.id, c.course) || (c.full ? linkOf(u.id, c.full) : '') })) } : u))));
+      return sendJSON(res, 200, pictureFree(req.user, list.map((u) => { const route = routeOf(u.name); return u.courses ? { ...u, ...(route ? { route } : {}), courses: u.courses.map((c) => ({ ...c, link: linkOf(u.id, c.course) || (c.full ? linkOf(u.id, c.full) : '') })) } : u; })));
     }
     const uni = facts.get(id);
     if (!uni) return sendJSON(res, 404, { error: 'No such university.' });
@@ -2691,7 +2726,7 @@ const handle = async (req, res) => {
       return sendJSON(res, 200, pictureFree(req.user, { results, counts, without: without.length, readAt: '' }));
     }
     if (urlPath === '/api/media' && req.method === 'GET') return await media.serve(req, res);
-    if (urlPath === '/api/facts' || urlPath === '/api/facts/intakes' || urlPath === '/api/facts/duplicates' || urlPath === '/api/facts/merge' || urlPath === '/api/facts/add' || /^\/api\/facts\/[a-f0-9]{12}(\/deadlines|\/choices)?$/.test(urlPath)) return await handleFacts(req, res, urlPath);
+    if (urlPath === '/api/facts' || urlPath === '/api/facts/intakes' || urlPath === '/api/facts/coverage' || urlPath === '/api/facts/duplicates' || urlPath === '/api/facts/merge' || urlPath === '/api/facts/add' || /^\/api\/facts\/[a-f0-9]{12}(\/deadlines|\/choices)?$/.test(urlPath)) return await handleFacts(req, res, urlPath);
     // The student cards and the pages around them (portal-api.js). While the students are not loaded these all answer 503 here,
     // instead of each failing in its own way; Restore, the partners and Universities below and above still work.
     const ownApi = urlPath === '/api/direct' || urlPath.startsWith('/api/direct/') || urlPath === '/api/restore' || urlPath.startsWith('/api/restore/')
