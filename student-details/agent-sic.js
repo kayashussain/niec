@@ -127,7 +127,8 @@ function createAgentSic({ agents, activity, portal, cards, agentPortal, dataDir,
     const newest = mine[0] || null;
     const waiting = mine.find((r) => r.status === 'Waiting') || null;
     const paidFor = pay.paid.filter((p) => p.studentId === s.id && (s.amount == null || p.currency === s.currency)).reduce((n, p) => n + p.amount, 0);
-    const shown = (r) => (r ? { id: r.id, amount: r.amount, currency: r.currency, status: r.status, at: r.at, answer: r.answer, invoice: r.invoice ? { name: r.invoice.name, size: r.invoice.size } : null } : null);
+    // decidedAt (the agent journey, round 12): the row's "Answered in ..." needs it; without it an answered request read "waiting on NIEC".
+    const shown = (r) => (r ? { id: r.id, amount: r.amount, currency: r.currency, status: r.status, at: r.at, decidedAt: r.decidedAt || '', answer: r.answer, invoice: r.invoice ? { name: r.invoice.name, size: r.invoice.size } : null } : null);
     if ((paidFor > 0 && (s.amount == null || round2(paidFor) >= s.amount)) || (newest && newest.status === 'Paid')) return { status: 'Paid', statusNote: '', request: shown(newest) };
     if (waiting) return { status: 'Requested', statusNote: '', request: shown(waiting) };
     if (newest && newest.status === 'Refused') return { status: 'Refused', statusNote: newest.answer || '', request: shown(newest) };

@@ -244,7 +244,7 @@ test('round 5, 5: a withdrawn, refused or visa-received student says where it st
     assert.match(r.json.error, words);
   }
   assert.strictEqual((await ag('GET', `/api/cards/${working._id}`)).json.agentSteps.ended, '');
-  assert.match(read('student-details/student-page.js'), /if \(st\.ended\) \{ box2\.classList\.add\('is-ended'\); box2\.append\(el\('p', 'sc-agent-ended', st\.ended\)\); return box2; \}/);
+  assert.match(read('student-details/student-page.js'), /if \(st\.ended\) \{\s*box2\.classList\.add\('is-ended'\);\s*const p = el\('p', 'sc-agent-ended', st\.ended\);[\s\S]{0,260}box2\.append\(p\);\s*return box2;\s*\}/);
 });
 
 test('round 5, 6: a payment request without the visa, with 0 or letters, or a non-PDF invoice is refused with a clear message', { timeout: 120000 }, async (t) => {

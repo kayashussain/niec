@@ -1,5 +1,6 @@
 // "Closing soon" on an agent's Today and Dashboard (round 6, AGENT-PORTAL-RESEARCH.md idea 7, built from saved data only). For the
-// universities and courses on the agent's own students that still wait (shortlisted, or submitted with no answer yet), and for the
+// universities and courses on the agent's own students that still wait to be submitted (shortlisted; since the agent journey of round 12,
+// an application already submitted is not listed: its apply-by date is met, and "apply by" read as something still to do), and for the
 // intake each student is in, the apply-by dates Universities already knows that fall within the next 21 days, soonest first:
 // "University of West London, MSc Digital Marketing: apply by 18 Dec (8 days). Maya Pandey".
 //
@@ -21,7 +22,8 @@ const STATUS = 'APPLICATION STATUS';
 const WITHIN_DAYS = 21;
 // A student whose application is still being made or waits for an answer (the stages before an offer is taken up).
 const OPEN_STAGES = new Set(['Inquiry', 'Defer', 'Hold', 'Application Stage']);
-const ANSWERED = ['offer', 'refused', 'withdrawn', 'skipped'];
+// Submitted (applied) or answered: nothing is left to apply for by a date (round 12).
+const ANSWERED = ['applied', 'offer', 'refused', 'withdrawn', 'skipped'];
 const isoOf = (d) => (d instanceof Date && !Number.isNaN(d.getTime()) ? d.toISOString().slice(0, 10) : '');
 
 // The same course by its name: equal letters and digits, or one name holding the other (a partner writes "MSc Digital Marketing
@@ -81,7 +83,7 @@ function closingSoon({ rows, cardOf, universities, now = new Date(), within = WI
     const wanted = options.filter((o) => !ANSWERED.some((k) => text(o[k]))).map((o) => ({ university: text(o.university), course: text(o.course) }));
     // An older student whose application is on All Students only (answer 68.4), with no answer saved there.
     const rowUni = text(row['UNIVERSITY NAME']);
-    if (rowUni && !options.some((o) => UniNames.same(o.university, rowUni)) && !text(row['OFFER RECEIVED DATE'])) wanted.push({ university: rowUni, course: text(row['COURSE NAME']) });
+    if (rowUni && !options.some((o) => UniNames.same(o.university, rowUni)) && !text(row['OFFER RECEIVED DATE']) && !text(row['APPLICATION SUBMISSION DATE'])) wanted.push({ university: rowUni, course: text(row['COURSE NAME']) });
     const seen = new Set();
     wanted.forEach((w) => {
       const page = pageOf(w.university);

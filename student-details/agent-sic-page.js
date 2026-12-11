@@ -8,7 +8,8 @@
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const day = (v) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v || '')); return m ? `${Number(m[3])} ${MON[Number(m[2]) - 1]} ${m[1]}` : ''; };
-  const money = (n, c) => `${c === 'GBP' ? '£' : 'Rs '}${Number(n).toLocaleString('en-GB', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+  // Pence (or paisa) are written in full: £1,988.40, never £1,988.4 (the agent journey, round 12); a whole amount stays £1,200.
+  const money = (n, c) => { const v = Number(n); const whole = Number.isInteger(Math.round(v * 100) / 100); return `${c === 'GBP' ? '£' : 'Rs '}${v.toLocaleString('en-GB', { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 })}`; };
   const toast = (m, type = 'success') => { if (window.NiecUI) window.NiecUI.toast(m, { type }); };
   const X_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   async function api(url, body) {
@@ -75,7 +76,8 @@
   const dash = '<span class="ag-dim">-</span>';
   function requestCell(r) {
     if (!r) return dash;
-    const words = replyWords(r);
+    // A request NIEC has answered never reads "waiting on NIEC" (the agent journey, round 12: a Paid row said so beside its Paid pill).
+    const words = r.status !== 'Waiting' && !r.decidedAt ? `Answered: ${String(r.status).toLowerCase()}` : replyWords(r);
     return `<span class="ag-st-req">${esc(money(r.amount, r.currency))} asked ${esc(day(r.at))}</span>`
       + (r.invoice ? `<a class="ag-link" href="/api/agent/payment-requests/${encodeURIComponent(r.id)}/invoice">Invoice</a>` : '')
       + (words ? `<span class="ag-dim ag-reply">${esc(words)}</span>` : '');
@@ -167,12 +169,20 @@
     dl.textContent = 'Download';
     dl.addEventListener('click', () => downloadCommission(dl, me));
     tools.prepend(dl);
+    // The agent journey (round 12): Your earnings is below every rate table; one press goes there (and a link to
+    // /agent/commission#agEarn, from a card with the visa, lands on it).
+    const go = document.createElement('a');
+    go.className = 'ag-btn ag-plain';
+    go.href = '#agEarn';
+    go.id = 'agEarnGo';
+    go.textContent = 'Your earnings';
+    tools.prepend(go);
     const sec = document.createElement('section');
     sec.className = 'ag-card ag-earn';
     sec.id = 'agEarn';
     sec.innerHTML = '<h2>Your earnings</h2><span class="ui-skeleton" style="height:60px"></span>';
     view.append(sec);
-    drawEarnings(sec);
+    drawEarnings(sec).then(() => { if (location.hash === '#agEarn') sec.scrollIntoView({ block: 'start' }); });
   }
 
   function after(page, me) {

@@ -257,7 +257,11 @@
       ['Stop shortlisting', () => stop(), true],
     ]);
     if (menu) { const b = menu.querySelector('button'); if (b) { b.setAttribute('aria-label', 'More for this shortlist'); b.title = 'More'; } }
-    head.append(who, menu || '');
+    // The agent journey (round 12): an agent's next step after shortlisting is on the card (the documents, then Request application
+    // submission); it was only inside the ⋯ menu, so it is a visible button beside the student.
+    const next = list.length && state.agent ? el('a', 'sl-tray-next', 'Back to the card: Request application submission') : null;
+    if (next) next.href = `/student?id=${sid}#application`;
+    head.append(who, next || '', menu || '');
     trayBox.append(head);
     if (state.open && list.length) {
       const ol = el('ol', 'sl-tray-list');

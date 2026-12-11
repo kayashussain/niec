@@ -1103,6 +1103,13 @@
   // ---- Notifications (the owner, 15 Nov 2026): exactly what is new and on which task, newest first. A press goes straight to the task,
   // opens its updates and marks it read, so nobody has to scroll through every task to find the new message. ----
   const ago = (iso) => {
+    // An event saved as a day only (an agent's "Offer received", "Application submitted": the agent journey, round 12) is told by its
+    // day, never "3 h ago" (it was read as midnight).
+    if (/^\d{4}-\d{2}-\d{2}$/.test(String(iso || ''))) {
+      if (todayIso && iso === todayIso) return 'Today';
+      if (todayIso && iso === new Date(Date.parse(todayIso + 'T00:00:00Z') - DAY).toISOString().slice(0, 10)) return 'Yesterday';
+      return shortDay(iso);
+    }
     const m = Math.round((Date.now() - Date.parse(iso)) / 60000);
     if (!(m >= 0)) return '';
     if (m < 1) return 'Just now';

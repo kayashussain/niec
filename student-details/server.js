@@ -296,7 +296,9 @@ const accounts = createAccounts({ dir: DATA_DIR, activity,
   return '';
 }, companyName: () => messages.signature().company,
   // An agent's logins (answer 76) belong to its card on Partners > Agents; a card that is gone or Ended logs none of them in.
-  agentCard: (id) => { const c = agents.get(id); return c ? { id: c.id, name: c.name, status: c.status } : null; } });
+  agentCard: (id) => { const c = agents.get(id); return c ? { id: c.id, name: c.name, status: c.status } : null; },
+  // The agent journey (round 12): a registration still waiting is told so at login (agentRequests is made further down).
+  pendingRegistration: (username) => agentRequests.waitingLogin(username) });
 const { requireAuth } = accounts;
 const earlyAnswers = require('./early-answers');
 const facts = createFacts(DATA_DIR);

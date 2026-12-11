@@ -67,6 +67,8 @@
       main.className = 'bk-main ar-done';
       main.innerHTML = '<div class="bk-logo"><span class="bk-mark" aria-hidden="true">SR</span><span class="bk-brand">Student Recruit 360</span></div><h1>Thank you</h1>'
         + '<p class="bk-dim">Your registration is with NIEC now. Once it is approved, you can log in with the username and password you chose. NIEC will contact you.</p>'
+        // The agent journey (round 12): the username to keep, and what the login page says meanwhile (no phone call needed to ask).
+        + `<p class="bk-dim ar-keep">Your username: <b>${String(data.username || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))}</b>. Until NIEC approves the registration, the login page tells you it is still waiting.</p>`
         + '<a class="bk-go" href="/login">Go to the login page</a>';
       card.replaceChildren(main);
     } catch (err) {

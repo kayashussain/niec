@@ -577,6 +577,17 @@ html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#n
 #view#view#view#view#view.nc .sc-agent-step.is-next .sc-agent-dot { border-color: #166534 !important; color: #166534 !important; }
 #view#view#view#view#view.nc .sc-agent-step.is-done .sc-agent-dot { border-color: #166534 !important; background: #166534 !important; color: #fff !important; }
 #view#view#view#view#view.nc .sc-agent-dot svg { width: 13px !important; height: 13px !important; }
+/* The agent journey (round 12): NIEC's part after the agent's four steps, on one line under them, each ticked by a saved event only, and
+   the next one named in a grey line. */
+#view#view#view#view#view.nc .sc-agent-niec { display: flex !important; flex-wrap: wrap !important; align-items: center !important; gap: 6px 14px !important; margin: 10px 0 0 !important; padding: 10px 0 0 !important; border-top: 1px solid #e3e6eb !important; font-size: 13px !important; color: #5b616b !important; }
+#view#view#view#view#view.nc .sc-agent-niec-h { font-weight: 600 !important; color: #3d434d !important; }
+#view#view#view#view#view.nc .sc-agent-niec-list { display: flex !important; flex-wrap: wrap !important; gap: 6px 16px !important; margin: 0 !important; padding: 0 !important; list-style: none !important; min-width: 0 !important; }
+#view#view#view#view#view.nc .sc-agent-niec-step { display: inline-flex !important; align-items: center !important; gap: 6px !important; color: #5b616b !important; }
+#view#view#view#view#view.nc .sc-agent-niec-step.is-done { color: #16181d !important; }
+#view#view#view#view#view.nc .sc-agent-niec-step.is-next { color: #14532d !important; font-weight: 600 !important; }
+#view#view#view#view#view.nc .sc-agent-niec-step .sc-agent-dot { width: 16px !important; height: 16px !important; border-color: #166534 !important; background: #166534 !important; color: #fff !important; }
+#view#view#view#view#view.nc .sc-agent-niec-step .sc-agent-dot svg { width: 10px !important; height: 10px !important; }
+#view#view#view#view#view.nc .sc-agent-niec-next { flex-basis: 100% !important; margin: 0 !important; font-size: 13px !important; line-height: 1.45 !important; color: #5b616b !important; overflow-wrap: anywhere !important; }
 #view#view#view#view#view.nc .sc-agent-req { display: inline-flex !important; align-items: center !important; gap: 10px !important; flex-wrap: wrap !important; }
 #view#view#view#view#view.nc .sc-agent-why { font-size: 13px !important; color: #69707c !important; }
 #view#view#view#view#view.nc button[disabled].nc-btn, #view#view#view#view#view.nc button[disabled].nc-link { opacity: .55 !important; cursor: not-allowed !important; }

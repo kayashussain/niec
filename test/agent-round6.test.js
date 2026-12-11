@@ -1,6 +1,6 @@
 // Agent portal round 6 (AGENT-PORTAL-RESEARCH.md section 2, ideas 7 and 1), built from saved data only:
 //   1. Closing soon on the agent's Today and Dashboard: the apply-by dates Universities already knows for the agent's own students'
-//      waiting courses (shortlisted, or submitted with no answer), for the intake each student is in, within the next 21 days, soonest
+//      waiting courses (shortlisted, not yet submitted: round 12), for the intake each student is in, within the next 21 days, soonest
 //      first. Past dates, dates further away and unknown dates are not shown; nothing when there is nothing.
 //   2. Your earnings as one statement with a status per student (Expected, Confirmed by NIEC, Requested, Paid, Refused), the newest
 //      request on the row and the totals per currency (Confirmed, Requested, Paid, Balance). The owner only; members and every NIEC team
@@ -59,12 +59,13 @@ test('round 6: Closing soon reads the apply-by dates Universities knows, within 
     row('r3', 'Sita', 'Withdrawn'), // an ended journey is not chased
     { sheet: { name: 'Sept 2031' }, row: { _id: 'r4', 'FIRST NAME': 'Hari', [S]: 'Application Stage' } }, // an intake not read
     row('r5', 'Gita', 'Application Stage'),
+    row('r6', 'Hira', 'Inquiry'), // shortlisted, not submitted: the page's date
   ];
   const cards = {
     r1: { options: [
       { university: 'University of Testland', course: 'MSc Digital Marketing' }, // its own date, in 8 days
       { university: 'University of Testland', course: 'BSc Nursing' }, // its own date has passed: not shown
-      { university: 'University of Testland', course: 'MBA Global', applied: '2026-12-01' }, // submitted, no answer: the page's date
+      { university: 'University of Testland', course: 'MBA Global', applied: '2026-12-01' }, // submitted: its date is met, not shown (round 12)
       { university: 'University of Testland', course: 'MSc Late Course' }, // 30 days away: not shown
       { university: 'Far Test University', course: 'BA Far' }, // 40 days away: not shown
       { university: 'Dateless Test University', course: 'BA None' }, // no date known: not shown
@@ -73,12 +74,13 @@ test('round 6: Closing soon reads the apply-by dates Universities knows, within 
     r3: { options: [{ university: 'University of Testland', course: 'MSc Digital Marketing' }] },
     r4: { options: [{ university: 'University of Testland', course: 'MSc Digital Marketing' }] },
     r5: { options: [{ university: 'University of Testland', course: 'MSc Digital Marketing', applied: '2026-12-01', offer: '2026-12-05' }] }, // answered
+    r6: { options: [{ university: 'University of Testland', course: 'MBA Global' }] },
   };
   const out = closingSoon({ rows, cardOf: (r) => cards[r._id], universities: list });
   assert.deepStrictEqual(out.map((x) => [x.student, x.university, x.course, x.days]), [
     ['Ram Demo', 'Own Test College', '', left(day(3))],
     ['Maya Demo', 'University of Testland', 'MSc Digital Marketing', left(day(8))],
-    ['Maya Demo', 'University of Testland', 'MBA Global', left(day(15))],
+    ['Hira Demo', 'University of Testland', 'MBA Global', left(day(15))],
   ]);
   out.forEach((x) => {
     assert.deepStrictEqual(Object.keys(x).sort(), ['applyBy', 'course', 'days', 'id', 'intake', 'student', 'university'], 'nothing else leaves: no partner, no payment');
