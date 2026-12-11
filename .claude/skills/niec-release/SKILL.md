@@ -45,3 +45,5 @@ Follow TEAM-WORKING.md (two Claude accounts; master is the truth; one uploader a
 - `OVERNIGHT-2026-12-07.md`: one line per wave (what went live, the commit).
 - `TEAM-WORKING.md` section 4: the line for the work, state "live".
 - Tell the owner in plain words: what is live, what was checked, what is waiting for their answer.
+
+- **Never run upload.sh under a short `timeout`** (11 Dec 2026): `timeout 1100 bash scripts/live/upload.sh` cut wave 82 (75 files, after the backups) halfway; live then held a mix of old and new files under the old running code. Run it with no `timeout` (in the background with a long tool limit). If one is ever cut, check the lock and /healthz, then run it again at once: it accepts files that already match the new code.
