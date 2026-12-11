@@ -1,0 +1,85 @@
+/* Answer 81 (the owner, 10 Dec 2026): the agent's All Students tabs and Applications view, Your earnings and the Commission download,
+   the payment request window (agent-sic-page.js) and Payments to the agent on Partners > Agents (agent-pay-admin.js). The canvas look of
+   agent-portal.css (IBM Plex Sans, white, hairline #e7e9ee, one green #166534 / #14532d, tint #e6f2ea, red #b42318); hand-written,
+   linked after agent-portal.css; every agent page rule behind the page's body id six times, so no Chrome rule beats it. Laptop first,
+   light only (answer 44): nothing spills sideways from 910 to 2040 CSS pixels wide. */
+
+/* ---- All Students: the outcome tabs and the Students | Applications switch on one line, the filters below ---- */
+#agp#agp#agp#agp#agp#agp .ag-sheet-bar { display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 10px 16px !important; flex-wrap: wrap !important; margin: 0 0 12px !important; }
+#agp#agp#agp#agp#agp#agp .ag-sheet-bar .ag-tabs { flex-wrap: wrap !important; max-width: 100% !important; }
+#agp#agp#agp#agp#agp#agp .ag-sheet-bar .ag-tabs button { display: inline-flex !important; align-items: center !important; white-space: nowrap !important; cursor: pointer !important; font-size: 13px !important; font-weight: 500 !important; }
+#agp#agp#agp#agp#agp#agp .ag-sheet-bar .ag-tabs button:focus-visible { outline: 2px solid #166534 !important; outline-offset: 1px !important; }
+#agp#agp#agp#agp#agp#agp .ag-sheet-bar .ag-tabs button[aria-selected="true"] .ag-count { color: #14532d !important; font-weight: 600 !important; }
+#agp#agp#agp#agp#agp#agp .ag-tools.ag-filters { margin: 0 0 12px !important; }
+#agp#agp#agp#agp#agp#agp .ag-tools.ag-filters #agQ { width: 320px !important; max-width: 100% !important; }
+#agp#agp#agp#agp#agp#agp .ag-frame[hidden] { display: none !important; }
+#agp#agp#agp#agp#agp#agp table.ag-apps td .ag-dim { white-space: normal !important; }
+/* The Applications view: the intake, the days and the yes / not yet stay on one line (the table scrolls inside its frame). */
+#agp#agp#agp#agp#agp#agp #agAppFrame table.ag-apps td:nth-child(n+4) { white-space: nowrap !important; }
+#agp#agp#agp#agp#agp#agp #agAppFrame table.ag-apps td:nth-child(2) { min-width: 150px !important; }
+
+/* ---- Commission: Your earnings ---- */
+#agp#agp#agp#agp#agp#agp .ag-earn-head { display: flex !important; align-items: flex-start !important; justify-content: space-between !important; gap: 12px 20px !important; flex-wrap: wrap !important; margin: 0 0 14px !important; }
+#agp#agp#agp#agp#agp#agp .ag-earn-head > div { min-width: 0 !important; flex: 1 1 360px !important; }
+#agp#agp#agp#agp#agp#agp .ag-earn-head p.ag-sub { margin: 4px 0 0 !important; font-size: 13px !important; color: #69707c !important; max-width: 760px !important; }
+#agp#agp#agp#agp#agp#agp .ag-earn .ag-tiles { margin: 0 0 16px !important; }
+#agp#agp#agp#agp#agp#agp .ag-earn .ag-tile b { font-size: 22px !important; }
+#agp#agp#agp#agp#agp#agp .ag-earn .ag-tile-strong { border-color: #b7d7c2 !important; background: #f3f9f5 !important; }
+#agp#agp#agp#agp#agp#agp .ag-earn .ag-tile-strong b { color: #14532d !important; }
+#agp#agp#agp#agp#agp#agp .ag-earn h3.ag-h3 { margin: 18px 0 8px !important; font-size: 14px !important; font-weight: 600 !important; color: #16181d !important; }
+#agp#agp#agp#agp#agp#agp .ag-earn .ag-frame { margin: 0 !important; }
+#agp#agp#agp#agp#agp#agp .ag-earn table.ag-table td .ag-dim { white-space: normal !important; }
+#agp#agp#agp#agp#agp#agp .ag-earn table.ag-table td .ag-pill + .ag-dim { margin-top: 4px !important; }
+#agp#agp#agp#agp#agp#agp .ag-earn table.ag-table td a.ag-link { margin: 0 !important; }
+
+/* ---- the payment request window ---- */
+#agp#agp#agp#agp#agp#agp dialog.ag-sic-win { width: min(620px, calc(100vw - 32px)) !important; max-width: min(620px, calc(100vw - 32px)) !important; }
+#agp#agp#agp#agp#agp#agp dialog.ag-sic-win .ag-win-foot .ag-btn { flex: none !important; }
+#agp#agp#agp#agp#agp#agp dialog.ag-sic-win input.ag-file { height: auto !important; padding: 8px 10px !important; }
+#agp#agp#agp#agp#agp#agp dialog.ag-sic-win .ag-empty { margin: 0 !important; }
+
+/* ---- Partners > Agents: Payments to the agent (agent-pay-admin.js), in the panel's own look ---- */
+section.ag-pay.ag-pay.ag-pay .ag-pay-tiles { display: flex !important; flex-wrap: wrap !important; gap: 8px 18px !important; margin: 4px 0 10px !important; font-size: 13px !important; color: #3d434d !important; }
+section.ag-pay.ag-pay.ag-pay .ag-pay-tiles b { color: #16181d !important; font-weight: 600 !important; }
+section.ag-pay.ag-pay.ag-pay .ag-pay-tiles .is-balance b { color: #14532d !important; }
+section.ag-pay.ag-pay.ag-pay h4 { margin: 14px 0 6px !important; font-size: 13px !important; font-weight: 600 !important; color: #16181d !important; }
+section.ag-pay.ag-pay.ag-pay ul.ag-pay-list { list-style: none !important; margin: 0 !important; padding: 0 !important; }
+section.ag-pay.ag-pay.ag-pay ul.ag-pay-list > li { display: flex !important; align-items: flex-start !important; justify-content: space-between !important; gap: 10px !important; padding: 8px 0 !important; border-top: 1px solid #f0f2f5 !important; font-size: 13px !important; }
+section.ag-pay.ag-pay.ag-pay ul.ag-pay-list > li:first-child { border-top: 0 !important; }
+section.ag-pay.ag-pay.ag-pay .ag-pay-what { min-width: 0 !important; display: flex !important; flex-direction: column !important; gap: 2px !important; overflow-wrap: anywhere !important; }
+section.ag-pay.ag-pay.ag-pay .ag-pay-what b { font-weight: 600 !important; color: #16181d !important; }
+section.ag-pay.ag-pay.ag-pay .ag-pay-what small { font-size: 12px !important; color: #69707c !important; }
+section.ag-pay.ag-pay.ag-pay .ag-pay-acts { display: flex !important; align-items: center !important; gap: 6px !important; flex: none !important; flex-wrap: wrap !important; justify-content: flex-end !important; }
+section.ag-pay.ag-pay.ag-pay .ag-pay-form:not([hidden]) { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px 10px !important; margin: 8px 0 0 !important; padding: 10px !important; border: 1px solid #e7e9ee !important; border-radius: 10px !important; background: #fafbfc !important; }
+section.ag-pay.ag-pay.ag-pay .ag-pay-form label { display: flex !important; flex-direction: column !important; gap: 4px !important; min-width: 0 !important; font-size: 12px !important; color: #3d434d !important; }
+section.ag-pay.ag-pay.ag-pay .ag-pay-form .ag-wide { grid-column: 1 / -1 !important; }
+section.ag-pay.ag-pay.ag-pay .ag-pay-form :is(input, select) { box-sizing: border-box !important; width: 100% !important; height: 34px !important; padding: 0 10px !important; border: 1px solid #e7e9ee !important; border-radius: 8px !important; background: #ffffff !important; color: #16181d !important; font-size: 13px !important; min-width: 0 !important; }
+section.ag-pay.ag-pay.ag-pay .ag-pay-form .ag-pay-btns { grid-column: 1 / -1 !important; display: flex !important; justify-content: flex-end !important; gap: 8px !important; }
+section.ag-pay.ag-pay.ag-pay .ag-msg { margin: 6px 0 0 !important; font-size: 12px !important; color: #b42318 !important; }
+section.ag-pay.ag-pay.ag-pay .ag-msg:empty { display: none !important; }
+section.ag-pay.ag-pay.ag-pay .ag-pill { display: inline-flex !important; align-items: center !important; height: 20px !important; padding: 0 7px !important; border-radius: 6px !important; background: #f0f2f5 !important; color: #3d434d !important; font-size: 11px !important; font-weight: 600 !important; white-space: nowrap !important; }
+section.ag-pay.ag-pay.ag-pay .ag-pill.ok { background: #e6f2ea !important; color: #14532d !important; }
+section.ag-pay.ag-pay.ag-pay .ag-pill.warn { background: #fdf3e3 !important; color: #8a4b00 !important; }
+section.ag-pay.ag-pay.ag-pay .ag-pill.off { background: #fdecea !important; color: #b42318 !important; }
+section.ag-pay.ag-pay.ag-pay .ag-actions { display: flex !important; justify-content: flex-end !important; gap: 8px !important; margin: 10px 0 0 !important; }
+
+/* ---- Round 6: Your earnings as one statement (a status per student, the totals per currency small at the top) ---- */
+#agp#agp#agp#agp#agp#agp dl.ag-st-totals { display: flex !important; flex-wrap: wrap !important; gap: 8px 12px !important; margin: 0 0 14px !important; padding: 0 !important; }
+#agp#agp#agp#agp#agp#agp .ag-st-cur { display: flex !important; flex-wrap: wrap !important; align-items: stretch !important; min-width: 0 !important; border: 1px solid #e7e9ee !important; border-radius: 10px !important; background: #fff !important; overflow: hidden !important; }
+#agp#agp#agp#agp#agp#agp .ag-st-cur dt { display: flex !important; align-items: center !important; padding: 6px 10px !important; background: #f6f7f9 !important; font-size: 12px !important; font-weight: 600 !important; color: #3d434d !important; }
+#agp#agp#agp#agp#agp#agp .ag-st-cur dd { margin: 0 !important; padding: 6px 12px !important; border-left: 1px solid #eef0f3 !important; display: grid !important; gap: 1px !important; min-width: 0 !important; }
+#agp#agp#agp#agp#agp#agp .ag-st-cur dd span { font-size: 11.5px !important; color: #69707c !important; }
+#agp#agp#agp#agp#agp#agp .ag-st-cur dd b { font-size: 14px !important; font-weight: 600 !important; color: #16181d !important; font-variant-numeric: tabular-nums !important; white-space: nowrap !important; }
+#agp#agp#agp#agp#agp#agp .ag-st-cur dd.is-bal { background: #f3f9f5 !important; }
+#agp#agp#agp#agp#agp#agp .ag-st-cur dd.is-bal b { color: #14532d !important; }
+#agp#agp#agp#agp#agp#agp table.ag-st-table td:nth-child(5), #agp#agp#agp#agp#agp#agp table.ag-st-table td:nth-child(6) { white-space: nowrap !important; }
+#agp#agp#agp#agp#agp#agp table.ag-st-table td:nth-child(7) { min-width: 150px !important; }
+#agp#agp#agp#agp#agp#agp table.ag-st-table .ag-pill.is-paid { background: #14532d !important; color: #fff !important; }
+#agp#agp#agp#agp#agp#agp table.ag-st-table .ag-st-req { display: block !important; font-size: 13px !important; color: #3d434d !important; }
+#agp#agp#agp#agp#agp#agp table.ag-st-table .ag-st-note { display: block !important; max-width: 260px !important; margin-top: 4px !important; white-space: normal !important; }
+#agp#agp#agp#agp#agp#agp table.ag-st-table a.ag-link { display: inline-block !important; margin: 2px 8px 0 0 !important; font-size: 13px !important; }
+#agp#agp#agp#agp#agp#agp table.ag-st-table .ag-st-ask { height: 28px !important; padding: 0 10px !important; margin-top: 4px !important; font-size: 13px !important; }
+#agp#agp#agp#agp#agp#agp details.ag-st-more { margin: 14px 0 0 !important; }
+#agp#agp#agp#agp#agp#agp details.ag-st-more > summary { cursor: pointer !important; font-size: 14px !important; font-weight: 600 !important; color: #16181d !important; padding: 4px 0 !important; }
+#agp#agp#agp#agp#agp#agp details.ag-st-more > summary:focus-visible { outline: 2px solid #14532d !important; outline-offset: 2px !important; }
+#agp#agp#agp#agp#agp#agp details.ag-st-more[open] > summary { margin-bottom: 8px !important; }

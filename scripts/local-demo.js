@@ -13,6 +13,7 @@
 //   chief   Manager (Admin's rights everywhere since version 1.6; never an Admin account or Admin's password)
 //   asha    Application Team      bikram   Mock Team      sunita   Follow-up Team
 //   chitwan Chitwan Branch        palpa    Palpa Branch
+//   bd      Business Development  agentowner  an agent's owner   agentmember  an agent's team member
 //   password for all of them: Demo-Password-2026
 
 const fs = require('fs');
@@ -46,12 +47,54 @@ if (!keep) {
   write('users.json', { users: [
     person('owner', 'Owner Demo', 'admin', []), person('chief', 'Chief Demo', 'manager', []),
     person('asha', 'Asha Demo', 'staff', ['application']), bikram, person('sunita', 'Sunita Demo', 'staff', ['followup']), person('chitwan', 'Chitwan Branch Demo', 'staff', ['chitwan']), person('palpa', 'Palpa Branch Demo', 'staff', ['palpa']),
+    // Answer 76: Business Development, and the first demo agent's owner and one of its team members (all made up).
+    ...(process.env.SR360_BD === 'on' ? [person('bd', 'Bina BD Demo', 'staff', ['bd'])] : []), // answer 76.7: switched off for now
+    { ...person('agentowner', 'Hari Agent (demo)', 'agent', []), agent: demo.agents[0].id, agentOwner: true },
+    { ...person('agentmember', 'Gita Agent Team (demo)', 'agent', []), agent: demo.agents[0].id, agentOwner: false },
   ] });
+  // One agent registration waiting for approval (answer 76.1; made up, its password is the demo password). Answer 83: the first demo
+  // agent and this request have made-up bank details, a made-up logo and a tiny made-up certificate PDF (scripts/demo-data.js).
+  const papers = require('./demo-data').seedAgentPapers(studentsDir, { agentId: demo.agents[0].id, agentName: demo.agents[0].name, requestId: 'a9e000000001', requestCompany: 'Everest Pathways' });
+  write('agent-requests.json', { requests: [{ id: 'a9e000000001', company: 'Everest Pathways (demo)', owner: 'Mina Sherpa (demo)', email: 'mina@example.com', phone: '+977 9800011122', place: 'Kathmandu, Nepal',
+    address: 'Putalisadak, Kathmandu (demo)', website: 'https://example.com', username: 'everestdemo', passwordHash: hash, ...(papers || {}), status: 'pending', at: new Date(Date.now() - 2 * 3600000).toISOString() }] });
+  // Proposed answer 85: Business Development's onboarding ticks and contact log for the first demo agent (made up): two steps ticked,
+  // a call and a visit, the visit's next step due yesterday (so it shows on Business Development's Today).
+  {
+    const ago = (n) => new Date(Date.now() - n * 86400000);
+    const ymd = (n) => localDate(ago(n));
+    write('agent-bd.json', { agents: { [demo.agents[0].id]: {
+      checks: { registration: { at: ago(40).toISOString(), by: 'Owner Demo', byId: 'demo' }, agreement: { at: ago(35).toISOString(), by: 'Owner Demo', byId: 'demo' } },
+      contacts: [
+        { id: 'dbc000000001', type: 'Call', date: ymd(20), said: 'Talked through the January intake and the documents each student needs (demo).', next: '', nextDate: '', by: 'Owner Demo', byId: 'demo', at: ago(20).toISOString() },
+        { id: 'dbc000000002', type: 'Visit', date: ymd(6), said: 'Visited the office; two counsellors there want a short training on the portal (demo).', next: 'Give the first training on the portal', nextDate: ymd(1), by: 'Owner Demo', byId: 'demo', at: ago(6).toISOString() },
+      ],
+    } } });
+  }
   // The Mock Team's Bookings (made up): Bikram's link set up, slots Sunday to Friday, and a few mocks booked by made-up students at
   // Mock Stage (one already over and not answered, so the window after a mock shows).
   write('mock-bookings.json', demoBookings(demo.workbook, bikram.id));
   // Universities with courses and dates of every kind for the intakes after January (version 1.6, scripts/demo-data.js).
   require('./demo-data').seedDemoUniversities(studentsDir, localDate());
+  // Agent portal round 6 (Closing soon, made up): courses whose pages already carry apply-by dates in the next 21 days (Universities'
+  // demo data) shortlisted on the first demo agent's students at Application Stage, so the agent's Today and Dashboard show the list.
+  try {
+    const cardsNow = JSON.parse(fs.readFileSync(path.join(studentsDir, 'cards.json'), 'utf8'));
+    const sheet = demo.workbook.sheets[demo.workbook.sheets.length - 1];
+    const apps = sheet.rows.filter((r) => r['RECEIVING PARTNER'] === demo.agentName && r['APPLICATION STATUS'] === 'Application Stage' && !(cardsNow.cards[r._id] && (cardsNow.cards[r._id].options || []).length));
+    const add = (row, list, k) => { if (!row) return; const c = cardsNow.cards[row._id] || { profile: {}, notes: [], options: [], messages: [], tasks: [] }; c.options = [...(c.options || []), ...list.map(([university, course], i) => ({ id: `d6c0000000${k}${i}`, universityId: '', university, course, level: 'Postgraduate', intake: 'January 2027', addedAt: new Date().toISOString(), addedBy: 'Hari Agent (demo)' }))]; cardsNow.cards[row._id] = c; };
+    add(apps[0], [['University of Surrey', 'MSc Business Analytics'], ['University of Brighton', 'MSc Marketing'], ['University of Hertfordshire', 'MSc Data Science'], ['University of York', 'MSc Management']], 1);
+    write('cards.json', cardsNow);
+  } catch (e) { console.error('[demo closing soon]', e.message); }
+  // Answer 80.4: one document the agent uploaded for its first student (a made-up one-page PDF), so the agent's Documents show one.
+  try {
+    const sheet = demo.workbook.sheets[demo.workbook.sheets.length - 1];
+    const row = sheet.rows.find((r) => r['RECEIVING PARTNER'] === demo.agentName && demo.cards[r._id]);
+    if (row) {
+      const pdf = Buffer.from('%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj 3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 200]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n');
+      const files = require('../student-details/student-files').createStudentFiles({ dir: studentsDir });
+      files.save(row._id, 'passport', [row['FIRST NAME'], row['LAST NAME']].filter(Boolean).join(' '), '.pdf', pdf, `Hari Agent (demo), ${demo.agentName}`);
+    }
+  } catch (e) { console.error('[demo document]', e.message); }
   console.log('Made a fresh demo folder with', demo.workbook.sheets.reduce((n, s) => n + s.rows.length, 0), 'made-up students.');
 }
 
@@ -72,7 +115,7 @@ function demoBookings(workbook, owner) {
   return { people: { [owner]: { slug: 'bikram', shown: 'Bikram, Mock Team', teams: 'https://teams.live.com/meet/9300000000000?p=DemoOnly', email: '', minutes: 30, weekly, dates: {}, ahead: 30, notice: 60 } }, bookings };
 }
 
-console.log(`\nStarting the system at http://localhost:${port}\nLog in as owner (Admin), chief (Manager), asha, bikram, sunita, chitwan or palpa. Password: Demo-Password-2026\nPress Ctrl+C to stop.\n`);
+console.log(`\nStarting the system at http://localhost:${port}\nLog in as owner (Admin), chief (Manager), asha, bikram, sunita, chitwan, palpa, agentowner or agentmember. The agent registration page is /agent-register. Password: Demo-Password-2026\nPress Ctrl+C to stop.\n`);
 const env = { ...process.env, SR360_DEMO: '1', HOST: '127.0.0.1', PORT: port, STUDENT_DETAILS_DATA_DIR: studentsDir, COUNSELOR_DATA_DIR: path.join(dir, 'counselor-incentive'), INCENTIVE_PASSWORD: process.env.INCENTIVE_PASSWORD || 'Demo Incentive 1' };
 const child = spawn(process.execPath, [path.join(root, 'student-details', 'server.js')], { env, stdio: 'inherit' });
 child.on('exit', (code) => process.exit(code || 0));

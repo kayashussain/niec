@@ -48,16 +48,20 @@
   const BRANDS = ((window.PartnerBrands && window.PartnerBrands.BRANDS) || []).map((b) => [b.test, b.logo, b.website]);
   const LOGOS = BRANDS.map(([re, file]) => [re, file]);
   const websiteOf = (name) => ((BRANDS.find(([re]) => re.test(String(name || ''))) || [])[2] || '');
-  const avatar = (name, big) => {
-    const hit = LOGOS.find(([re]) => re.test(String(name || '')));
-    if (!hit) return el('span', `bp-avatar${big ? ' is-big' : ''}`, initialsOf(name));
+  // Answer 83: an agent's own logo (sent with its registration, or uploaded by Admin or the Manager on its card), for those who may see
+  // it (the server answers the list to Admin and the Manager only); every other agent keeps its initials.
+  let agentLogos = {};
+  const avatar = (name, big, id) => {
+    const own = KIND === 'agents' && id && agentLogos[id] ? `/api/agents/${id}/papers/logo/${agentLogos[id]}` : '';
+    const hit = own ? null : LOGOS.find(([re]) => re.test(String(name || '')));
+    if (!hit && !own) return el('span', `bp-avatar${big ? ' is-big' : ''}`, initialsOf(name));
     // QA 8: the initials until the mark has loaded (never an empty box while it is on its way or if it never comes).
     const m = el('span', `bp-avatar${big ? ' is-big' : ''}`, initialsOf(name));
     const img = document.createElement('img');
     img.alt = ''; img.decoding = 'async'; img.style.cssText = 'position:absolute;width:1px;height:1px;opacity:0;pointer-events:none';
     img.addEventListener('load', () => { if (img.naturalWidth <= 1) { img.remove(); return; } img.removeAttribute('style'); m.classList.add('has-logo'); m.replaceChildren(img); });
     img.addEventListener('error', () => img.remove());
-    img.src = '/partner-logos/' + hit[1];
+    img.src = own || '/partner-logos/' + hit[1];
     m.append(img);
     return m;
   };
@@ -128,7 +132,7 @@
   }
   function addOne() {
     window.Portal.dialog(KIND === 'agents' ? 'Add an agent' : 'Add a partner', (body, close) => {
-      const name = field(KIND === 'agents' ? 'Agent name' : 'Partner name', { max: 120, required: true, wide: true, placeholder: KIND === 'agents' ? 'The business that sends you students' : 'The business you apply through' });
+      const name = field(KIND === 'agents' ? 'Company legal name' : 'Partner name', { max: 120, required: true, wide: true, placeholder: KIND === 'agents' ? 'The business that sends you students' : 'The business you apply through' });
       const msg = el('div', 'p-msg');
       const foot = el('div', 'p-dialog-foot');
       const ok = btn('btn btn-primary', 'Add', async () => {
@@ -199,7 +203,7 @@
     const actions = [];
     if (p.status === 'Ended' && data.access === 'full') actions.push(PL.againButton(API, p, async () => { justSaved = p.id; await load(); }));
     return {
-      id: p.id, name: p.name, avatar: avatar(p.name), status: p.status, ended: p.status === 'Ended', glow: p.id === justSaved,
+      id: p.id, name: p.name, avatar: avatar(p.name, false, p.id), status: p.status, ended: p.status === 'Ended', glow: p.id === justSaved,
       sub: p.status === 'Ended' ? PL.endedLine(p) : placeLine(p),
       students: st.students || 0, visas: st.visas || 0, offers: st.offers || 0,
       missing: PO() ? PO().missing(KIND, p.id) : [],
@@ -402,6 +406,10 @@
       });
       tabs.commission.push(section('Commission by intake', clist).s);
     }
+    const agentMoney = KIND === 'agents' && !viewer() && (window.AgentAdmin || window.AgentPayAdmin) ? el('div', 'pa-commission pa-agent-money') : null;
+    if (agentMoney) tabs.commission.push(agentMoney);
+    const agentOnboard = KIND === 'agents' && !viewer() && window.BdAgentPanel ? el('div', 'pa-commission pa-agent-onboard') : null;
+    if (agentOnboard) tabs.overview.push(agentOnboard);
     const holder = el('div', 'pa-commission');
     if (KIND === 'b2b' && window.CommissionStructure) window.CommissionStructure.mount(holder, { kind: 'b2b', partner: p, canEdit: data.access === 'full', reopen: () => view(id) });
     if (holder.childNodes.length) tabs.commission.push(holder);
@@ -433,7 +441,7 @@
     const site = websiteOf(p.name) || (prof && prof.website) || '';
     const lineWords = [p.city, started(p), rate ? `commission saved for ${rate.intake}` : ''].filter(Boolean).join(' · ');
     const page = PL.profilePage({
-      avatar: avatar(p.name, true), name: p.name, status: p.status, pill: p.status === 'Ended' ? 'red' : p.status === 'Active' ? 'green' : 'amber', kindWords: KIND === 'agents' ? 'Agent' : 'B2B partner',
+      avatar: avatar(p.name, true, p.id), name: p.name, status: p.status, pill: p.status === 'Ended' ? 'red' : p.status === 'Active' ? 'green' : 'amber', kindWords: KIND === 'agents' ? 'Agent' : 'B2B partner',
       line: lineWords.charAt(0).toUpperCase() + lineWords.slice(1),
       ended: p.status === 'Ended' ? PL.endedLine(p) : '',
       actions: [
@@ -458,6 +466,11 @@
     if (!tabs.overview.length) page.querySelector('.pa-panel-overview').append(none(`Nothing written about this ${WORD.one} yet.`));
     $('editor').replaceChildren(page);
     PL.open({ title: KIND === 'agents' ? 'Agent' : 'B2B partner', id });
+    // Answer 76.5: the agent's Commission share (Admin sets it) and its logins (agent-admin.js), and answer 81: Payments to the agent
+    // (agent-pay-admin.js), on its Commission tab; proposed answer 85: its Onboarding (bd-agent-panel.js) on Overview. Admin and the Manager.
+    if (agentMoney && window.AgentAdmin && !viewer()) window.AgentAdmin.mount(agentMoney, p, () => view(id));
+    if (agentMoney && window.AgentPayAdmin && !viewer()) window.AgentPayAdmin.mount(agentMoney, p, () => view(id));
+    if (agentOnboard && window.BdAgentPanel && !viewer()) window.BdAgentPanel.mount(agentOnboard, p);
   }
 
   async function edit(id) {
@@ -470,7 +483,7 @@
     if (p.status === 'Ended') form.append(el('p', 'bp-ended', `${PL.endedLine(p)}. The students who went through it keep it on their row and card.`));
     // How to apply, ready to use as on the list before (Open portal, the login with copy buttons), above the steps that change it.
     let n = 0;
-    const name = field('Name', { value: p.name, max: 120 });
+    const name = field(KIND === 'agents' ? 'Company legal name' : 'Name', { value: p.name, max: 120 }); // answer 83: an agent's name is its legal name
     const status = field('Status', { kind: 'select', choices: data.statuses, value: p.status });
     const blank = status.input.querySelector('option[value=""]'); if (blank) blank.remove();
     const city = field('City or country', { value: p.city, max: 300 });
@@ -571,8 +584,10 @@
   function closeEditor() { PL.close(); }
 
   async function load() {
+    const logos = KIND === 'agents' ? fetch('/api/agent-papers/logos', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : {})).then((x) => (x && x.logos) || {}).catch(() => ({})) : null;
     // Answer 87: the figures of the intake chosen above the list come with it (partners-overview.js), so the rows are drawn once.
     [data] = await Promise.all([api(API), PO() ? PO().ready : null]);
+    if (logos) agentLogos = await logos;
     if (window.PartnersSwitch) window.PartnersSwitch.update(data); // the tab's count follows the list (full check, admin 7)
     if (!viewer()) { const c = document.querySelector('#pageTitle .p-chip'); if (c) c.hidden = true; } // others look at it too now
     if (settingUp()) $('intro').textContent = 'How to apply and who to contact.';
@@ -586,5 +601,21 @@
     if (justSaved) { list.reveal(justSaved); justSaved = ''; }
   }
   // Answer 87: an address that names a partner (?partner=ID, the browser's Back and Forward) opens its page.
-  load().then(() => PL.route((pid) => view(pid).catch((e) => say(e.message, true)))).catch((e) => { $('list').replaceChildren(h('div', { class: 'p-notice bad' }, e.message)); });
+  // Round 13 (11 Dec 2026): /agents?open=<id>#agPay (an agent's payment request opened on Today) opens that agent and goes to its
+  // Payments to the agent. Only an agent of the list this account receives; nothing else happens by itself.
+  const openAsked = () => {
+    const want = new URLSearchParams(location.search).get('open');
+    if (!want || !data || !(data.partners || []).some((x) => x && x.id === want)) return;
+    view(want).then(() => {
+      if (location.hash !== '#agPay') return;
+      let tries = 0;
+      // Answer 87: Payments to the agent is on the agent's Commission tab, which is shown first.
+      const go = () => { const t = document.getElementById('agPay'); if (t && !t.querySelector('.ui-skeleton')) { const tab = document.getElementById('pa-tab-commission'); if (tab && t.closest('[role="tabpanel"][hidden]')) tab.click(); t.scrollIntoView({ block: 'start' }); return; } if ((tries += 1) < 40) setTimeout(go, 150); };
+      go();
+    }).catch(() => {});
+  };
+  load().then(() => { PL.route((pid) => view(pid).catch((e) => say(e.message, true))); openAsked(); }).catch((e) => { $('list').replaceChildren(h('div', { class: 'p-notice bad' }, e.message)); });
+  // An approved registration (agent-requests-box.js) adds an agent: the list and its count are read again.
+  // (It keeps the rest of PartnersList: the page's own address and tabs use it.)
+  window.PartnersList = Object.assign(window.PartnersList || {}, { reload: () => load().catch(() => {}) });
 })();

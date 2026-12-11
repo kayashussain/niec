@@ -124,7 +124,10 @@ html[data-theme="dark"] #view#view#view#view#view.nc .nc-tab-dot.is-done { color
 #view#view#view#view#view.nc .nc-v a { color: var(--nc-ink) !important; text-decoration: none !important; font-weight: 400 !important; } /* WhatsApp regular as the other values (board N1; fix batch A) */
 #view#view#view#view#view.nc .nc-v a:hover { text-decoration: underline !important; }
 #view#view#view#view#view.nc .nc-v.is-missing { color: var(--nc-red) !important; font-weight: 500 !important; }
-#view#view#view#view#view.nc .is-none { color: var(--nc-faint) !important; }
+/* The agent round 4 (10 Dec 2026, axe): "Not added" and the hints were #9aa1ab on white (2.6:1, under the 4.5:1 a reader needs); the
+   muted grey (5:1) reads the same on every team's card (answer 20). */
+#view#view#view#view#view.nc .is-none { color: var(--nc-muted) !important; }
+#view#view#view#view#view.nc .nc-hint { color: var(--nc-muted) !important; font-size: 12px; font-weight: 400; }
 #view#view#view#view#view.nc .is-good { color: var(--nc-green) !important; font-weight: 500 !important; }
 #view#view#view#view#view.nc .is-bad { color: var(--nc-red) !important; font-weight: 500 !important; }
 #view#view#view#view#view.nc .is-warn { color: var(--nc-amber) !important; font-weight: 500 !important; }
@@ -164,7 +167,7 @@ html[data-theme="dark"] #view#view#view#view#view.nc .nc-tab-dot.is-done { color
 #view#view#view#view#view.nc .nc-money-row { display: flex !important; justify-content: space-between !important; align-items: baseline !important; padding: 8px 0 !important; gap: 16px !important; }
 #view#view#view#view#view.nc .nc-money-row dt { font: 400 14px var(--nc-font) !important; color: var(--nc-muted) !important; }
 #view#view#view#view#view.nc .nc-money-row dd { font: 400 15px var(--nc-font) !important; color: var(--nc-ink) !important; font-variant-numeric: tabular-nums !important; }
-#view#view#view#view#view.nc .nc-money-row dd.is-none { color: var(--nc-faint) !important; }
+#view#view#view#view#view.nc .nc-money-row dd.is-none { color: var(--nc-muted) !important; }
 #view#view#view#view#view.nc .nc-money-sum { margin: 8px 0 !important; padding: 6px 16px !important; border-radius: 12px !important; background: var(--nc-soft) !important; }
 #view#view#view#view#view.nc .nc-money-row.is-total dt, #view#view#view#view#view.nc .nc-money-row.is-total dd { font-weight: 600 !important; font-size: 15px !important; color: var(--nc-ink) !important; }
 #view#view#view#view#view.nc .nc-inst-row { display: grid !important; grid-template-columns: 180px minmax(0, 1fr) auto !important; gap: 16px !important; align-items: baseline !important; padding: 9px 0 !important; }
@@ -596,8 +599,60 @@ html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#n
 html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .lg-form-hint { margin: 4px 0 0 !important; color: #69707c !important; font-size: 12.5px !important; font-weight: 400 !important; line-height: 1.4 !important; }
 html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) .lg-form-hint.is-warn { color: #8a4a05 !important; }
 
+/* An agent's card (the owner, 10 Dec 2026, answer 84: step by step): its four steps under the tabs, each ticked only by what is saved
+   (decision 2), the next one with its button; and the Request application submission window. */
+#view#view#view#view#view.nc .sc-agent-steps { margin: 0 0 16px !important; padding: 12px 16px !important; border-radius: 12px !important; background: var(--nc-soft) !important; }
+#view#view#view#view#view.nc .sc-agent-ended { margin: 0 !important; font-size: 14px !important; line-height: 1.45 !important; color: #3d434d !important; overflow-wrap: anywhere !important; }
+#view#view#view#view#view.nc .sc-agent-step-list { display: flex !important; flex-wrap: wrap !important; gap: 8px 22px !important; margin: 0 !important; padding: 0 !important; list-style: none !important; }
+#view#view#view#view#view.nc .sc-agent-step { display: inline-flex !important; align-items: center !important; gap: 8px !important; font-size: 14px !important; color: #69707c !important; min-width: 0 !important; }
+#view#view#view#view#view.nc .sc-agent-step.is-done, #view#view#view#view#view.nc .sc-agent-step.is-next { color: #16181d !important; }
+#view#view#view#view#view.nc .sc-agent-step.is-next .sc-agent-step-name { font-weight: 600 !important; }
+#view#view#view#view#view.nc .sc-agent-dot { display: inline-grid !important; place-items: center !important; flex: none !important; width: 22px !important; height: 22px !important; border-radius: 50% !important; border: 1.5px solid #c9ced6 !important; background: #fff !important; font-size: 12px !important; font-weight: 600 !important; color: #69707c !important; }
+#view#view#view#view#view.nc .sc-agent-step.is-next .sc-agent-dot { border-color: #166534 !important; color: #166534 !important; }
+#view#view#view#view#view.nc .sc-agent-step.is-done .sc-agent-dot { border-color: #166534 !important; background: #166534 !important; color: #fff !important; }
+#view#view#view#view#view.nc .sc-agent-dot svg { width: 13px !important; height: 13px !important; }
+/* The agent journey (round 12): NIEC's part after the agent's four steps, on one line under them, each ticked by a saved event only, and
+   the next one named in a grey line. */
+#view#view#view#view#view.nc .sc-agent-niec { display: flex !important; flex-wrap: wrap !important; align-items: center !important; gap: 6px 14px !important; margin: 10px 0 0 !important; padding: 10px 0 0 !important; border-top: 1px solid #e3e6eb !important; font-size: 13px !important; color: #5b616b !important; }
+#view#view#view#view#view.nc .sc-agent-niec-h { font-weight: 600 !important; color: #3d434d !important; }
+#view#view#view#view#view.nc .sc-agent-niec-list { display: flex !important; flex-wrap: wrap !important; gap: 6px 16px !important; margin: 0 !important; padding: 0 !important; list-style: none !important; min-width: 0 !important; }
+#view#view#view#view#view.nc .sc-agent-niec-step { display: inline-flex !important; align-items: center !important; gap: 6px !important; color: #5b616b !important; }
+#view#view#view#view#view.nc .sc-agent-niec-step.is-done { color: #16181d !important; }
+#view#view#view#view#view.nc .sc-agent-niec-step.is-next { color: #14532d !important; font-weight: 600 !important; }
+#view#view#view#view#view.nc .sc-agent-niec-step .sc-agent-dot { width: 16px !important; height: 16px !important; border-color: #166534 !important; background: #166534 !important; color: #fff !important; }
+#view#view#view#view#view.nc .sc-agent-niec-step .sc-agent-dot svg { width: 10px !important; height: 10px !important; }
+#view#view#view#view#view.nc .sc-agent-niec-next { flex-basis: 100% !important; margin: 0 !important; font-size: 13px !important; line-height: 1.45 !important; color: #5b616b !important; overflow-wrap: anywhere !important; }
+#view#view#view#view#view.nc .sc-agent-req { display: inline-flex !important; align-items: center !important; gap: 10px !important; flex-wrap: wrap !important; }
+#view#view#view#view#view.nc .sc-agent-why { font-size: 13px !important; color: #69707c !important; }
+#view#view#view#view#view.nc button[disabled].nc-btn, #view#view#view#view#view.nc button[disabled].nc-link { opacity: .55 !important; cursor: not-allowed !important; }
+dialog.p-dialog .sc-agent-pick { list-style: none; margin: 12px 0; padding: 0; display: grid; gap: 8px; }
+dialog.p-dialog .sc-agent-pick label { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; line-height: 1.4; cursor: pointer; }
+dialog.p-dialog .sc-agent-pick input { margin-top: 2px; accent-color: #166534; }
+dialog.p-dialog .sc-agent-words { margin: 8px 0 12px; padding: 12px 14px; border: 1px solid #e7e9ee; border-radius: 10px; background: #f8f9fb; font: 14px/1.5 'IBM Plex Sans', system-ui, sans-serif; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* An agent's card, round 2 (10 Dec 2026): what NIEC fills in reads grey with how to send it; the Application documents still to send in
+   one line; each application's status history (saved events only, newest first) on the right of its line. */
+#view#view#view#view#view.nc .sc-agent-ask { margin-top: 12px !important; font: 400 13px/1.45 var(--nc-font) !important; color: var(--nc-muted) !important; }
+#view#view#view#view#view.nc .sc-agent-tosend { margin: -4px 0 10px !important; font: 400 13px/1.45 var(--nc-font) !important; color: var(--nc-ink2) !important; overflow-wrap: anywhere !important; }
+#view#view#view#view#view.nc ol.sc-app-history { list-style: none !important; margin: 0 !important; padding: 0 !important; display: grid !important; gap: 2px !important; }
+#view#view#view#view#view.nc ol.sc-app-history .nc-app-date.is-bad { color: #b42318 !important; }
+#view#view#view#view#view.nc .td-reply.is-waiting { color: #8a4a05 !important; }
+#view#view#view#view#view.nc .td-reply.is-answered { color: var(--nc-green) !important; }
+/* Round 13 (11 Dec 2026): a task's words keep their lines on the card (an agent's request lists each course on its own line). */
+#view#view#view#view#view.nc .td-task-text { white-space: pre-line !important; }
 /* Answer 84 (the owner, 10 Dec 2026): a deferred student's card says so on top ("Deferred from Sep Intake 2026 to Jan Intake 2027 on
    10 Dec 2026"), in the canvas's pale green, under the name and above the tabs. */
 #view#view#view#view#view.nc .nc-note.sc-deferred { margin: 0 48px 16px !important; background: var(--nc-pale) !important; color: var(--nc-green) !important; font-weight: 500 !important; overflow-wrap: anywhere !important; }
 #view#view#view#view#view.nc .nc-note.sc-deferred .sc-deferred-ico { color: var(--nc-green) !important; }
 @media (max-width: 900px) { #view#view#view#view#view.nc .nc-note.sc-deferred { margin: 0 20px 14px !important; } }
+
+/* 🔴 CSS CHANGED (2026-12-11, the a11y check by keyboard) | from: reached with Tab, a task's round tick, its "...", its kind (Other,
+   Application ...), "Write an update", the "..." of each line of Notes and history, and the Cancel, Save, Assign and X of the card's
+   windows showed nothing (the card's own rules take their ring away: box-shadow none) | to: the page's green ring, 2px #166534 with a
+   2px gap, from the keyboard only (:focus-visible), as the card's tabs and links already have; nothing changes for the mouse | why: a
+   person on the keyboard must see where they are (WCAG 2.4.7). The window lines are copied for the teams' other pages (CARD_WINDOWS). */
+#view#view#view#view#view.nc :is(.td-check, .td-more-btn, .td-tag, .td-reply, .tk-toggle, .lg-more):focus-visible { outline: 2px solid var(--nc-green2) !important; outline-offset: 2px !important; }
+html body.nc-page dialog.p-dialog:not(#nc0):not(#nc1):not(#nc2):not(#nc3):not(#nc4):not(#nc5) :is(.btn, .p-x):focus-visible { outline: 2px solid #166534 !important; outline-offset: 2px !important; }
+/* The mocks' list is now a dl (its lines are a term and what happened, as the profile's rows): the card's reset of every dl's padding
+   would take its 4px foot away, so it is kept here, the same 4px as before. */
+#view#view#view#view#view.nc dl.lg-mock-list { padding: 0 0 4px !important; }

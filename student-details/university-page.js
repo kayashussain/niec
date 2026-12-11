@@ -44,7 +44,9 @@
   const when = (iso) => (iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : '');
   // Who shortlists: every account but a read-only Manager (shared/teams.js); a backup is read only. (A student's own login and its
   // shortlist were removed in version 1.1; their last calls here went in version 1.6.)
-  const team = () => !BACKUP && me.role && !(window.TeamRules && window.TeamRules.isReadOnly(me));
+  // An agent shortlists for its own students (answer 84), as on the list (universities-page.js): the agent round 4 found that one
+  // university's page had no Shortlist for an agent, so Find course from the agent's card ended at a page it could not use.
+  const team = () => !BACKUP && me.role && (me.role === 'agent' || !(window.TeamRules && window.TeamRules.isReadOnly(me)));
   // The intake chosen (version 1.6, the owner, 4 Dec 2026, answer 26): intake-choice.js asks for it before the page is drawn.
   let season = null;
   const IC = window.IntakeChoice;
@@ -217,7 +219,7 @@
           // Not found on the university's website by the automatic check (course-sitemap.js): only then does the team look.
           if (notFound) li.append(el('span', 'course-warn', 'Course page not found'));
           // The weekly check of the course pages (course-watch.js): a page gone or changed, until Admin confirms it.
-          const w = watch.warnings.find((x) => String(x.course).toLowerCase() === (c.full || c.course).toLowerCase());
+          const w = (watch.warnings || []).find((x) => String(x.course).toLowerCase() === (c.full || c.course).toLowerCase());
           if (w) {
             const tag = el('span', 'course-warn', { inactive: 'Course page gone', unclear: 'Course page no longer matches', changed: 'Course page changed' }[w.status] || 'Course page to check');
             tag.title = w.note || '';
@@ -425,7 +427,7 @@
   }
   // Read again after a shortlist is saved (start() below): only the "Your students here" box is drawn again, or its place kept.
   async function readMineAgain() {
-    try { const r = await fetch('/api/branch-universities', { cache: 'no-store' }); if (!r.ok) return; mineHere = (await r.json()).universities[id] || null; } catch (e) { return; }
+    try { const r = await fetch('/api/branch-universities', { cache: 'no-store' }); if (!r.ok) return; mineHere = ((await r.json()).universities || {})[id] || null; } catch (e) { return; }
     const old = document.querySelector('.up-doc .up-mine, .up-doc .up-mine-spot');
     if (!old) return;
     old.replaceWith(mineHere && mineHere.students.length ? mineSection() : Object.assign(el('span', 'up-mine-spot'), { hidden: true }));
@@ -847,7 +849,7 @@
         const { link, notFound } = linkFor(c.full || c.name);
         const tags = [];
         if (notFound) tags.push({ text: 'Course page not found', cls: 'is-warn', title: 'The automatic check found no page for it on the university\'s website' });
-        const w = watch.warnings.find((x) => String(x.course).toLowerCase() === (c.full || c.name).toLowerCase());
+        const w = (watch.warnings || []).find((x) => String(x.course).toLowerCase() === (c.full || c.name).toLowerCase());
         if (w) tags.push({ text: { inactive: 'Course page gone', unclear: 'Course page no longer matches', changed: 'Course page changed' }[w.status] || 'Course page to check', cls: 'is-warn', title: w.note || '' });
         const starts = String(c.start || '').split(/,\s*/).filter((x) => x && (!season || season.test(x)));
         const location = c.campus || campuses[0] || uni.city || '';
@@ -1122,9 +1124,9 @@
     }
     // Four reads that do not depend on each other, fetched together: the page waits for the slowest, not for all four in a row.
     await Promise.all([
-      (async () => { if (!BACKUP && window.TeamRules && window.TeamRules.ownTeamBranch(me)) { try { const r = await fetch('/api/branch-universities', { cache: 'no-store' }); if (r.ok) mineHere = (await r.json()).universities[id] || null; } catch (e) { mineHere = null; } } })(),
+      (async () => { if (!BACKUP && window.TeamRules && window.TeamRules.ownTeamBranch(me)) { try { const r = await fetch('/api/branch-universities', { cache: 'no-store' }); if (r.ok) mineHere = ((await r.json()).universities || {})[id] || null; } catch (e) { mineHere = null; } } })(),
       (async () => { if (!BACKUP) { try { const r = await fetch('/api/fact-courses?university=' + encodeURIComponent(id), { cache: 'no-store' }); if (r.ok) courseData = await r.json(); } catch (e) { courseData = null; } } })(),
-      (async () => { if (!BACKUP) { try { const r = await fetch('/api/course-watch?university=' + encodeURIComponent(id), { cache: 'no-store' }); if (r.ok) watch = await r.json(); } catch (e) { /* the page works without it */ } } })(),
+      (async () => { if (!BACKUP) { try { const r = await fetch('/api/course-watch?university=' + encodeURIComponent(id), { cache: 'no-store' }); if (r.ok) watch = { warnings: [], admin: false, ...(await r.json()) }; } catch (e) { /* the page works without it */ } } })(),
       (async () => { if (!BACKUP) { try { const r = await fetch('/api/apply-through/find?name=' + encodeURIComponent(uni.name || ''), { cache: 'no-store' }); if (r.ok) applyVia = (await r.json()).entry; } catch (e) { applyVia = null; } } })(),
     ]);
     if (team() && window.ShortlistFor) { await window.ShortlistFor.ready(); window.ShortlistFor.onChange(render); window.ShortlistFor.tray(); }

@@ -29,7 +29,9 @@
   // The Application Team does not shortlist (it does not give itself applications): beside each course it has Share, and no tray
   // (the owner, 21 Nov 2026). The page tells this module who is looking (useMe) before it draws anything.
   // Share instead of Shortlist for the Application Team, and for the Mock Team's own people (the owner, 22 Nov 2026: Universities the same).
-  function useMe(me) { const T = root.TeamRules; state.shareOnly = Boolean(T && ((T.ownTeamApplication && T.ownTeamApplication(me)) || (T.ownTeamMock && T.ownTeamMock(me)))); }
+  // An agent (answer 84) shortlists for its own students only: Shortlist without Share (the student's email goes from NIEC), and the tray
+  // sends it back to the card, where "Request application submission" asks NIEC.
+  function useMe(me) { const T = root.TeamRules; state.agent = Boolean(me && me.role === 'agent'); state.shareOnly = Boolean(T && ((T.ownTeamApplication && T.ownTeamApplication(me)) || (T.ownTeamMock && T.ownTeamMock(me)))); }
   const optKey = (universityId, course, intake) => `${universityId}|${String(course).toLowerCase()}|${String(intake || '').toLowerCase()}`;
   // A shortlist change only repaints the Shortlist buttons and the tray, at once (the owner, 17 Nov 2026: quick, fast and smooth);
   // the page itself is redrawn only when the student changes (its "Shortlisting for ..." bars).
@@ -215,6 +217,7 @@
     b.slOption = o;
     paint(b);
     b.addEventListener('click', () => toggle(o));
+    if (state.agent) { const one = el('span', 'sl-acts no-print'); one.append(b); return one; }
     const both = el('span', 'sl-acts no-print');
     both.append(shareButton(o), b);
     return both;
@@ -246,14 +249,19 @@
     who.addEventListener('click', () => { state.open = !state.open; drawTray(); });
     const menu = root.Portal.taskMenu([
       ['Open the student card', () => window.open(`/student?id=${sid}#options`, '_blank', 'noopener')],
-      list.length ? ['Share options with the student', () => emailOptions(state.student, list).then((r) => { if (r) loadOptions().then(changed); })] : null,
-      list.length && state.canSend === false ? ['Assign to the Application Team: Admin brings the student back first', () => say((root.TeamRules && root.TeamRules.FOLLOWUP_SEND_REFUSAL) || 'Ask Admin to bring the student back to Inquiry or Defer first.', true)] : null,
-      list.length && state.canSend !== false ? ['Assign to the Application Team', () => assign(state.student, list).then((r) => { if (r) { state.order = null; loadOptions().then(changed); } })] : null,
+      list.length && state.agent ? ['Request application submission (on the card)', () => { window.location.href = `/student?id=${sid}#options`; }] : null,
+      list.length && !state.agent ? ['Share options with the student', () => emailOptions(state.student, list).then((r) => { if (r) loadOptions().then(changed); })] : null,
+      list.length && !state.agent && state.canSend === false ? ['Assign to the Application Team: Admin brings the student back first', () => say((root.TeamRules && root.TeamRules.FOLLOWUP_SEND_REFUSAL) || 'Ask Admin to bring the student back to Inquiry or Defer first.', true)] : null,
+      list.length && !state.agent && state.canSend !== false ? ['Assign to the Application Team', () => assign(state.student, list).then((r) => { if (r) { state.order = null; loadOptions().then(changed); } })] : null,
       ['Change student', () => choose()],
       ['Stop shortlisting', () => stop(), true],
     ]);
     if (menu) { const b = menu.querySelector('button'); if (b) { b.setAttribute('aria-label', 'More for this shortlist'); b.title = 'More'; } }
-    head.append(who, menu || '');
+    // The agent journey (round 12): an agent's next step after shortlisting is on the card (the documents, then Request application
+    // submission); it was only inside the ⋯ menu, so it is a visible button beside the student.
+    const next = list.length && state.agent ? el('a', 'sl-tray-next', 'Back to the card: Request application submission') : null;
+    if (next) next.href = `/student?id=${sid}#application`;
+    head.append(who, next || '', menu || '');
     trayBox.append(head);
     if (state.open && list.length) {
       const ol = el('ol', 'sl-tray-list');

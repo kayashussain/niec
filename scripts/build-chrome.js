@@ -2417,7 +2417,7 @@ ${A} ${FU} .fu-seg button { display: inline-flex; align-items: center; gap: 8px;
 ${A} ${FU} .fu-seg button:hover { background: rgba(16, 24, 40, .05); color: #16181d; }
 ${A} ${FU} .fu-seg button.on, ${A} ${FU} .fu-seg button.on:hover { background: #fff; color: #16181d; font-weight: 600; box-shadow: 0 1px 2px rgba(16, 24, 40, .14); }
 ${A} ${FU} .fu-seg button::after { display: none; }
-${A} ${FU} .fu-seg button i { margin: 0; font-style: normal; font-size: 12px; font-weight: 500; color: #69707c; }
+${A} ${FU} .fu-seg button i { margin: 0; font-style: normal; font-size: 12px; font-weight: 500; color: #636a76; } /* round 9: 4.9 to 1 on the grey switch (#69707c was 4.4) */
 ${A} ${FU} input.fu-search, ${A} ${FU} input.fu-search:not(:focus) { width: 280px; max-width: 100%; height: 40px; box-sizing: border-box; padding: 0 12px 0 36px; border: 1px solid #e7e9ee; border-radius: 10px; background: #fff ${SVG('M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-4-4')} no-repeat 12px 50% / 16px 16px; color: #16181d; font-size: 14px; font-weight: 400; box-shadow: none; }
 ${A} ${FU} input.fu-search::placeholder { color: #69707c; opacity: 1; }
 ${A} ${FU} input.fu-search:focus { border-color: #166534; outline: 0; box-shadow: 0 0 0 3px #e6f2ea; }
@@ -2540,7 +2540,11 @@ ${A} ${FU} .fu-empty .fu-empty-go:hover { color: #14532d; text-decoration: under
 ${A} ${FU} .fu-tempty { padding: 16px 20px; border: 0; font-size: 13px; color: #69707c; }
 /* A narrow window (zoom 125% to 150% on the laptop): the columns give way, the interest level wraps inside its cell. */
 @media (max-width: 1180px) {
-${A} ${FU} .fu-row.live { grid-template-columns: 32px minmax(120px, 2fr) minmax(48px, .6fr) minmax(140px, 1fr) minmax(70px, .7fr) minmax(0, 2fr) 118px; } /* the buttons' column a fixed width, so the headings line up with the rows (an auto column sized itself to the empty heading cell; QA of 7 Dec 2026) */
+${A} ${FU} .fu-row.live { grid-template-columns: 40px minmax(176px, 2fr) minmax(72px, .6fr) minmax(140px, 1fr) minmax(70px, .7fr) minmax(0, 2fr) 118px; } /* the buttons' column a fixed width, so the headings line up with the rows (an auto column sized itself to the empty heading cell; QA of 7 Dec 2026) */
+/* Round 9 (10 Dec 2026): at 910 px the row number ("107" in 32px less its two 12px paddings), the stage ("Inquiry" in a 48px column) and,
+   once those had room, the intake chip ran past their cells into the next one. The number keeps its place (40px, no right padding),
+   the stage and the student columns hold their words; the interest level gives the room and wraps inside its cell as before. */
+${A} ${FU} .fu-row.live > .fu-num, ${A} ${FU} .fu-row.live.head > :first-child { padding-right: 0; }
 /* Follow-up QA of 7 Dec 2026 at 910px: the interest level and the pill kept whole, the two buttons one above the other. */
 ${A} ${FU} .fu-tgv { width: auto; }
 ${A} ${FU} .fu-act { flex-direction: column; align-items: stretch; }
@@ -3402,6 +3406,8 @@ const PAGE_ONLY = {
 // branches' Today (.br-page) and every team's Today are not changed. Layout unchanged: the same two lists, rows and buttons.
 const PT_TODAY = ':is(.app-admin, .app-manager)';
 const HAND_TODAY = `
+/* The "something new" dot on a task row: the canvas green, not Chrome blue (shown on Admin's Today when an agent's request arrives, answer 76.7). */
+${L}${PT_TODAY} body .dw-page .tdx-new { background: #166534; }
 ${A}${PT_TODAY} body .p-page:has(.dw-page) { max-width: none; padding: 0 40px 28px; }
 ${L}${PT_TODAY}:has(.dw-page), ${L}${PT_TODAY} body:has(.dw-page), ${L}${PT_TODAY} body .p-page:has(.dw-page) { background: #fff; }
 ${A}${PT_TODAY} body .dw-page { max-width: none; margin: 0; font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; letter-spacing: 0; }
@@ -3471,6 +3477,9 @@ ${L}${PT_TODAY} body .dw-page .dt-col .tdx-task { color: #3d434d; }
 ${A}${PT_TODAY} body .dw-page .dt-col .tdx-task .tdx-kind { display: none; }
 /* Manager QA of 7 Dec, board D1: the task's words regular (a shared Chrome rule made its inner span 500). */
 ${A}${PT_TODAY} body .dw-page .dt-col .tdx-task > span:not(.tdx-kind) { font-weight: 400; }
+/* The agent round 4 (10 Dec 2026): the task line is a flex box, so its own ellipsis never showed; a long task was cut mid-word under the
+   waiting time. The words' item shrinks and ends in "..." itself (Admin's Today and the teams' Today alike, answer 20). */
+${A}${PT_TODAY} body .dw-page .dt-col .tdx-task > span:not(.tdx-kind) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 ${A}${PT_TODAY} body .dw-page .dt-col :is(.tdx-meta, .dt-who) { display: inline; margin: 0; font-size: 12px; line-height: 18px; font-weight: 400; }
 ${A}${PT_TODAY} body .dw-page .dt-col .tdx-meta::after { content: ""; display: inline; }
 ${A}${PT_TODAY} body .dw-page .dt-col .tdx-meta + .dt-who::before { content: " · "; }
@@ -3755,6 +3764,7 @@ ${TBL} .td-note.kind-reading.is-failing .td-note-av { background: #fdecea; color
 ${TT} .tda-tasks { display: flex; flex-direction: column; gap: 16px; margin: 0; padding: 0; }
 ${TT} .tda-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0; }
 ${TT} .tda-tiles.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+${TT} .tda-tiles.is-three { grid-template-columns: repeat(3, minmax(0, 1fr)); } /* Business Development's Today: no Missing details (round 3) */
 ${TT} .tda-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 0; min-width: 0; height: auto; min-height: 0; margin: 0; padding: 14px 16px; border-radius: 12px; box-shadow: none; text-align: left; }
 ${TL} .tda-tile { background: #fff; border: 1px solid #e7e9ee; }
 ${TL} .tda-tile:hover { background: #f8f9fb; border-color: #e7e9ee; }
@@ -3777,7 +3787,8 @@ ${TL} .tda-view:hover { background: rgba(255, 255, 255, .6); }
 ${TT} .tda-view[aria-selected="true"] { font-weight: 600; box-shadow: 0 1px 2px rgba(16, 24, 40, .14); }
 ${TL} .tda-view[aria-selected="true"], ${TL} .tda-view[aria-selected="true"]:hover { background: #fff; color: #16181d; }
 ${TT} .tda-view-n { margin: 0; padding: 0; background: none; font-size: 12px; line-height: 16px; font-weight: 500; }
-${TL} .tda-view-n, ${TL} .tda-view[aria-selected="true"] .tda-view-n { color: #69707c; background: none; }
+/* Round 9 (10 Dec 2026): a count on the grey switch (#f0f2f5) was #69707c, 4.4 to 1 (axe color-contrast, under 4.5): one step darker. */
+${TL} .tda-view-n, ${TL} .tda-view[aria-selected="true"] .tda-view-n { color: #636a76; background: none; }
 ${TT} .tda-view .td-view-dot { position: static; display: inline-block; width: 6px; height: 6px; margin: 0; border-radius: 3px; }
 ${TL} .tda-view .td-view-dot { background: #b42318; }
 ${TT} .tda-pills { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
@@ -3803,6 +3814,7 @@ ${TEAM_ROWS}
 ${TT} .tda-panel :is(.tdx-name-line, .tdx-name, .tdx-task, .tdx-meta) { line-height: normal; }
 ${TT} .tda-panel .tdx-main { line-height: normal; }
 ${TT} .tda-panel .tdx-task + .tdx-meta, ${TT} .tda-panel .tdx-meta { display: block; margin: 2px 0 0; }
+${TT} .tda-panel .tdx-task > span:not(.tdx-kind) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 ${TL} .tda-panel .tdx-chev::before { border-color: #69707c; }
 ${TT} .tda-panel .tdx-chev::before { width: 6.5px; height: 6.5px; border-width: 1.4px; }
 ${TT} .tda-panel .tdx-miss.is-open > .tdx-head { border-radius: 0; }
@@ -3910,9 +3922,28 @@ ${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-a
 ${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) .p-dialog-foot .btn:not(.btn-primary) { background: #fff; color: #16181d; border: 1px solid #e7e9ee; }
 ${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) .p-dialog-foot .btn.btn-primary { background: #166534; color: #fff; border: 0; }
 ${A}${PT_TEAMS} body:not(#tt9) dialog.p-dialog:has(.bt-find-box, .bt-about, .p-assign) .p-dialog-foot .btn.btn-primary:hover { background: #14532d; }
+/* An agent's Today (the owner, 10 Dec 2026, answer 84): the branch's Today, its tasks on the left and "Your account manager" at the
+   side, a white card with a hairline, the canvas green for its buttons. */
+${TT} .td-agent-two { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 24px; align-items: start; }
+${TT} .td-agent-two > * { min-width: 0; }
+${TT} .td-agent-am { position: sticky; top: 16px; padding: 18px 18px 16px; border: 1px solid #e7e9ee; border-radius: 12px; background: #fff; }
+${TT} .td-agent-am h2 { margin: 0 0 12px; font-size: 15px; line-height: 1.3; font-weight: 600; color: #16181d; }
+${TT} .td-agent-am-who { display: flex; align-items: center; gap: 12px; }
+${TT} .td-agent-am-who b { display: block; font-size: 15px; font-weight: 600; color: #16181d; }
+${TT} .td-agent-am-who small { display: block; margin-top: 2px; font-size: 13px; color: #69707c; }
+${TT} .td-agent-am-av { display: inline-grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 50%; background: #e6f2ea; color: #14532d; font-size: 14px; font-weight: 600; }
+${TT} .td-agent-am-lines { list-style: none; margin: 14px 0 0; padding: 12px 0 0; border-top: 1px solid #eef0f3; display: grid; gap: 6px; font-size: 14px; color: #3c4149; overflow-wrap: anywhere; }
+${TT} .td-agent-am-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+${TT} .td-agent-am-acts .btn { display: inline-flex; align-items: center; height: 34px; padding: 0 14px; border-radius: 8px; border: 1px solid #e7e9ee; background: #fff; color: #14532d; font-size: 14px; font-weight: 500; text-decoration: none; }
+${TT} .td-agent-am-acts .btn:hover { background: #f0f7f2; }
+${TT} .td-agent-am-none { margin: 0; font-size: 14px; line-height: 1.5; color: #69707c; }
+@media (max-width: 1100px) {
+${TT} .td-agent-two { grid-template-columns: minmax(0, 1fr); }
+${TT} .td-agent-am { position: static; }
+}
 /* Narrower windows (browser zoom in): the tiles go two by two and the search box gives way, nothing spills sideways. */
 @media (max-width: 1180px) {
-${TT} .tda-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+${TT} .tda-tiles:not(.is-three) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 ${TT} .tda-search input.td-search-input { width: 240px; }
 }
 `;
@@ -3954,7 +3985,10 @@ ${L} ${WD} dialog.p-dialog :is(.p-muted, .p-goes, .p-hint, small) { color: #6970
 ${L} ${WD} dialog.p-dialog .p-req { color: #b42318; }
 ${L} ${WD} dialog.p-dialog :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]), select, textarea) { min-height: 40px; box-sizing: border-box; border: 1px solid #e7e9ee; border-radius: 10px; background-color: #fff; color: #16181d; box-shadow: none; font-size: 14px; font-weight: 400; }
 ${L} ${WD} dialog.p-dialog :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea)::placeholder { color: #69707c; opacity: 1; }
-${L} ${WD} dialog.p-dialog :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea):is(:focus, :focus-visible) { border-color: #166534; outline: 0; box-shadow: 0 0 0 3px #e6f2ea; }
+/* 🔴 CSS CHANGED (2026-12-11, the a11y check by keyboard) | from: a field in these windows (New event or campaign, and every window
+   drawn here) showed nothing when reached: the rule above names its inputs with four :not()s, so it outweighed this one (two) | to: the
+   same four :not()s here, so the approved green line and pale ring show on the field being typed in | why: WCAG 2.4.7. */
+${L} ${WD} dialog.p-dialog :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]), select, textarea):is(:focus, :focus-visible) { border-color: #166534; outline: 0; box-shadow: 0 0 0 3px #e6f2ea; }
 ${L} ${WD} dialog.p-dialog :is(input[type="checkbox"], input[type="radio"]) { accent-color: #166534; }
 ${L} ${WD} dialog.p-dialog select:not([multiple]) { appearance: none; -webkit-appearance: none; padding-right: 36px; background-image: ${DOWN_ICO}; background-repeat: no-repeat; background-position: right 12px center; background-size: 16px 16px; }
 ${L} ${WD} dialog.p-dialog .p-dialog-foot { border-top: 1px solid #f0f2f5; background: #fff; }

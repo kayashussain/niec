@@ -424,12 +424,14 @@
   // The Student source rows of the Profile table ({ label, value }): the source, then where exactly (or the platform). An empty one is
   // marked "Missing" and counted in the Profile tab's badge (the full check of version 1.6, finding 8: the badge and the marks agree).
   function sourceRows() {
+    if (data.can.agent) return []; // an agent's students are its own: the Student Source is NIEC's (answer 76.2), never sent to it
     const p = profile();
     const s = data.student;
     const g = F.sourceGroup(s.source);
     const plain = (v) => String(v || '').replace(/^(Marketing|Event)\s*:\s*/i, '').replace(/,\s*\d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* \d{4}$/, '').trim();
     const out = [{ label: 'Student source', value: g === 'Branch' ? s.source : g }];
     if (g === 'Social Media' && (p.sourcePlatform || p.sourceWay)) out.push({ label: 'Platform', value: p.sourcePlatform });
+    else if (g === 'Agent' && !plain(p.sourceDetail) && s.agent) out.push({ label: F.SOURCE_DETAIL_LABEL[g], value: s.agent, hint: 'From the Receiving Partner' }); // round 3: the agent the portal itself reads (shown, never written)
     else if (g && g !== 'Branch') out.push({ label: F.SOURCE_DETAIL_LABEL[g] || 'Where exactly', value: g === 'Events' && data.event ? plain(data.event.name) : plain(p.sourceDetail) });
     return out;
   }
@@ -440,7 +442,13 @@
     if (can()) headActs(head).append(h('button', { class: 'nc-link', type: 'button', 'aria-label': 'Edit profile', onclick: editProfile }, 'Edit'));
     const dl = el('dl', 'nc-rows');
     const row = (label, fill) => { const r = el('div', 'nc-row'); const dd = el('dd', 'nc-v'); fill(dd); r.append(el('dt', 'nc-k', label), dd); dl.append(r); };
-    const none = (dd, missing) => { dd.classList.add(missing ? 'is-missing' : 'is-none'); dd.textContent = missing ? 'Missing' : 'Not added'; };
+    // An agent changes no profile detail (answer 84): one it cannot fill in itself is not a red "Missing" but "Not given yet", grey, and
+    // the foot says how to send it (round 2 of the agent portal).
+    const none = (dd, missing) => {
+      // An optional detail (Gender) reads the same "Not given yet" for an agent (the agent journey, round 12: "Not added" beside it).
+      if (data.can.agent) { dd.classList.add('is-none', 'is-ask'); dd.textContent = 'Not given yet'; return; }
+      dd.classList.add(missing ? 'is-missing' : 'is-none'); dd.textContent = missing ? 'Missing' : 'Not added';
+    };
     // In the order of the approved design: Date of birth, Nationality, Gender, Passport number, Address, WhatsApp (the email is in the
     // line under the name, so it is a row here only when it is missing).
     const ORDER = ['dob', 'nationality', 'gender', 'passportNo', 'address', 'CONTACT NUMBER', 'EMAIL'];
@@ -459,10 +467,11 @@
       });
     });
     // The Student source, as rows of the Profile (the owner, 22 Nov 2026: not a card of its own); changed in Edit profile.
-    sourceRows().forEach((r) => row(r.label, (dd) => { if (r.value) dd.textContent = r.value; else none(dd, true); }));
+    sourceRows().forEach((r) => row(r.label, (dd) => { if (r.value) { dd.textContent = r.value; if (r.hint) { dd.title = r.hint; dd.append(el('span', 'nc-hint', ` (${r.hint.toLowerCase()})`)); } } else none(dd, true); }));
     const p = profile();
     if (p.inquiryDate) row('First inquiry', (dd) => { dd.textContent = `${day(p.inquiryDate)}${p.inquiryTime ? ` at ${p.inquiryTime}` : ''}`; });
     sec.append(dl);
+    if (data.can.agent && missingOn('profile')) sec.append(el('p', 'nc-foot sc-agent-ask', 'NIEC fills in the profile. Send a detail that is not given yet with Assign a task, or tell your account manager.'));
     if (p.savedAt) sec.append(el('div', 'nc-foot', `Last saved ${savedWhen(p.savedAt)} by ${p.savedBy || 'someone'}`));
     return sec;
   }
@@ -589,6 +598,7 @@
       const r = el('div', 'nc-row');
       const dd = el('dd', 'nc-v');
       if (value instanceof Node) dd.append(value);
+      else if (!value && data.can.agent) { dd.classList.add('is-none'); dd.textContent = 'Not yet'; } // NIEC's to fill in (round 2): never a red Missing for an agent
       else if (!value) { dd.classList.add('is-missing'); dd.textContent = 'Missing'; }
       else if (notGiven(value)) { dd.classList.add('is-none'); dd.textContent = 'Not provided'; } // answer 80: "NA", "N/A" or "-" kept in the cell
       else dd.textContent = value;
@@ -606,9 +616,10 @@
     const up = String(r['UNIVERSITY PARTNER'] || '').trim();
     sec.append(detailsList([
       ['University', r['UNIVERSITY NAME']], ['Course', r['COURSE NAME']], ...(seesPartnerHere() ? [['University partner', up ? partnerShown(up) : '']] : []),
-      ['Receiving partner', r['RECEIVING PARTNER']], ['Language test', languageShown(r['LANGUAGE TEST DATE'])], ['Student ID', r['STUDENT ID']],
+      ...(data.can.agent ? [] : [['Receiving partner', r['RECEIVING PARTNER']]]), ['Language test', languageShown(r['LANGUAGE TEST DATE'])], ['Student ID', r['STUDENT ID']],
       ['NOC', r.NOC], ['NOC number', r['NOC NUMBER']], ['Medical report', r['MEDICAL REPORT']], ['Medical booking date', med ? day(med) : ''],
     ], edits ? editApplicationDetails : null));
+    if (data.can.agent) sec.append(el('p', 'nc-foot sc-agent-ask', 'NIEC fills these in as the application goes on. Anything to add? Send it with Assign a task.'));
     return sec;
   }
   // Speed (6 Dec 2026): the list of partners that Add application and the application's Edit offer is asked for once the card shows
@@ -762,7 +773,11 @@
     const todayIso = (data && data.today) || today();
     const inMock = String((data.student && data.student.stage) || '') === 'Mock Stage';
     // The booking of each mock (its time, who takes it, the answer after it) comes from Bookings, read only.
-    const info = Array.isArray(data.mockInfo) ? data.mockInfo : [];
+    const allInfo = Array.isArray(data.mockInfo) ? data.mockInfo : [];
+    // An agent (answer 87.1): its student's bookings come with their state; a cancelled or moved one is never taken for a mock's line.
+    const asAgent = Boolean(data.can && data.can.agent);
+    const gone = (x) => ['cancelled-team', 'cancelled-student', 'moved'].includes(x.state);
+    const info = allInfo.filter((x) => !gone(x));
     const rows = [1, 2, 3, 4].map((n) => {
       const d0 = isoDay(r[`MOCK SCHEDULE ${n}`]);
       const b = info.find((x) => x.mock === n) || (d0 ? info.find((x) => x.day === d0 && !x.mock) : null) || null;
@@ -778,7 +793,7 @@
     // state, the day and time, who took it, the answer after it) stays on each mock's line.
     // The Simple card: one line per mock, "Mock 1" on the left; on the right what happened ("Done 28 Jun 2026" in green, "Booked ...",
     // "Not yet" in grey) with the feedback written under it, then who took it.
-    const list = el('div', 'nc-rows lg-mock-list');
+    const list = el('dl', 'nc-rows lg-mock-list'); // a list of terms (dt) and what happened (dd), as the profile's rows (the a11y check of 11 Dec 2026)
     // A booking's time as Today and Bookings write it ("3:30 PM", not "15:30"; night review, 7 Dec 2026).
     const time12 = (t) => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(t || '').trim()); if (!m) return String(t || ''); const hh = Number(m[1]); return `${hh % 12 || 12}:${m[2]} ${hh < 12 ? 'AM' : 'PM'}`; };
     const mockLine = (n, chip, when, fb, bits) => {
@@ -794,13 +809,23 @@
     };
     rows.forEach((m) => {
       let chip = ['Not yet', ''];
+      const ans = m.b && m.b.state;
       if (m.fb) chip = ['Done', 'is-done'];
+      // An agent is never sent the feedback (Teams.AGENT_HIDDEN): a mock the Mock Team recorded (its day on the student, or the booking
+      // answered as joined) reads Held; one the student did not join says so; a booking whose time has passed waits for the Mock Team.
+      else if (asAgent && ans === 'missed') chip = ['Did not join', 'is-late'];
+      else if (asAgent && m.d && m.d <= todayIso && (ans === 'held' || m.raw)) chip = ['Held', 'is-done'];
+      else if (asAgent && m.d && m.d <= todayIso) chip = ['Booked', 'is-booked'];
       else if (m.d && m.d <= todayIso) chip = ['Held, feedback not written', 'is-late'];
       else if (m.d) chip = ['Booked', 'is-booked'];
       else if (m.raw) chip = ['Day noted', ''];
       else if (inMock && nextOpen && nextOpen.n === m.n) chip = ['Not booked', 'is-late'];
       const bits = [];
-      if (m.b) {
+      if (m.b && asAgent) {
+        // The agent reads with whom and how long, as the booking saved them; never the result or who answered it.
+        bits.push(`With ${m.b.by || 'the Mock Team'}${m.b.minutes ? ` (${m.b.minutes} minutes)` : ''}`);
+        if (ans === 'booked' && m.d && m.d <= todayIso) bits.push('The Mock Team records it after the mock');
+      } else if (m.b) {
         const a = m.b.answer;
         if (a && a.joined === false) bits.push('Did not join');
         else if (a) { if (a.by || m.b.by) bits.push(`Taken by ${a.by || m.b.by}`); if (/^ready/i.test(a.result)) bits.push('Ready for the final interview'); else if (/^again/i.test(a.result)) bits.push('Needs another mock'); }
@@ -810,6 +835,31 @@
     });
     // Mock 5, 6 and 7 (the owner, 26 Nov 2026): kept on the card, not on All Students; each shows its day and what was written.
     ((data.card && data.card.extraMocks) || []).forEach((m) => mockLine(m.n, ['Done', 'is-done'], m.day ? day(m.day) : '', m.feedback, m.by ? [`Taken by ${m.by}`] : []));
+    // An agent (answer 87.1), read only: a booking not on a mock's line yet, then each booking the Mock Team or the student cancelled, or
+    // moved to another time, in its own line, newest first, so the agent knows the mock it booked is no longer on.
+    if (asAgent) {
+      // A booking not tied to a mock line yet (made before the student reached Mock Stage) is shown as it was saved.
+      allInfo.filter((x) => !gone(x) && !rows.some((m) => m.b === x)).forEach((x) => {
+        const row = el('div', 'nc-row lg-mock-item is-booked');
+        row.append(el('dt', 'nc-k', 'Booking'));
+        const body = el('dd', 'nc-v nc-wrap');
+        const words = x.state === 'held' ? 'Held' : x.state === 'missed' ? 'Did not join' : 'Booked';
+        body.append(el('div', `nc-mock-state${x.state === 'held' ? ' is-good' : x.state === 'missed' ? ' is-warn' : ''}`, `${words} ${x.day ? day(x.day) : ''}${x.time ? `, ${time12(x.time)}` : ''}`));
+        body.append(el('div', 'nc-mock-who', `With ${x.by || 'the Mock Team'}${x.minutes ? ` (${x.minutes} minutes)` : ''}`));
+        row.append(body);
+        list.append(row);
+      });
+      const STATE = { 'cancelled-team': 'Cancelled by the Mock Team', 'cancelled-student': 'Cancelled by the student', moved: 'Moved to another time' };
+      allInfo.filter(gone).forEach((x) => {
+        const row = el('div', 'nc-row lg-mock-item is-changed');
+        row.append(el('dt', 'nc-k', 'Booking'));
+        const body = el('dd', 'nc-v nc-wrap');
+        body.append(el('div', 'nc-mock-state is-none', `${STATE[x.state]}: ${x.day ? day(x.day) : ''}${x.time ? `, ${time12(x.time)}` : ''}`));
+        body.append(el('div', 'nc-mock-who', `With ${x.by || 'the Mock Team'}${x.changedAt ? `, changed ${day(x.changedAt)}` : ''}`));
+        row.append(body);
+        list.append(row);
+      });
+    }
     const pre = String(r['PRE CAS INTERVIEW'] || '').trim();
     const pciFailed = String((data.student && data.student.stage) || '') === 'PCI Failed';
     const preRow = el('div', 'nc-row lg-mock-pre');
@@ -896,7 +946,7 @@
   const tabsOf = () => data.tabs || { tabs: ['profile', 'application', 'mock'], edit: {}, upload: {} };
   const shownTabs = () => TAB_LIST.filter(([t]) => tabsOf().tabs.includes(t));
   const tabEdit = (t) => can() && Boolean(tabsOf().edit[t]);
-  const tabUpload = (t) => can() && Boolean(tabsOf().upload[t]);
+  const tabUpload = (t) => (can() || Boolean(data.can.agent)) && Boolean(tabsOf().upload[t]); // an agent uploads its student's documents (answer 84)
   const cell = (c) => String(rowOf()[c] || '').trim();
   const amountOf = (v) => { const n = parseFloat(String(v || '').replace(/[^\d.-]/g, '')); return Number.isFinite(n) ? n : 0; };
   const instPaid = (i) => Boolean(cell(i.date)) || amountOf(cell(i.amount)) > 0;
@@ -986,6 +1036,12 @@
       text = t === 'profile' ? `${miss} ${miss === 1 ? 'detail' : 'details'} missing` : `${[dayWords, docWords].filter(Boolean).join(' and ')} missing`;
       bad = true;
     }
+    // An agent (round 2): red only for what it can do itself (upload the Application documents); a profile detail is sent to NIEC.
+    // Its Application documents are asked of it while the application is being made (as Waiting on you counts them); later they are
+    // only not on file, grey.
+    if (miss && data.can.agent && t === 'application') { if (agentDocsDue()) text = `${miss} ${miss === 1 ? 'document' : 'documents'} to send`; else { text = `${miss} ${miss === 1 ? 'document' : 'documents'} not on file`; bad = false; } }
+    // The agent journey (round 12): past the Application Stage the profile is ticked, so its gaps are "not on file", not "to send".
+    if (miss && data.can.agent && t !== 'application') { text = t === 'profile' ? `${miss} ${miss === 1 ? 'detail' : 'details'} ${agentDocsDue() ? 'to send' : 'not on file'}` : `${miss} ${miss === 1 ? 'document' : 'documents'} NIEC adds`; bad = false; }
     return { done, text, bad, miss };
   }
   function tabStrip() {
@@ -1058,12 +1114,18 @@
   // Close at its top); Upload when nothing is kept; with a file kept, "Change" opens a small menu: "Upload a new file (replaces this
   // one)", "Add another file" (while fewer than three are kept) and "Remove this file" (red, asked first). An account without upload
   // rights sees View only. A Word .doc cannot be shown in the browser, so its line keeps Download.
+  // An agent (answer 84, now 91) never removes a file and never replaces NIEC's own: it keeps "Upload" / "Add or replace" (the upload
+  // window asks which), the server's agent route refuses a remove, and a file NIEC added stays (agent-portal.js documentUpload).
   const VIEWABLE = ['.pdf', '.jpg', '.png', '.docx'];
   function documentsBox(tab) {
     const types = typesOf(tab);
     const up = tabUpload(tab);
     const have = types.filter((t) => docOf(t.key)).length;
-    const { sec } = box('Documents', 'lg-docs', `${have} of ${types.length} added${up ? '' : ', view only'}`);
+    // An agent counts as its steps do (the agent journey, round 12: "0 of 8 added" here, "0 of 7 sent" in the steps): the required
+    // types it sends; an optional one is marked Optional on its line.
+    const need = types.filter((t) => t.required);
+    const count = data.can.agent && up ? `${need.filter((t) => docOf(t.key)).length} of ${need.length} sent` : `${have} of ${types.length} added`;
+    const { sec } = box('Documents', 'lg-docs', `${count}${up ? '' : ', view only'}`);
     const list = el('ul', 'nc-docs');
     types.forEach((t) => {
       const d = docOf(t.key);
@@ -1078,7 +1140,7 @@
         const url = fileUrl(f);
         if (VIEWABLE.includes(f.ext)) into.append(h('button', { class: 'nc-link', type: 'button', title: `View ${f.name}`, onclick: () => viewFile(f, url) }, 'View'));
         else into.append(h('a', { class: 'nc-link', href: url, download: f.name, title: 'A Word .doc file cannot be shown here: it is downloaded' }, 'Download'));
-        if (!up) return;
+        if (!up || data.can.agent) return;
         const older = f.key && f.key !== t.key;
         changeMenu(into, f.name, [
           !older && ['Upload a new file (replaces this one)', () => uploadWindow(tab, t.key, f.slot || 1)],
@@ -1091,7 +1153,7 @@
       const ic = el('span', 'nc-doc-ico'); ic.append(icon('file'));
       const words = el('div', 'nc-doc-words');
       words.append(el('div', 'nc-doc-name', all.length > 1 ? `${shown} (${all.length} files)` : shown));
-      if (all.length === 1) { const m = el('div', 'nc-doc-meta', `Added ${fileDay(d.uploadedAt)}`); m.title = fileTitle(d); words.append(m); }
+      if (all.length === 1) { const m = el('div', 'nc-doc-meta', data.can.agent ? receipt(d) : `Added ${fileDay(d.uploadedAt)}`); m.title = fileTitle(d); words.append(m); }
       // With more than one file (the owner, 10 Dec 2026: "make it clean, clear, arranged, aligned"): each file is its own line under the
       // name, its words on the left and its View and Change on the right, in the same column as every other document's.
       const fileLines = [];
@@ -1099,20 +1161,39 @@
         const line = el('div', 'nc-doc-file');
         // Numbered as listed (one kept under an older type has a file 1 of its own); an older type says what it is.
         const older = f.key && f.key !== t.key ? ` · ${((F.documentType(f.key) || {}).name || '').replace(/ Of /g, ' of ')}` : '';
-        const w = el('span', 'nc-doc-meta nc-doc-file-words', `File ${n + 1}${older} · Added ${fileDay(f.uploadedAt)}`); w.title = fileTitle(f);
+        const w = el('span', 'nc-doc-meta nc-doc-file-words', `File ${n + 1}${older} · ${data.can.agent ? receipt(f) : `Added ${fileDay(f.uploadedAt)}`}`); w.title = fileTitle(f);
         const fa = el('div', 'nc-doc-acts nc-doc-file-acts'); fileLinks(f, fa);
         line.append(w, fa); fileLines.push(line);
       });
-      if (!all.length && docDue(t)) words.append(el('div', 'nc-doc-meta is-missing', 'Missing'));
+      // An agent (round 2): NIEC's own document, or one past the time it was asked, is grey; one it still sends is red.
+      if (!all.length && docDue(t) && data.can.agent) words.append(!up ? el('div', 'nc-doc-meta', 'Not added yet: NIEC adds this') : !agentDocsDue() ? el('div', 'nc-doc-meta', 'Not on file') : el('div', 'nc-doc-meta is-missing', 'Not sent yet'));
+      else if (!all.length && docDue(t)) words.append(el('div', 'nc-doc-meta is-missing', 'Missing'));
       else if (!all.length && !t.required) words.append(el('div', 'nc-doc-meta', 'Optional'));
       const acts = el('div', 'nc-doc-acts');
       if (all.length === 1) fileLinks(d, acts);
-      if (up && !d) acts.append(h('button', { class: 'nc-link', type: 'button', title: `Upload the ${shown}`, onclick: () => uploadWindow(tab, t.key) }, 'Upload'));
+      // An agent: a new file goes in as the next one, or in place of one of its own (the upload window asks which); NIEC's own file stays.
+      if (up && data.can.agent) acts.append(h('button', { class: `nc-link${d ? ' is-quiet' : ''}`, type: 'button', title: d ? (!all.every((f) => f.fromYou) ? `Add another ${shown}: NIEC's own file stays` : `Add another ${shown} or upload one in place of a file kept`) : `Upload the ${shown}`, onclick: () => uploadWindow(tab, t.key) }, d ? 'Add or replace' : 'Upload'));
+      else if (up && !d) acts.append(h('button', { class: 'nc-link', type: 'button', title: `Upload the ${shown}`, onclick: () => uploadWindow(tab, t.key) }, 'Upload'));
       li.append(ic, words, acts, ...fileLines);
       list.append(li);
     });
+    // An agent (round 2, research idea 4): which document types are still empty, in one line above the list.
+    const empty = data.can.agent && up && agentDocsDue() ? types.filter((t) => docDue(t) && !docOf(t.key)).map((t) => t.name.replace(/ Of /g, ' of ')) : [];
+    if (empty.length) sec.append(el('p', 'sc-agent-tosend', `Still to send: ${empty.join(', ')}.`));
     sec.append(list);
     return sec;
+  }
+  // While the agent's student's application is being made (Inquiry, Application Stage), its documents are asked of the agent (agent-shared.js
+  // counts the same under Waiting on you).
+  const agentDocsDue = () => ['Inquiry', 'Application Stage'].includes(data.student.stage || '');
+  // The upload receipt an agent reads on each file (round 2, research idea 4), from the upload's saved day, time and person:
+  // "Received by NIEC on 10 Dec 2026, 2:02 pm, sent by Gita" for its own file, "Added by NIEC on ..." for NIEC's.
+  function receipt(f) {
+    const x = new Date(f.uploadedAt);
+    const at = Number.isNaN(x.getTime()) ? fileDay(f.uploadedAt) : `${fileDay(f.uploadedAt)}, ${window.Portal.dateText(x, 'en-GB', { hour: 'numeric', minute: '2-digit', hour12: true }).replace(/\s*([ap])m$/i, (m, p) => ` ${p.toLowerCase()}m`)}`;
+    if (!f.fromYou) return `Added by NIEC on ${at}`;
+    const who = String(f.uploadedBy || '').split(', ')[0];
+    return `Received by NIEC on ${at}${who ? `, sent by ${who}` : ''}`;
   }
   // "Change": a word that opens a small menu under it (the same menu as the "..." of Notes and history).
   function changeMenu(cell, fileName, items) {
@@ -1551,12 +1632,13 @@
     line(money, 'Scholarship', minus('SCHOLARSHIP', f.scholarship));
     line(money, 'Early Bird Discount', minus('EARLY BIRD DISCOUNT', f.earlyBird));
     line(money, 'Additional Discount', minus('ADDITIONAL DISCOUNT', f.additional));
-    const sum = el('div', 'nc-money-sum');
+    // Net Fee, Paid and Remaining: a list of its own right under the four parts (a dl may hold only its rows, never a box of rows;
+    // the a11y check of 11 Dec 2026). The same grey box in the same place.
+    const sum = el('dl', 'nc-money-sum');
     line(sum, 'Net Fee', f.hasFee ? pounds(f.net) : null, 'is-total');
     line(sum, 'Paid', pounds(f.paid));
     line(sum, 'Remaining', f.hasFee ? pounds(f.remaining) : null, 'is-total');
-    money.append(sum);
-    sec.append(money);
+    sec.append(money, sum);
     if ((f.unclear || []).length) sec.append(el('p', 'nc-warn', `Not clear: ${f.unclear.map((c) => F.columnLabel ? F.columnLabel(c) : c).join(', ')}. Correct it with Edit payment, so the Net Fee can be worked out.`));
     const ih = el('div', 'nc-sec-head nc-sec-head-2'); ih.append(el('h2', '', 'Installments'));
     sec.append(ih);
@@ -1734,6 +1816,19 @@
       const mine = data.can.removeAnyTask || forMe;
       const had = (t.route || []).some((x) => (data.can.myTeams || []).includes(x) || (x === 'head' && (data.me || {}).role === 'admin'));
       const reload = async () => { data = await api('/api/cards/' + encodeURIComponent(id)); render(); };
+      // An agent (answer 84): it replies on every task, marks done a task NIEC gave it (the "Mark as done?" window first, answer 8) and
+      // removes a request it gave while NIEC has not finished it. It never reschedules, edits or reassigns a task.
+      if (data.can.agent) {
+        list.append(window.Portal.taskCard(t, {
+          rowId: id, me, fold: true, teams: data.taskTeams || [], stage: data.student.stage, unread: unread[t.id] || 0, today: data.today,
+          canWrite: true, mayTick: Boolean(t.forMe), canChange: false, student: null,
+          fromName: t.forMe ? (t.by || 'NIEC') : 'You', toName: t.forMe ? 'you' : 'NIEC',
+          actions: [t.given && !t.done && ['Remove the task', async () => { if (await window.NiecUI.confirm('Its updates go with it. Notes and history keeps a line saying who removed it.', { title: 'Remove this task?', danger: true, confirmText: 'Remove' })) { await save(`tasks/${t.id}/delete`, {}, 'Task removed'); render(); } }, true]],
+          onTick: async (done, folded, finish) => { await save(`tasks/${t.id}`, { done, ...(finish ? { finish } : {}) }, done ? window.Portal.cheer() : 'Marked as not done'); await folded; data = await api('/api/cards/' + encodeURIComponent(id)); render(); },
+          onChanged: reload,
+        }));
+        return;
+      }
       list.append(window.Portal.taskCard(t, {
         rowId: id, me, fold: true, teams: data.taskTeams || [], stage: data.student.stage, unread: unread[t.id] || 0, today: data.today,
         canWrite: !data.can.readOnly && (mine || t.by === me || had), mayTick: mine, canChange: !data.can.readOnly && (Boolean(data.can.removeAnyTask) || t.by === me), // the tag: whoever gave it, Admin or the Manager
@@ -1809,7 +1904,19 @@
       // The keyboard goes back to "..." before the action, so a question it asks gives it back there on Cancel; a save the server refuses
       // has said why already (save()), so it is not also an uncaught error (the deep review of 9 Dec 2026).
       items.forEach(([label, fn, danger]) => { const it = h('button', { class: `lg-menu-item${danger ? ' is-danger' : ''}`, type: 'button', role: 'menuitem' }, label); it.addEventListener('click', () => { closeMenu(); b.focus({ preventScroll: true }); Promise.resolve().then(fn).catch(() => { /* said by save() */ }); }); m.append(it); });
-      cell.append(m); openMenu = m;
+      // By keyboard, as the documents' Change menu (the a11y check of 11 Dec 2026): Escape gave the keyboard back to nowhere (no
+      // `opener`), so it fell to the page's top; now Escape and Tab go back to "...", the arrows, Home and End move between the items.
+      const all = () => [...m.querySelectorAll('[role="menuitem"]')];
+      all().forEach((it) => { it.tabIndex = -1; });
+      m.addEventListener('keydown', (e) => {
+        const list = all(); const at = list.indexOf(document.activeElement);
+        const to = { ArrowDown: (at + 1) % list.length, ArrowUp: (at - 1 + list.length) % list.length, Home: 0, End: list.length - 1 }[e.key];
+        if (to !== undefined && list.length) { e.preventDefault(); list[to].focus({ preventScroll: true }); return; }
+        if (e.key === 'Tab') { closeMenu(); b.focus({ preventScroll: true }); }
+      });
+      m.opener = b;
+      cell.append(m); openMenu = m; b.setAttribute('aria-expanded', 'true');
+      new MutationObserver((_, o) => { if (!m.isConnected) { b.setAttribute('aria-expanded', 'false'); o.disconnect(); } }).observe(cell, { childList: true });
       const first = m.querySelector('button'); if (first) first.focus();
     });
     cell.append(b);
@@ -1829,7 +1936,7 @@
       const key = `sr360Seen:${meName}:${id}`;
       try { tlLastSeen = localStorage.getItem(key) || ''; localStorage.setItem(key, new Date().toISOString()); } catch (e) { tlLastSeen = ''; }
     }
-    if (can()) {
+    if (can() || data.can.note) {
       const box2 = el('div', 'lg-compose nc-compose');
       const text = el('textarea', 'nc-input sc-tl-input');
       text.placeholder = 'Write a note';
@@ -1967,7 +2074,9 @@
         if (r && r.undone && r.undone.length) say(`Reopened. Put back: ${r.undone.join('; ')}${r.left && r.left.length ? `. ${r.left.join('; ')}` : ''}`);
         data = await api('/api/cards/' + encodeURIComponent(id)); render();
       }]);
-      const n = e.note;
+      let n = e.note;
+      // An agent's note is written as "Name, Agent" (answer 84): its writer may remove it too.
+      if (n && data.can.agent && String(n.by || '').startsWith(meName + ', ')) n = { ...n, by: meName };
       if (n && !data.can.readOnly && (n.by === meName || data.can.removeAnyNote)) items.push(['Remove the note', async () => { if (await window.NiecUI.confirm('The note disappears from Notes and history.', { title: 'Remove this note?', danger: true, confirmText: 'Remove' })) { await save('notes/' + n.id + '/delete', {}, 'Note removed'); render(); } }, true]);
       if (items.length) { moreMenu(more, items); top.append(more); }
       const by = el('div', 'nc-tl-by', `${e.kind === 'auto' ? 'Student Recruit 360' : e.by || 'Someone'}, ${whenText(e.at)}`);
@@ -2023,7 +2132,7 @@
   // Manager, a branch on its own students, the Application Team); the shortlist also by the Follow-up Team on the students it works on
   // (Inquiry, Defer, Hold and Withdrawn: answer 40), who shortlist from Universities. The server gives the answer (shared/teams.js cardTabs `shortlist`).
   const canApp = () => tabEdit('application');
-  const canShort = () => can() && Boolean(tabsOf().shortlist);
+  const canShort = () => (can() || Boolean(data.can.agent)) && Boolean(tabsOf().shortlist); // an agent shortlists on its own students (answer 84)
   // One shortlisted or applied course: its name, university, partner and what Universities says.
   function optionItem(o, waiting) {
     const item = el('li', 'p-chosen-item');
@@ -2041,7 +2150,7 @@
     if (courseLine) title.append(el('p', 'p-chosen-course', courseLine));
     header.append(title);
     const tools = el('div', 'p-chosen-tools');
-    if (mayHere() && i >= 0 && waiting.length > 1) {
+    if (mayHere() && i >= 0 && waiting.length > 1 && !data.can.agent) {
       const move = (d) => () => { const j = i + d; if (j < 0 || j >= sendOrder.length) return; [sendOrder[i], sendOrder[j]] = [sendOrder[j], sendOrder[i]]; render(); };
       tools.append(h('button', { class: 'btn btn-sm', type: 'button', 'aria-label': 'Move up', disabled: i === 0, onclick: move(-1) }, '↑'), h('button', { class: 'btn btn-sm', type: 'button', 'aria-label': 'Move down', disabled: i === waiting.length - 1, onclick: move(1) }, '↓'));
     }
@@ -2272,6 +2381,11 @@
     // closes the list and leaves the window open. The box is a combobox, so the window's Enter (its main button) leaves it alone.
     input.setAttribute('role', 'combobox');
     input.setAttribute('aria-autocomplete', 'list');
+    // A combobox says whether its list is open and which list it is (the a11y check of 11 Dec 2026).
+    if (!pick.id) pick.id = 'pp-pick-' + Math.random().toString(36).slice(2, 9);
+    input.setAttribute('aria-controls', pick.id);
+    input.setAttribute('aria-expanded', 'false');
+    new MutationObserver(() => input.setAttribute('aria-expanded', String(!pick.hidden))).observe(pick, { attributes: true, attributeFilter: ['hidden'] });
     input.addEventListener('keydown', (e) => {
       const opts = [...pick.querySelectorAll('.p-pick-i')];
       const at = opts.findIndex((o) => o.classList.contains('is-key'));
@@ -2372,6 +2486,144 @@
     } catch (e) { say(e.message, true); }
   }
 
+  // ---- an agent's steps (the owner, 10 Dec 2026, answer 84: "step by step, not in a single step") ----
+  // 1 Student added, 2 Course shortlisted, 3 Documents uploaded, 4 Application submission requested: each ticked only by what is saved
+  // (decision 2: a shortlisted course, an uploaded file, a request task), never by a stage. The next step to do has its button.
+  function agentSteps() {
+    const st = data.agentSteps || {};
+    // Ticked only when every required document type of the Application tab is sent (round 5): until then the step says how many are,
+    // "Documents: 1 of 7 sent", never "uploaded" for one file.
+    const docs = Boolean(st.documents);
+    const need = Number(st.docsNeeded) || 0;
+    const docsLabel = docs || !need ? 'Documents uploaded' : `Documents: ${Number(st.docsSent) || 0} of ${need} sent`;
+    const steps = [
+      ['Student added', true, null],
+      ['Course shortlisted', Boolean(st.shortlisted), () => h('a', { class: 'nc-link', href: '/universities?for=' + encodeURIComponent(id), target: '_top' }, 'Find course')],
+      // Review 8 (11 Dec 2026): past the Application Stage, or in an intake no longer worked, the documents are not asked for (as "Waiting
+      // on you" and Business Development's list say): the step shows its count but is not the next step to press.
+      [docsLabel, docs, st.docsAsked === false ? null : () => h('button', { class: 'nc-link', type: 'button', onclick: () => selectTab('application', { top: true }) }, 'Upload documents')],
+      ['Application submission requested', Boolean(st.requested), () => requestButton(true)],
+    ];
+    const box2 = el('section', 'sc-agent-steps');
+    box2.setAttribute('aria-label', 'Steps for this student');
+    // Round 5: a withdrawn or refused student, or one with the visa, shows where the student stands, not a next step to press.
+    // The agent journey (round 12): the owner of an agency is shown where the visa leads, Your earnings.
+    if (st.ended) {
+      box2.classList.add('is-ended');
+      const p = el('p', 'sc-agent-ended', st.ended);
+      if (data.can.owner && data.steps && data.steps.visa) { p.append(' '); p.append(h('a', { class: 'nc-link', href: '/agent/commission#agEarn', target: '_top' }, 'See Your earnings')); }
+      box2.append(p);
+      return box2;
+    }
+    const list = el('ol', 'sc-agent-step-list');
+    let nextShown = false;
+    steps.forEach(([label, done, act], i) => {
+      const li = el('li', `sc-agent-step${done ? ' is-done' : ''}`);
+      const dot = el('span', 'sc-agent-dot');
+      if (done) dot.append(icon('check')); else dot.textContent = String(i + 1);
+      li.append(dot, el('span', 'sc-agent-step-name', label));
+      if (!done && act && !nextShown) { nextShown = true; li.classList.add('is-next'); li.append(act()); }
+      list.append(li);
+    });
+    box2.append(list);
+    if (st.requested) box2.append(niecSteps());
+    return box2;
+  }
+  // The agent journey (round 12): once the agent's four steps are done the line went quiet. NIEC's part follows on one line, each ticked
+  // only by a saved event (decision 2: a submitted day, an offer day, that a payment, the CAS and the visa are saved; never a stage), with
+  // the next one named, so the agent knows what happens next without phoning NIEC. Only what the card already sends (steps, options).
+  function niecSteps() {
+    const opts = (data.card.options || []).filter((o) => o && !o.refused && !o.withdrawn && !o.skipped);
+    const st = data.steps || {};
+    const steps = [
+      ['Application submitted', opts.some((o) => o.applied) || opts.some((o) => o.offer), 'NIEC submits the application; it shows under Universities.'],
+      ['Offer received', opts.some((o) => o.offer), "The university's answer. NIEC saves the offer when it comes."],
+      ['Payment made', Boolean(st.paid), "The student's payment to the university. NIEC saves it once it is made."],
+      ['CAS issued', Boolean(st.cas), 'NIEC asks the university for the CAS after the payment.'],
+      ['Visa received', Boolean(st.visa), 'The student applies for the visa with the CAS; NIEC saves the visa when it comes.'],
+    ];
+    const wrap = el('div', 'sc-agent-niec');
+    wrap.append(el('span', 'sc-agent-niec-h', 'With NIEC:'));
+    const ol = el('ol', 'sc-agent-niec-list');
+    let next = '';
+    steps.forEach(([label, done, what]) => {
+      const li = el('li', `sc-agent-niec-step${done ? ' is-done' : ''}`);
+      if (done) { const d = el('span', 'sc-agent-dot sm'); d.append(icon('check')); li.append(d); }
+      li.append(el('span', '', label));
+      if (!done && !next) { next = what; li.classList.add('is-next'); }
+      ol.append(li);
+    });
+    wrap.append(ol);
+    if (next) wrap.append(el('p', 'sc-agent-niec-next', `Next: ${next}`));
+    return wrap;
+  }
+  // "Request application submission": the shortlisted courses not asked for yet, chosen with ticks, as one task to NIEC (Admin while
+  // Business Development is off, answer 76.7), shown and confirmed before it is sent (answer 8). University and course only (answer 70).
+  function requestButton(small) {
+    const waiting = ((data.agentSteps || {}).waiting || []);
+    const open = waiting.filter((w) => !w.asked);
+    const why = !waiting.length ? 'Shortlist a course first: press "Find course".' : !open.length ? 'Every shortlisted course is asked for already: see Tasks.' : '';
+    const b = h('button', { class: small ? 'nc-link' : 'nc-btn is-primary', type: 'button', title: why || 'Ask NIEC to submit the application for the shortlisted courses' }, 'Request application submission');
+    if (why) { b.disabled = true; b.setAttribute('aria-disabled', 'true'); }
+    b.addEventListener('click', () => { if (!b.disabled) requestSubmission(); });
+    if (!why || small) return b;
+    const wrap = el('span', 'sc-agent-req');
+    wrap.append(b, el('span', 'sc-agent-why', why));
+    return wrap;
+  }
+  async function requestSubmission() {
+    const open = ((data.agentSteps || {}).waiting || []).filter((w) => !w.asked);
+    if (!open.length) return;
+    const sent = await dialog('Request application submission', (body, close) => {
+      const intro = el('p', 'p-hint', 'NIEC gets one task with the courses you tick, and submits the applications. You can follow it in Tasks.');
+      const list = el('ul', 'sc-agent-pick');
+      const boxes = open.map((w) => {
+        const li = el('li');
+        const lab = el('label');
+        const cb = h('input', { type: 'checkbox' });
+        cb.checked = true;
+        lab.append(cb, el('span', '', w.line));
+        li.append(lab);
+        list.append(li);
+        return { w, cb };
+      });
+      const note = window.Portal.field('A note for NIEC (optional)', { kind: 'area', max: 600 });
+      const msg = el('p', 'p-msg');
+      msg.setAttribute('role', 'status');
+      const foot = el('div', 'p-dialog-foot');
+      const cancel = h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => close() }, 'Cancel');
+      const next = h('button', { class: 'btn btn-primary', type: 'button' }, 'Check before sending');
+      foot.append(cancel, next);
+      body.append(intro, list, note.wrap, msg, foot);
+      next.addEventListener('click', () => {
+        const chosen = boxes.filter((x) => x.cb.checked).map((x) => x.w);
+        if (!chosen.length) { msg.className = 'p-msg error'; msg.textContent = 'Tick at least one course.'; return; }
+        // The check (answer 8): exactly what NIEC will read, then Send or Back.
+        const words = ['Please submit the application for:', ...chosen.map((w, i) => `${i + 1}. ${w.line}`)].join('\n');
+        const check = el('div', 'sc-agent-check');
+        check.append(el('p', 'p-hint', 'NIEC will get this task:'));
+        const pre = el('pre', 'sc-agent-words', words + (note.input.value.trim() ? `\nThe agent wrote: ${note.input.value.trim()}` : ''));
+        check.append(pre);
+        const foot2 = el('div', 'p-dialog-foot');
+        const back = h('button', { class: 'btn btn-secondary', type: 'button' }, 'Back');
+        const send = h('button', { class: 'btn btn-primary', type: 'button' }, 'Send to NIEC');
+        foot2.append(back, send);
+        const kept = [...body.childNodes];
+        body.replaceChildren(check, msg, foot2);
+        back.addEventListener('click', () => body.replaceChildren(...kept));
+        send.addEventListener('click', async () => {
+          send.disabled = true; body.closest('dialog').dataset.busy = '1';
+          try {
+            await api(`/api/agent/students/${encodeURIComponent(id)}/apply`, { options: chosen.map((w) => w.id), note: note.input.value.trim(), confirmed: true });
+            close(true);
+          } catch (e) { msg.className = 'p-msg error'; msg.textContent = e.message; send.disabled = false; delete body.closest('dialog').dataset.busy; }
+        });
+        send.focus();
+      });
+    });
+    if (sent) { say('Sent to NIEC. The request is under Tasks.'); await refreshCard(); }
+  }
+
   function chosenOptions() {
     const box = el('section', 'nc-sub nc-shortlist');
     const head = el('div', 'nc-sec-head');
@@ -2384,7 +2636,9 @@
     // Share options: only for those who may change the student, and only the options still open (never a refused, withdrawn or not
     // submitted university under "the options we have shortlisted for you").
     const openOpts = data.card.options.filter((o) => !o.refused && !o.withdrawn && !o.skipped);
-    if (canShort() && openOpts.length) {
+    // An agent (answer 84) asks NIEC to submit the applications: one task with the shortlisted courses, confirmed first.
+    if (data.can.agent) acts.append(requestButton());
+    else if (canShort() && openOpts.length) {
       acts.append(h('button', { class: 'nc-link', type: 'button', title: 'Email these options to the student', onclick: () => window.OptionActions.email(studentRef(), waiting.length ? waiting : openOpts).then((r) => { if (r) refreshCard(); }) }, 'Share options'));
       // A Hold or Withdrawn student is brought back by Admin before the Follow-up Team sends courses on (answer 40): the button says why.
       if (waiting.length && canShort() && data.can.sendCourses === false) acts.append(h('button', { class: 'nc-link', type: 'button', disabled: true, title: 'Ask Admin to bring the student back to Inquiry or Defer first.' }, 'Assign to the Application Team (bring back first)'));
@@ -2392,7 +2646,7 @@
     }
     if (acts.children.length) head.append(acts);
     box.append(head);
-    if (!waiting.length) box.append(el('p', 'nc-empty', 'No course waiting to be assigned.')); // fewer words (the live copy, 6 Dec 2026)
+    if (!waiting.length) box.append(el('p', 'nc-empty', data.can.agent ? 'No course shortlisted yet. Press "Find course" to choose the courses for this student.' : 'No course waiting to be assigned.')); // fewer words (the live copy, 6 Dec 2026)
     else { const list = el('ol', 'p-chosen'); waiting.forEach((o) => list.append(optionItem(o, waiting))); box.append(list); }
     return box;
   }
@@ -2443,6 +2697,8 @@
       // read as if it were lost (fresh eyes, 8 Dec 2026: a branch gave one and the card said nothing was assigned).
       const asked = [...new Set((data.card.tasks || []).filter((t) => !t.done && t.tag === 'application' && t.app && t.app.university).map((t) => t.app.university))];
       const hint = asked.length ? `Nothing assigned here yet. An application task is open for ${asked.join(', ')}: see Tasks.` : (canApp() ? 'Nothing assigned yet. Shortlist with "Find course", then press "Assign to the Application Team", or press Add application for one made outside the portal.'
+        // The agent journey (round 12): once the submission is asked for, the hint no longer asks for it again.
+        : data.can.agent ? ((data.agentSteps || {}).requested ? 'No application submitted yet. NIEC has your request (see Tasks); each application shows here once NIEC submits it.' : 'No application yet. Shortlist with "Find course", upload the documents, then press "Request application submission".')
         : canShort() ? 'Nothing assigned yet. Shortlist with "Find course", then press "Assign to the Application Team".' : 'Nothing assigned yet.');
       box.append(el('p', 'nc-empty', hint)); return box;
     }
@@ -2466,12 +2722,12 @@
     words.append(name);
     // The partner by its name only (the owner, 21 Nov 2026): "through Adventus", or "direct" when sent to the university itself.
     const partner = o.partner ? (/^direct$/i.test(o.partner) ? 'direct' : `through ${o.partner}`) : '';
-    const course = [o.university ? o.course : '', partner, o.fromSheet ? 'on All Students' : ''].filter(Boolean).join(', ');
+    const course = [o.university ? o.course : '', partner, o.fromSheet && !data.can.agent ? 'on All Students' : ''].filter(Boolean).join(', ');
     // The amber sign beside a partner marked "Not a partner" (answer 68), for the accounts that see the partner.
     if (course) { const line = el('div', 'nc-app-course'); line.append(o.partner && isNotPartner(o.partner) ? partnerShown(o.partner, course) : course); words.append(line); }
     if (o.reason && (o.refused || o.withdrawn || o.skipped)) words.append(el('div', 'nc-app-course', `Reason: ${o.reason}`));
     const right = el('div', 'nc-app-right');
-    const dates = el('div', 'nc-app-dates');
+    let dates = el('div', 'nc-app-dates');
     const line = (text, cls) => dates.append(el('div', `nc-app-date ${cls || ''}`.trim(), text));
     if (o.sent && !o.applied && !o.skipped) line(`With the Application Team since ${day(o.sent)}`, 'is-quiet');
     if (o.applied) line(`Submitted ${day(o.applied)}`);
@@ -2480,6 +2736,8 @@
     if (o.withdrawn) line(`Withdrawn ${day(o.withdrawn)}`, 'is-bad');
     if (o.skipped) line(`Not submitted (${day(o.skipped)})`, 'is-bad');
     if (o.applied && !o.offer && !o.refused && !o.withdrawn) line('Waiting for the answer', 'is-quiet');
+    // An agent reads the application's status history instead (round 2, research idea 6), newest first: only what is saved (decision 2).
+    if (data.can.agent) dates = appHistory(o, pri);
     right.append(dates);
     const answered = o.applied || o.offer || o.refused || o.withdrawn || o.skipped;
     if (canApp()) right.append(h('button', { class: 'nc-link', type: 'button', onclick: () => updateApplication(o) }, answered ? 'Update' : 'Record submission'));
@@ -2488,6 +2746,30 @@
     // Only Update on a university applied to (the owner, 6 Dec 2026: "just give me option to update, remove the remove option").
     r.append(star, words, right);
     return r;
+  }
+  // An application's status history for an agent (round 2, AGENT-PORTAL-RESEARCH.md idea 6): the saved events newest first, each with its
+  // day (Shortlisted, With NIEC's Application Team, Submitted, Offer, Refused, Withdrawn); for the student's own application (the
+  // priority one, named on All Students) also Payment made, CAS issued and Visa received or refused, without their days (the agent never
+  // reads those days, as on its Dashboard). Never a stage alone (decision 2).
+  function appHistory(o, pri) {
+    const box = el('ol', 'nc-app-dates sc-app-history');
+    box.setAttribute('aria-label', `Status history of ${o.university || o.course || 'this application'}`);
+    const ev = [];
+    const add = (at, words, cls) => { if (at) ev.push({ at: String(at).slice(0, 10), words, cls }); };
+    add(o.addedAt, 'Shortlisted', 'is-quiet');
+    add(o.sent, 'With NIEC\'s Application Team', 'is-quiet');
+    add(o.applied, 'Submitted', '');
+    add(o.offer, o.offerType ? `${o.offerType} offer` : 'Offer', 'is-good');
+    add(o.refused, 'Refused', 'is-bad');
+    add(o.withdrawn, 'Withdrawn', 'is-bad');
+    add(o.skipped, 'Not submitted', 'is-bad');
+    ev.sort((a, b) => b.at.localeCompare(a.at));
+    const own = (pri || o.fromSheet) && data.saved ? data.saved : {};
+    const undated = [own.visa && ['Visa received', 'is-good'], own.refused && ['Visa refused', 'is-bad'], own.cas && ['CAS issued', 'is-good'], own.paid && ['Payment made', 'is-good']].filter(Boolean);
+    undated.forEach(([words, cls]) => box.append(el('li', `nc-app-date ${cls}`.trim(), words)));
+    ev.forEach((e) => box.append(el('li', `nc-app-date ${e.cls}`.trim(), `${e.words} ${day(e.at)}`)));
+    if (o.applied && !o.offer && !o.refused && !o.withdrawn && !undated.length) box.prepend(el('li', 'nc-app-date is-quiet', 'Waiting for the university\'s answer'));
+    return box;
   }
   // University options (the owner, 17 Nov 2026): the Shortlist (courses waiting to be assigned, with Find course, which opens the
   // whole university page with this student chosen, and Assign to the Application Team), then Applications: every university assigned
@@ -2724,7 +3006,11 @@
     panel.id = 'sc-panel';
     panel.setAttribute('role', 'tabpanel');
     panel.setAttribute('aria-labelledby', `sc-tab-${currentTab}`);
-    if (!can()) { const vo = el('div', 'nc-note sc-viewonly'); vo.setAttribute('role', 'note'); vo.append(icon('eye', 'sc-viewonly-ico'), el('span', '', 'View only: this card can be read, not changed, from your account.')); panel.append(vo); }
+    if (data.can.agent) panel.append(agentSteps());
+    // Business Development (answer 76.4): it watches the agents' students, writes notes and gives tasks, and changes nothing else (round 3:
+    // the card said "View only" above the note box it can use).
+    else if (!can() && data.can.watch) { const vo = el('div', 'nc-note sc-viewonly'); vo.setAttribute('role', 'note'); vo.append(icon('eye', 'sc-viewonly-ico'), el('span', '', 'You follow this agent\'s student: write a note or give a task. The teams change the details and the stage.')); panel.append(vo); }
+    else if (!can()) { const vo = el('div', 'nc-note sc-viewonly'); vo.setAttribute('role', 'note'); vo.append(icon('eye', 'sc-viewonly-ico'), el('span', '', 'View only: this card can be read, not changed, from your account.')); panel.append(vo); }
     panel.append(...top, ...tabCards(currentTab, tasksCard(), notes()));
     frag.append(tabStrip(), panel);
     view.replaceChildren(frag);

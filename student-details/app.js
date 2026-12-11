@@ -209,7 +209,14 @@
   // backup, nothing is saved, and nothing is polled or sent to the server.
   const BACKUP = new URLSearchParams(location.search).get('backup') || '';
   const isTeam = () => Boolean(Teams.teamOf(me)); // anyone but Admin
-  const isViewOnly = () => Teams.isReadOnly(me);
+  // Business Development watches the agents' students (answer 76.4): the sheet is to look at, like a view-only account's.
+  const isViewOnly = () => Teams.isReadOnly(me) || Boolean(Teams.watchOnly && Teams.watchOnly(me));
+  // A Business Development login (answer 76: it watches the agents' students).
+  const bdOwn = () => Boolean(me && me.role !== 'admin' && Teams.watchOnly && Teams.watchOnly(me) && (me.departments || []).includes('bd'));
+  // An agent's login (the owner, 10 Dec 2026, answer 84): the same All Students as a branch, its own students only (the server sends no
+  // other row and no partner column). It changes no cell (Application Status is NIEC's, decision 1); Add student stays, details only.
+  const agentOwn = () => Boolean(me && me.role === 'agent');
+  let agentAddAsked = false; // ?add=1 opens an agent's Add student once (round 5)
   let scrolledToYours = false;
   const isBranchAccount = () => Boolean(me && (me.departments || []).some((d) => Teams.DEPARTMENTS[d] && Teams.DEPARTMENTS[d].source));
   // The Application Team changes a student on the student card, not in the sheet (the owner, 22 Nov 2026). Only Status stays
@@ -318,6 +325,7 @@
   const numbersView = {}; // per office box: 'stages' (as it opens) or 'sources'
   function officeOf(row) {
     const s = eventTags.sources && eventTags.sources[row._id];
+    if (agentOwn()) return 'agent'; // an agent's own students, whose Student Source it is not sent (answer 84)
     const g = s ? s[0] : String(row['STUDENT SOURCE'] || '').trim();
     if (g === 'Branch' || / Branch$/.test(g)) return 'branch';
     if (g === 'Agent') return 'agent';
@@ -372,7 +380,7 @@
       sourceListReady = true;
       // No Source choice for the Application Team (the owner, 22 Nov 2026), nor for a branch, whose students all have its own
       // source (the owner, 27 Nov 2026); shown once it is known who is looking.
-      cameFromEl.hidden = !me || sheetLocked() || branchOwn();
+      cameFromEl.hidden = !me || sheetLocked() || branchOwn() || agentOwn() || bdOwn();
       if (statsOpen) renderStatusSummary(); // the numbers by office and source read these sources
     } catch (e) { /* offline for a moment: the filter keeps what it had */ }
   }
@@ -1095,15 +1103,36 @@
         me = BACKUP ? { ...who, role: 'manager', departments: [] } : who; // a backup is looked at, never changed
         if (BACKUP) document.body.dataset.backup = '1';
         document.body.dataset.role = me.role;
-        $('#viewOnly').hidden = !Teams.isReadOnly(me);
+        $('#viewOnly').hidden = !isViewOnly();
         { const note = $('#teamNote'); if (note && me.role !== 'admin' && (me.departments || []).length) { const labels = me.departments.map((d) => (Teams.DEPARTMENTS[d] || { label: d }).label); note.textContent = isBranchAccount() ? `${labels.join(' and ')}: your students, every column` : `${labels.join(' and ')}: the highlighted columns are yours to fill in`; note.hidden = true; } quietSaved();
           // 🔴 CSS CHANGED (2026-11-26): All Students for a branch | from: "your students, every column" note, "All changes saved", a row count under the sheet | to: all three hidden, so the students get the whole height (the owner, 26 Nov 2026)
           document.body.toggleAttribute('data-branch', branchOwn());
           if (branchOwn()) $('#addRow').title = "Add a new student: a short form asks for the student's details";
           // 🔴 CSS CHANGED (2026-11-22): the bar under the sheet (rows count, Shortcuts, colour key), for the Application Team only | from: shown | to: hidden (the owner, 22 Nov 2026)
           const foot = document.querySelector('.footbar'); if (foot) foot.style.display = (appOwn() || mockOwn() || isOffice() || branchOwn()) ? 'none' : ''; } // no rows count, Shortcuts or colour key under the sheet for the Application and Mock Teams (the owner, 25 Nov 2026) and for Admin and the Manager (the owner, 26 Nov 2026); Add student, Colour rows, Delete rows, Undo and Redo stay Teams, so the students get the whole height (the owner, 22 and 25 Nov 2026)
-        if (cameFromEl) { if (sheetLocked() || branchOwn()) { cameFrom = ''; cameFromEl.value = ''; } cameFromEl.hidden = sheetLocked() || branchOwn() || !sourceListReady; }
-        document.body.toggleAttribute('data-viewonly', Teams.isReadOnly(me));
+        // Business Development chooses by agent instead (round 2, bd-students.js): the Source choice counted only a Student Source detail,
+        // so "Himal (2)" disagreed with the Dashboard's 3 students of the same agent.
+        if (cameFromEl) { if (sheetLocked() || branchOwn() || agentOwn() || bdOwn()) { cameFrom = ''; cameFromEl.value = ''; } cameFromEl.hidden = sheetLocked() || branchOwn() || agentOwn() || bdOwn() || !sourceListReady; }
+        document.body.toggleAttribute('data-bd', bdOwn());
+        if (bdOwn() && window.BdStudents) window.BdStudents.start();
+        document.body.toggleAttribute('data-viewonly', isViewOnly() && !agentOwn());
+        // An agent (answer 84): Add student only; nothing to colour, delete, undo or export, and no "view only" line (it is a partner).
+        if (agentOwn()) {
+          document.body.toggleAttribute('data-agent', true);
+          OFFICE_NAMES.agent = 'Your students';
+          $('#viewOnly').hidden = true;
+          ['colorRow', 'delRow', 'undoBtn', 'redoBtn', 'addSheet', 'exportExcel'].forEach((id) => { const b = document.getElementById(id); if (b) b.style.setProperty('display', 'none', 'important'); });
+          $('#addRow').title = "Add a new student: the student's name, email and phone";
+          // Round 5: "Add student" on an agent's Today or Dashboard (no students yet) opens All Students with the window open, once.
+          if (!agentAddAsked && new URLSearchParams(location.search).get('add') === '1') {
+            agentAddAsked = true;
+            history.replaceState(null, '', location.pathname);
+            setTimeout(() => addAgentStudent(), 50);
+          }
+        }
+        // Business Development (answer 76.4): nothing to add, colour, delete or undo on the sheet; set on the buttons themselves, so no
+        // team look's rule draws them again.
+        if (Teams.watchOnly && Teams.watchOnly(me)) ['addRow', 'colorRow', 'delRow', 'undoBtn', 'redoBtn'].forEach((id) => { const b = document.getElementById(id); if (b) b.style.setProperty('display', 'none', 'important'); });
         document.body.toggleAttribute('data-candelete', Teams.canDelete(me));
         // 🔴 CSS CHANGED (2026-11-22): Add student, Colour rows, Delete rows, Undo and Redo for the Mock Team | from: shown | to: hidden (the sheet is to look at, the owner, 22 Nov 2026)
       }
@@ -1842,6 +1871,8 @@
     // every student (listed).
     if (isTeam()) indices = indices.filter((i) => listed(rows[i]));
     if (cameFrom) indices = indices.filter((i) => sourceMatches(rows[i]));
+    // Business Development (round 2, bd-students.js): an agent's students, or those waiting on their agent.
+    if (window.BdStudents && bdOwn()) { window.BdStudents.sync(rows); if (window.BdStudents.on()) indices = indices.filter((i) => window.BdStudents.keep(rows[i])); }
     if (officeFilter && !skip.includes(OFFICE)) indices = indices.filter((i) => officeOf(rows[i]) === officeFilter);
     if (q) {
       // A date is found as it is stored and as it is shown in its cell ("9/23/2026" is shown as 09/23/2026).
@@ -1979,6 +2010,7 @@
     emptyEl.querySelector('strong').textContent = narrowed ? 'No students match' : 'No students on this sheet yet';
     emptyEl.querySelector('.ui-empty-text').textContent = narrowed
       ? 'Try a different search, or press Clear all filters above.'
+      : agentOwn() ? 'Press "Add student" to add your first student. Then, on the student card: Find course, upload the documents, Request application submission.'
       : (isViewOnly() ? 'Students will appear here once they are added.' : 'Click “+ Add student” to add the first one.');
     // The bar above already has Clear all filters whenever a search or a filter is on: never a second button for the same thing.
     const barShows = Object.keys(columnFilters).length > 0 || searchEl.value.trim() !== '' || Boolean(cameFrom) || Boolean(officeFilter);
@@ -2284,7 +2316,7 @@
     const idxTd = document.createElement('td');
     idxTd.className = 'col-idx';
     idxTd.append(document.createTextNode(String(displayIdx + 1)));
-    idxTd.title = 'Select this row (drag or Shift+Click for a range, Ctrl+Click for more). Delete clears it.';
+    idxTd.title = agentOwn() ? 'Select this student (drag or Shift+Click for a range, Ctrl+Click for more).' : 'Select this row (drag or Shift+Click for a range, Ctrl+Click for more). Delete clears it.';
     tr.appendChild(idxTd);
 
     columns.forEach((col, colIndex) => {
@@ -2309,7 +2341,9 @@
       } else if (SELECT_COLS[col]) {
         td.appendChild(selectFace(rowIdx, col, val));
         if (col === PARTNER_COL) npFlag(td, val);
-        if (col === 'APPLICATION STATUS' && val === 'Defer' && !rows[rowIdx]._deferredInto && deferHasApp(rows[rowIdx])) {
+        // Not for an agent (round 5): it sees only the intakes that hold its own students, so the next intake looked missing, and the
+        // move is NIEC's work in any case: a red row it could do nothing about.
+        if (col === 'APPLICATION STATUS' && val === 'Defer' && !agentOwn() && !rows[rowIdx]._deferredInto && deferHasApp(rows[rowIdx])) {
           // Answer 84: a Defer student with an application (set by a team, or saved before) waits for Admin or the Manager to choose
           // its intake; it keeps its progress there. For a team the flag only says so.
           tr.classList.add('defer-warning-row');
@@ -2328,7 +2362,7 @@
             flag.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); deferWithApplication(student); });
           }
           td.appendChild(flag);
-        } else if (col === 'APPLICATION STATUS' && val === 'Defer' && !getDeferTargetSheet()) {
+        } else if (col === 'APPLICATION STATUS' && val === 'Defer' && !agentOwn() && !getDeferTargetSheet()) {
           tr.classList.add('defer-warning-row');
           const warn = document.createElement('span');
           warn.className = 'defer-warning-flag';
@@ -2383,7 +2417,7 @@
     face.className = 'status-select sel-face ' + pillClass(col, val) + (val ? '' : ' sel-empty');
     face.textContent = val || 'Select';
     if (val) face.title = val;
-    if (!selectAllowed(rowIdx, col, val)) { face.setAttribute('aria-disabled', 'true'); face.title = 'Your team can\'t change this'; }
+    if (!selectAllowed(rowIdx, col, val)) { face.setAttribute('aria-disabled', 'true'); face.title = agentOwn() ? 'NIEC moves the stage. Click to open the student card.' : bdOwn() ? 'The teams move the stage. Click to open the student card: write a note or give a task.' : 'Your team can\'t change this'; }
     return face;
   }
   // Whether this account may change the dropdown (the same rule the dropdown itself uses).
@@ -2596,7 +2630,7 @@
     tds.forEach((td) => td.classList.add('in-range'));
     marked = { trs, tds };
 
-    let text = `${indices.length} of ${rows.length} rows`;
+    let text = `${indices.length} of ${rows.length} ${agentOwn() ? 'students' : 'rows'}`; // an agent reads students, not rows
     if (selectedRows.size) text += ` · ${selectedRows.size} selected`;
     if (multi) {
       const cells = selectedCells(indices);
@@ -3078,7 +3112,8 @@
   // 🔴 CSS CHANGED (2026-11-26): "All changes saved" for Admin and the Manager | from: shown beside the title with a dot | to: hidden; "Saving..." and messages still show
   // 🔴 CSS CHANGED (2026-11-22): "All changes saved" beside the title, for the Application Team only | from: always shown | to: hidden; a short message such as "Saving..." or "Open the student card to change a detail" still shows for a moment
   // (the owner, 22 Nov 2026: the Application Team does not type on the sheet, so the line said nothing to it).
-  const quietSaved = () => { if (statusEl) statusEl.style.display = (sheetLocked() || isOffice() || branchOwn()) && statusEl.textContent === 'All changes saved' ? 'none' : ''; };
+  // An agent changes no cell (answer 84): "All changes saved" said nothing to it either (round 2 of the agent portal).
+  const quietSaved = () => { if (statusEl) statusEl.style.display = (sheetLocked() || isOffice() || branchOwn() || agentOwn()) && statusEl.textContent === 'All changes saved' ? 'none' : ''; };
   if (statusEl) new MutationObserver(quietSaved).observe(statusEl, { childList: true, characterData: true, subtree: true });
 
   function flashStatus(text) {
@@ -3189,6 +3224,7 @@
     const only = chosen && chosen.size === 1 ? [...chosen][0] : null;
     const counted = getFilteredSortedIndices([STAGE, OFFICE]).filter((i) => String(rows[i]['FIRST NAME'] || '').trim() || String(rows[i]['LAST NAME'] || '').trim());
     const offices = branchOwn() ? ['branch'] : ['ho', 'branch', 'agent'];
+    if (agentOwn()) offices.splice(0, offices.length, 'agent'); // an agent sees its own box only (answer 84)
     statusSummaryEl.classList.toggle('as-one', offices.length === 1);
     const of = { ho: [], branch: [], agent: [] };
     counted.forEach((i) => of[officeOf(rows[i])].push(i));
@@ -3237,7 +3273,7 @@
       const line = el('button', 'as-num-line');
       line.type = 'button';
       line.setAttribute('aria-pressed', String(officeFilter === o && !chosen));
-      line.title = `Show only the ${of[o].length} student${of[o].length === 1 ? '' : 's'} from ${OFFICE_NAMES[o] === 'Head office' ? 'the head office' : 'the ' + OFFICE_NAMES[o].toLowerCase()}`;
+      line.title = `Show only the ${of[o].length} student${of[o].length === 1 ? '' : 's'} from ${OFFICE_NAMES[o] === 'Head office' ? 'the head office' : (/^Your /.test(OFFICE_NAMES[o]) ? '' : 'the ') + OFFICE_NAMES[o].toLowerCase()}`; // an agent: "from your students"
       line.append(el('span', '', OFFICE_NAMES[o]), el('b', '', String(of[o].length)));
       line.addEventListener('click', () => pick(o, ''));
       split.appendChild(line);
@@ -3326,7 +3362,7 @@
           if (!groups.length) rowsBox.appendChild(el('p', 'as-num-none', 'No students yet'));
         }
       }
-      box.append(head, sw, rowsBox);
+      if (agentOwn()) box.append(head, rowsBox); else box.append(head, sw, rowsBox); // an agent's box is its own students, by stage only
       statusSummaryEl.appendChild(box);
     });
     if (hadKey) { const again = [...statusSummaryEl.querySelectorAll('button')].find((b) => numKey(b) === hadKey); if (again) again.focus({ preventScroll: true }); }
@@ -3679,6 +3715,7 @@
   // the student's details ...) on the student's card. The server adds the student with the same rules as a save from
   // the sheet, and every open sheet picks the new student up by itself.
   async function addRow() {
+    if (agentOwn()) { addAgentStudent(); return; }
     if (isViewOnly()) return;
     // What is typed in the sheet is saved first (waiting for a save already on its way), so nothing is lost when the sheet refreshes.
     for (let i = 0; i < 40 && (dirty || saving) && !conflicted; i++) { await saveData(); if (saving) await new Promise((r) => setTimeout(r, 150)); }
@@ -3711,6 +3748,54 @@
     const openIt = at !== -1 && !cardClosed(rows[at]) ? { label: 'Open card', onClick: () => { const i = rows.findIndex((r) => r._id === made.id); if (i !== -1) openCardOfRow(i); } } : undefined;
     if (!made.merged) NiecUI.toast('Student saved. The new row is on the sheet.', { type: 'success', action: openIt, duration: openIt ? 8000 : undefined }); // a merge already said what it filled in
     if (at !== -1 && columns.length) setActiveCell(at, columns.includes('FIRST NAME') ? 'FIRST NAME' : columns[0]);
+  }
+
+  // An agent's Add student (the owner, 10 Dec 2026, answer 84: step by step): the student's details only, saved at Inquiry on the newest
+  // intake as before (portal-api addAgentStudent); the course is found and shortlisted on the card after, then the documents, then the
+  // request to submit the application. NIEC gets a task about the new student.
+  async function addAgentStudent() {
+    const P = window.Portal;
+    const newest = newestSheet(sheets);
+    const made = await P.dialog('Add student', (body, close) => {
+      const first = P.field('First name', { required: true, max: 120 });
+      const last = P.field('Last name', { required: true, max: 120 });
+      const email = P.field('Email', { max: 200, placeholder: 'name@example.com' });
+      const phone = P.field('Phone', { max: 40, placeholder: '9800000001' });
+      const grid = P.el('div', 'p-grid');
+      grid.append(first.wrap, last.wrap, email.wrap, phone.wrap);
+      const intro = P.el('p', 'p-hint', `The student is added to ${newest ? newest.name : 'the current intake'} at Inquiry. Next, on the student card: Find course and Shortlist, then upload the documents, then Request application submission.`);
+      const msg = P.el('p', 'p-msg');
+      msg.setAttribute('role', 'status');
+      const cancel = P.h('button', { type: 'button', class: 'btn btn-secondary', onclick: () => close() }, 'Cancel');
+      const save = P.h('button', { type: 'button', class: 'btn btn-primary' }, 'Save');
+      save.addEventListener('click', async () => {
+        const fields = { 'FIRST NAME': first.input.value.trim(), 'LAST NAME': last.input.value.trim(), EMAIL: email.input.value.trim(), 'CONTACT NUMBER': phone.input.value.trim() };
+        if (!fields['FIRST NAME'] || !fields['LAST NAME']) { msg.className = 'p-msg error'; msg.textContent = "Please enter the student's first and last name."; return; }
+        if (!fields.EMAIL && !fields['CONTACT NUMBER']) { msg.className = 'p-msg error'; msg.textContent = "Please enter the student's email or phone number."; return; }
+        save.disabled = true; body.closest('dialog').dataset.busy = '1';
+        msg.className = 'p-msg'; msg.textContent = 'Saving...';
+        try {
+          const out = await P.api('/api/agent/students', { fields });
+          close(out);
+        } catch (e) {
+          msg.className = 'p-msg error'; msg.textContent = e.message;
+          save.disabled = false; delete body.closest('dialog').dataset.busy;
+        }
+      });
+      const foot = P.el('div', 'p-actions');
+      foot.append(cancel, save);
+      body.append(intro, grid, msg, foot);
+    });
+    if (!made || !made.id) return;
+    if (newest && newest.id !== activeSheetId) switchSheet(newest.id);
+    const onSheet = () => rows.some((r) => r._id === made.id);
+    for (let i = 0; i < 20 && !onSheet(); i++) {
+      if (i === 3) reloadWanted = true;
+      await checkForRemoteChanges();
+      if (!onSheet()) await new Promise((r) => setTimeout(r, i < 3 ? 120 : 300));
+    }
+    const openIt = { label: 'Open card', onClick: () => { const i = rows.findIndex((r) => r._id === made.id); if (i !== -1) openCardOfRow(i); else if (window.CardDrawer) window.CardDrawer.open(made.id, {}); } };
+    NiecUI.toast('Student saved at Inquiry. Open the card to find a course and shortlist it.', { type: 'success', action: openIt, duration: 8000 });
   }
 
   // The student card of the picked row, or of the row the cursor is on.
@@ -3924,6 +4009,7 @@
   // Redraw once typing pauses rather than on every letter, so the search box never lags behind.
   let searchTimer = null;
   cameFromEl.addEventListener('change', () => { cameFrom = cameFromEl.value; renderView(); });
+  document.addEventListener('bd:filter', () => renderView());
   cameFromEl.addEventListener('focus', loadEventTags);
   searchEl.addEventListener('input', () => {
     clearTimeout(searchTimer);
@@ -4203,7 +4289,7 @@
     const td = e.target.closest('td');
     if (!td || !body.contains(td) || td.classList.contains('col-idx') || td.parentElement.classList.contains('pad-row')) return;
     const c = columns[Number(td.dataset.colIndex)];
-    if (c === undefined || c === 'APPLICATION STATUS' || e.target.closest('select, a, .sel-face:not([aria-disabled="true"])')) return;
+    if (c === undefined || (c === 'APPLICATION STATUS' && !agentOwn() && !bdOwn()) || e.target.closest('select, a, .sel-face:not([aria-disabled="true"])')) return;
     const rowIdx = Number(td.parentElement.dataset.rowIdx);
     openCardOfRow(rowIdx); // another team's student: says so instead (cardClosed). No "You can edit this on the student card." note: the card
     // opening in the side panel says it already (the overseer, 8 Dec 2026).
@@ -4238,6 +4324,16 @@
   const ARROWS = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
 
   document.addEventListener('keydown', (e) => {
+    // From the keyboard alone (the a11y check of 11 Dec 2026): Tab reaches the table (its scrolling box, "Students"), but no cell
+    // could be reached without a mouse click. An arrow key, Enter or F2 there now steps into the cells: the cell last used, else the
+    // first student's first column. The arrows still scroll the box when it holds no students.
+    if (document.activeElement === tableWrap && !e.ctrlKey && !e.metaKey && !e.altKey && !e.defaultPrevented && !openFilterMenu && !openSheetMenu
+      && (ARROWS[e.key] || e.key === 'Enter' || e.key === 'F2') && viewIndices.length && columns.length && !document.querySelector('.p-drawer')) {
+      e.preventDefault();
+      if (activeCell && cellTd(activeCell.rowIdx, activeCell.col)) focusActiveCell();
+      else moveActiveCell(0, 0);
+      return;
+    }
     if (!activeCell || openFilterMenu || openSheetMenu || e.defaultPrevented) return;
     if (document.querySelector('.p-drawer')) return; // the student card is open: keys belong to it, never to the sheet behind (review fix, 18 Nov 2026)
     const ae = document.activeElement;
@@ -4272,7 +4368,16 @@
     if (e.ctrlKey || e.metaKey || e.altKey) return; // shortcuts (Ctrl+Z, Ctrl+C, ...) aren't grid keys
     if (ARROWS[e.key] && e.shiftKey) { e.preventDefault(); extendSelection(...ARROWS[e.key]); return; }
     if (ARROWS[e.key]) { e.preventDefault(); moveActiveCell(...ARROWS[e.key]); return; }
-    if (e.key === 'Tab') { e.preventDefault(); moveActiveCell(0, e.shiftKey ? -1 : 1); return; }
+    // Tab moves along the row; at its last cell (Shift + Tab at its first) it leaves the table for the page, so the keyboard is never
+    // held in the table (the a11y check of 11 Dec 2026, WCAG 2.1.2): from the table's box (back) or on to what follows it.
+    if (e.key === 'Tab') {
+      const ci = columns.indexOf(activeCell.col);
+      if (body.contains(ae) && ((!e.shiftKey && ci === columns.length - 1) || (e.shiftKey && ci === 0))) {
+        if (e.shiftKey) { e.preventDefault(); tableWrap.focus({ preventScroll: true }); }
+        return; // forward: the browser's own Tab goes on past the table (its cells are out of the Tab order)
+      }
+      e.preventDefault(); moveActiveCell(0, e.shiftKey ? -1 : 1); return;
+    }
     if (e.key === ' ' && e.shiftKey) {
       e.preventDefault();
       rowSelectMode = true;
@@ -4292,7 +4397,8 @@
   // Only Application Status is changed on the sheet (answer 66, the deep review of 9 Dec 2026: this list still said "Just start typing:
   // replace the cell" and "Delete: clear the selected cells", which the sheet no longer does anywhere else).
   const SHORTCUTS = [
-    'Arrow keys / Tab: move between cells',
+    'Arrow keys / Tab: move between cells (from the table, an arrow key steps into it)',
+    'Tab on a row\'s last cell, Shift + Tab on its first: leave the table',
     'Enter: on Application Status, its list; on any other cell, the student card',
     'Shift + arrows: select several cells',
     'Shift + Space: select the whole row',

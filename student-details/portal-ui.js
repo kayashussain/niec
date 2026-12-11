@@ -242,7 +242,12 @@
       // A message that a form cannot be saved yet ("Choose where it ran.") is brought into sight: in a long window it was written below
       // the fold, so Save seemed to do nothing (the live check of 5 Dec 2026). Every window gets this, whatever page made it.
       const seen = new WeakMap();
+      // Its message line is read out by a screen reader when it is written ("Choose where it ran.", "Saved"): a live line, set before
+      // anything is written in it (the a11y check of 11 Dec 2026). One already marked (role alert or status) keeps its own.
+      const live = () => body.querySelectorAll('.p-msg:not([aria-live]):not([role])').forEach((m) => m.setAttribute('aria-live', 'polite'));
+      live();
       new MutationObserver(() => {
+        live();
         body.querySelectorAll('.p-msg.error, [role="alert"]').forEach((m) => {
           const text = m.textContent.trim();
           if (!text || seen.get(m) === text) return;
@@ -445,7 +450,7 @@
     const labelOf = (id) => (teams.find((t) => t.id === id) || { label: id === 'head' ? 'Admin' : id }).label;
     const route = el('div', 'td-route');
     // A small chevron icon between the names, as Chrome draws a path (the QA review of 6 Dec 2026: no typed arrow character).
-    const arrow = () => { const a = el('span', 'td-arrow'); a.setAttribute('aria-label', 'to'); a.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9.3 6.7 14.6 12l-5.3 5.3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'; return a; };
+    const arrow = () => { const a = el('span', 'td-arrow'); a.setAttribute('role', 'img'); a.setAttribute('aria-label', 'to'); a.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9.3 6.7 14.6 12l-5.3 5.3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'; return a; };
     route.append(el('span', 'td-from-who', fromName));
     (Array.isArray(task.route) ? task.route : []).forEach((id) => route.append(arrow(), el('span', 'td-was', labelOf(id))));
     route.append(arrow(), el('span', 'td-to-who', toName));
@@ -1138,7 +1143,10 @@
     dated.append(el('span', 'td-when', t.at ? dateText(new Date(t.at), 'en-GB', { day: 'numeric', month: 'short' }) : ''));
     // How long an open task has waited, from the third day on, so nothing is quietly forgotten.
     const waited = Math.floor((Date.now() - Date.parse(t.at || 0)) / 86400000);
-    if (!t.done && waited >= 2 && waited < 400) dated.append(el('span', `td-waiting${waited >= 7 ? ' is-long' : ''}`, `Open ${waited} days`));
+    // An agent's own task to NIEC (round 2, research idea 5): NIEC's response time from the saved dates in its place ("Answered in 5 hours").
+    const said = t.reply && window.CardFields && window.CardFields.agentReply ? window.CardFields.agentReply(t.reply) : null;
+    if (said) dated.append(el('span', `td-reply${said.waiting ? ' is-waiting' : ' is-answered'}`, said.text));
+    else if (!t.done && waited >= 2 && waited < 400) dated.append(el('span', `td-waiting${waited >= 7 ? ' is-long' : ''}`, `Open ${waited} days`));
     if (t.editedAt) { const ed = el('span', 'td-edited', 'Edited'); ed.title = `Changed by ${t.editedBy || 'someone'}, ${when(t.editedAt)}`; dated.append(ed); }
     if (t.done) dated.append(el('span', 'td-donemark', t.doneBy ? `Done by ${t.doneBy}` : 'Done'));
     route.append(dated);

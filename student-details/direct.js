@@ -186,6 +186,27 @@ const agreementsOf = (u) => (Array.isArray(u.agreements) ? u.agreements : []).fi
 // The commission structure of each intake (answer 72, 10 Dec 2026; commission-structure.js): kept on the record, never sent to a team
 // (partner-access.js), and only when there is one, so an older record reads exactly as before.
 const structuresOf = (u) => { const list = require('./commission-structure').cleanStructures(u && u.commissionStructures); return list.length ? { commissionStructures: list } : {}; };
+// An agent's Commission share (answer 76.5, 10 Dec 2026): the percent of NIEC's commission the agent gets (80 = 80% to the agent, 20% to
+// the head office), set by Admin only on the agent's card. Kept only when set, so an older record reads exactly as before.
+const shareOk = (v) => typeof v === 'number' && Number.isFinite(v) && v > 0 && v <= 100 && Math.round(v * 100) === v * 100;
+// An agent's account manager at NIEC (answers 80.2 and 84, 10 Dec 2026): the person NIEC names for the agent (name, phone, email, WhatsApp, each
+// optional), set by Admin or the Manager on the agent's card and shown on the agent's Today. Kept only when set.
+const contactStr = (v, max) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f]+/g, ' ').trim().slice(0, max) : '');
+function cleanContact(c) {
+  if (!c || typeof c !== 'object') return null;
+  const out = { name: contactStr(c.name, 80), phone: contactStr(c.phone, 40), email: contactStr(c.email, 160).toLowerCase(), whatsapp: contactStr(c.whatsapp, 40) };
+  if (!out.name && !out.phone && !out.email && !out.whatsapp) return null;
+  return { ...out, at: contactStr(c.at, 40), by: contactStr(c.by, 120) };
+}
+const contactOf = (u) => { const c = u && cleanContact(u.niecContact); return c ? { niecContact: c } : {}; };
+// Answer 81 (10 Dec 2026): an agent's payments record (agentPayments: { earned, paid, requests }), checked by agent-sic.js and kept on
+// the card as given. Kept only when set, so an older record reads exactly as before; an edit of the card's details keeps it.
+const EXTRA_KEYS = ['agentPayments'];
+// Answer 82 (10 Dec 2026): the student sign-up link of answer 81 is removed. An old signupLink stored on an agent is neither read nor
+// sent anywhere; an edit of the card's details keeps it as stored (no migration).
+const keptOf = (u) => (u && u.signupLink && typeof u.signupLink === 'object' && !Array.isArray(u.signupLink) ? { signupLink: u.signupLink } : {});
+const extrasOf = (u) => Object.fromEntries(EXTRA_KEYS.filter((k) => u && u[k] && typeof u[k] === 'object' && !Array.isArray(u[k])).map((k) => [k, u[k]]));
+const shareOf = (u) => (u && shareOk(u.commissionShare) ? { commissionShare: u.commissionShare, ...(typeof u.commissionShareAt === 'string' ? { commissionShareAt: u.commissionShareAt.slice(0, 40) } : {}), ...(typeof u.commissionShareBy === 'string' ? { commissionShareBy: u.commissionShareBy.slice(0, 120) } : {}) } : {});
 const full = (u) => ({ ...clean(u, u), agreements: agreementsOf(u), ...structuresOf(u), id: u.id, updatedAt: u.updatedAt, updatedBy: u.updatedBy || '' });
 const summary = (u) => ({
   id: u.id, name: u.name, status: u.status, type: u.type, via: u.via,
@@ -215,11 +236,17 @@ function createDirect(dir, {
   clean: cleanOne = clean, summary: summaryOf = summary, what = 'university',
   // Answer 74: every file of a Partner University is a PDF (agreements and commission structures); B2B partners pass false.
   pdfOnly = true,
+  // A check of a new name ('' when it is fine): agents refuse the words Student Recruit 360 itself uses (shared/agent-names.js).
+  nameProblem = () => '',
+  // The key two names are the same by ('' when a name has none). Agents pass the key their students are matched by (agent-portal.js),
+  // so a card is never named so like another that its logins would see that agent's students (the review of 10 Dec 2026, second round).
+  nameKey = () => '',
 } = {}) {
+  const sameName = (a, b) => { if (a.toLowerCase() === b.toLowerCase()) return true; const k = nameKey(a); return Boolean(k) && nameKey(b) === k; };
   const file = path.join(dir, storeFile);
-  const full = (u) => ({ ...cleanOne(u, u), agreements: agreementsOf(u), ...structuresOf(u), id: u.id, updatedAt: u.updatedAt, updatedBy: u.updatedBy || '' });
+  const full = (u) => ({ ...cleanOne(u, u), agreements: agreementsOf(u), ...structuresOf(u), ...shareOf(u), ...contactOf(u), ...extrasOf(u), id: u.id, updatedAt: u.updatedAt, updatedBy: u.updatedBy || '' });
   // The list (speed, 10 Dec 2026): a summary never shows the commission tables, so they are not worked out for it.
-  const forList = (u) => ({ ...cleanOne(u, u), agreements: agreementsOf(u), id: u.id, updatedAt: u.updatedAt, updatedBy: u.updatedBy || '' });
+  const forList = (u) => ({ ...cleanOne(u, u), agreements: agreementsOf(u), ...shareOf(u), ...contactOf(u), id: u.id, updatedAt: u.updatedAt, updatedBy: u.updatedBy || '' });
   let cache = null; // { mtimeMs, size, data }
   // The portal password is sealed in the file (the owner, 28 Nov 2026) and open in memory, so every page and the Thursday refresh read
   // it as before. One that cannot be opened (the key file is missing) stays sealed: it is never emptied.
@@ -275,7 +302,8 @@ function createDirect(dir, {
       const data = load();
       const cleaned = properNames(cleanOne({ name }));
       if (!cleaned.name) return { error: `Please enter the ${what} name.` };
-      if (data.universities.some((u) => u.name.toLowerCase() === cleaned.name.toLowerCase())) return { error: `That ${what} is already in the list.` };
+      { const problem = nameProblem(cleaned.name); if (problem) return { error: problem }; }
+      if (data.universities.some((u) => sameName(u.name, cleaned.name))) return { error: `That ${what} is already in the list.` };
       if (data.universities.length >= LIMITS.items) return { error: 'The list is full.' };
       const uni = { ...cleaned, id: newId(), updatedAt: now().toISOString(), updatedBy: by };
       write({ ...data, universities: [...data.universities, uni] });
@@ -286,12 +314,14 @@ function createDirect(dir, {
       const i = data.universities.findIndex((u) => u.id === id);
       if (i === -1) return { error: `No such ${what}.` };
       const cleaned = properNames(cleanOne(input, data.universities[i]), data.universities[i]);
-      if (data.universities.some((u, k) => k !== i && u.name.toLowerCase() === cleaned.name.toLowerCase())) return { error: `Another ${what} already has that name.` };
+      if (cleaned.name !== data.universities[i].name) { const problem = nameProblem(cleaned.name); if (problem) return { error: problem }; }
+      // The key is asked of a new name only: two cards already that alike (from before) can still be edited.
+      { const renamed = cleaned.name !== data.universities[i].name; const twin = data.universities.find((u, k) => k !== i && (renamed ? sameName(u.name, cleaned.name) : u.name.toLowerCase() === cleaned.name.toLowerCase())); if (twin) return { error: twin.name.toLowerCase() === cleaned.name.toLowerCase() ? `Another ${what} already has that name.` : `That name reads as ${twin.name}, already in the list. Choose a name that is clearly different.` }; }
       // Set to Ended here (the Status box of B2B Partners and Agents): the day and who are noted, as Stop working with does, when it
       // becomes Ended (an old Ended record with no note is not given one now, with a day that would not be true).
       if (cleaned.status === 'Ended' && data.universities[i].status !== 'Ended') Object.assign(cleaned, { endedAt: now().toISOString(), endedBy: str(by, 120) });
       const universities = [...data.universities];
-      universities[i] = { ...cleaned, agreements: agreementsOf(data.universities[i]), ...structuresOf(data.universities[i]), id, updatedAt: now().toISOString(), updatedBy: by };
+      universities[i] = { ...cleaned, agreements: agreementsOf(data.universities[i]), ...structuresOf(data.universities[i]), ...shareOf(data.universities[i]), ...contactOf(data.universities[i]), ...extrasOf(data.universities[i]), ...keptOf(data.universities[i]), id, updatedAt: now().toISOString(), updatedBy: by };
       write({ ...data, universities });
       return { university: full(universities[i]) };
     },
@@ -324,14 +354,14 @@ function createDirect(dir, {
     },
     // Puts back the whole list from a backup. An agreement whose file is no longer on disk is dropped from the page.
     // Every record as it is kept in the file: the portal passwords sealed (for the daily backups, so they hold no password as typed).
-    sealedAll() { return load().universities.map(full).map(sealed); },
+    sealedAll() { return load().universities.map((u) => ({ ...full(u), ...keptOf(u) })).map(sealed); },
     // Records from a backup, with their sealed passwords opened (to show a backup's page).
     openAll(list) { return (Array.isArray(list) ? list : []).map(opened); },
     restoreAll(universities) {
       if (!Array.isArray(universities)) return { error: 'The backup has no Partner Universities in it.' };
       const restored = universities.filter((u) => u && /^[a-f0-9]{12}$/.test(u.id) && u.name).map((u) => {
         const kept = full(opened(u));
-        return { ...kept, agreements: kept.agreements.filter((a) => a.ext && fs.existsSync(path.join(filesDir(kept.id), a.id + a.ext))) };
+        return { ...kept, ...keptOf(u), agreements: kept.agreements.filter((a) => a.ext && fs.existsSync(path.join(filesDir(kept.id), a.id + a.ext))) };
       });
       write({ ...load(), universities: restored });
       return { count: restored.length };
@@ -346,6 +376,43 @@ function createDirect(dir, {
       const { commissionStructures, ...rest } = data.universities[i];
       const universities = [...data.universities];
       universities[i] = { ...rest, ...(kept.length ? { commissionStructures: kept } : {}), updatedAt: now().toISOString(), updatedBy: by };
+      write({ ...data, universities });
+      return { university: full(universities[i]) };
+    },
+    // An agent's Commission share (answer 76.5): a percent above 0 and at most 100 (two decimals at most), or null to clear it.
+    setCommissionShare(id, value, by) {
+      const data = load();
+      const i = data.universities.findIndex((u) => u.id === id);
+      if (i === -1) return { error: `No such ${what}.` };
+      if (value !== null && !shareOk(value)) return { error: 'Write the share as a percent above 0 and at most 100, for example 80.' };
+      const { commissionShare, commissionShareAt, commissionShareBy, ...rest } = data.universities[i];
+      const universities = [...data.universities];
+      universities[i] = { ...rest, ...(value === null ? {} : { commissionShare: value, commissionShareAt: now().toISOString(), commissionShareBy: str(by, 120) }), updatedAt: now().toISOString(), updatedBy: by };
+      write({ ...data, universities });
+      return { university: full(universities[i]) };
+    },
+    // An agent's account manager at NIEC (answers 80.2 and 84): { name, phone, email, whatsapp }, or null to clear it.
+    setNiecContact(id, contact, by) {
+      const data = load();
+      const i = data.universities.findIndex((u) => u.id === id);
+      if (i === -1) return { error: `No such ${what}.` };
+      const c = contact === null ? null : cleanContact(contact);
+      const { niecContact, ...rest } = data.universities[i];
+      const universities = [...data.universities];
+      universities[i] = { ...rest, ...(c ? { niecContact: { ...c, at: now().toISOString(), by: str(by, 120) } } : {}), updatedAt: now().toISOString(), updatedBy: by };
+      write({ ...data, universities });
+      return { university: full(universities[i]) };
+    },
+    // Answer 81: an agent's payments record (EXTRA_KEYS), already checked by agent-sic.js; null takes it off.
+    // `quiet`: the card's "updated by" stays as it was.
+    setAgentExtra(id, key, value, by, { quiet = false } = {}) {
+      if (!EXTRA_KEYS.includes(key)) return { error: 'Not a part of the card.' };
+      const data = load();
+      const i = data.universities.findIndex((u) => u.id === id);
+      if (i === -1) return { error: `No such ${what}.` };
+      const { [key]: _old, ...rest } = data.universities[i];
+      const universities = [...data.universities];
+      universities[i] = { ...rest, ...(value && typeof value === 'object' ? { [key]: value } : {}), ...(quiet ? {} : { updatedAt: now().toISOString(), updatedBy: by }) };
       write({ ...data, universities });
       return { university: full(universities[i]) };
     },

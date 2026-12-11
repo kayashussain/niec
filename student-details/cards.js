@@ -137,6 +137,7 @@ function normalize(raw) {
     options: (Array.isArray(c.options) ? c.options : []).filter((o) => o && o.id && (o.university || o.course)).slice(0, LIMITS.options),
     messages: (Array.isArray(c.messages) ? c.messages : []).filter((m) => m && m.id).slice(-LIMITS.messages),
     // Tasks given to a team about this student: { id, team, text, by, at, done, doneBy, doneAt, comments: [{ id, by, at, text }] }
+    // (a task for the student's agent has team 'agent' and `agent`, the agent card's id: answer 80.1)
     // (older tasks may also have `due`, the date they were once given with, no longer shown). A task handed on has `route`: the teams
     // it was with before, oldest first, and a comment with `handoff: { from, to }` for each hand-on.
     tasks: (Array.isArray(c.tasks) ? c.tasks : []).filter((t) => t && t.id && t.team && t.text).slice(-LIMITS.tasks),
@@ -520,7 +521,10 @@ function createCards(dir, { now = () => new Date(), store = createFileStore(dir,
         const f = input && input.offerFor && typeof input.offerFor === 'object' ? input.offerFor : null;
         const day = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? String(v) : '');
         const offerFor = f && str(f.university, 160) ? { university: str(f.university, 160), course: str(f.course, 300), intake: str(f.intake, 80), applied: day(f.applied) } : null;
-        task = { id: newId(), team, text, ...(tag ? { tag } : {}), ...(app ? { app } : {}), ...(offerFor ? { offerFor } : {}), priority, by: by || '', at: stamp, done: false, doneBy: '', doneAt: '', comments: [] };
+        // A task for the student's agent (answer 80.1, 10 Dec 2026): team 'agent' and the agent card's id, so only that agent sees it.
+        const agent = team === 'agent' && /^[a-f0-9]{12}$/.test(String(input && input.agent)) ? input.agent : '';
+        if (team === 'agent' && !agent) return { error: 'Choose the agent.' };
+        task = { id: newId(), team, ...(agent ? { agent } : {}), text, ...(tag ? { tag } : {}), ...(app ? { app } : {}), ...(offerFor ? { offerFor } : {}), priority, by: by || '', at: stamp, done: false, doneBy: '', doneAt: '', comments: [] };
         card.tasks = [...card.tasks, task].slice(-LIMITS.tasks);
       });
       return out.error ? out : { ...out, task };

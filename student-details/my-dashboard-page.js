@@ -253,7 +253,9 @@
     // "J26 S26 J27" under bars with no numbers: pointing at them says each intake in full with its number (polish, 10 Dec 2026).
     if (names) box.title = names.map((n, i) => `${n}: ${num(values[i])}`).join(' · ');
     const words = el('em');
-    labels.forEach((l) => words.append(el('span', '', l)));
+    // The intake names are drawn from data-glyph (canvas-dashboard.css), so they stay out of the figure's name: the bars are a
+    // picture beside the figure (aria-hidden), and their words are not part of what a voice user says (round 10, label in name).
+    labels.forEach((l) => { const w = el('span', ''); w.dataset.glyph = l; words.append(w); });
     box.append(svg, words);
     return box;
   }
@@ -269,17 +271,19 @@
       ['offers', m.offers, 'Offers', `${count(m.offered, 'student')} with an offer`],
       ['mocks', m.mocked, 'Mock interviews', 'Students prepared'],
       ['passed', m.passed, 'Interviews passed', `Of ${count(m.fin, 'final interview')}`],
-      ['payments', m.paid, 'Deposits paid', 'Payment Date saved'], // decision 2: the saved date is the event, as on board B2
+      // Board B2's words for a branch (6 Dec 2026, decision 2); an agent reads no field name in capitals (round 10). Review 11.
+      ['payments', m.paid, 'Deposits paid', forAgent ? 'Payment date saved' : 'Payment Date saved'], // decision 2: the saved date is the event, as on board B2
       ['cas', m.cas, 'CAS received', m.students ? `${P(pctOf(m.cas, m.students))} of students` : 'No students yet'], // never "- of students" (full check, branches 9)
       ['visas', m.visas, 'Visas received', m.visaNo ? `${num(m.visaNo)} refused` : 'None refused'],
     ];
     const KEY = { students: 'students', applications: 'applications', offers: 'offers', mocks: 'mocked', passed: 'passed', payments: 'paid', cas: 'cas', visas: 'visas' };
     const strip = el('div', 'bd-strip');
     list.forEach(([key, value, label, note]) => {
-      const inner = [el('span', 'bd-fig-label', label), el('b', '', num(value)), el('small', '', note)];
-      if (trend.length > 1) inner.push(miniBars(trend.map((i) => i.m[KEY[key]] || 0), trend.map((i) => shortLabel(i.label)), trend.map((i) => intakeName(i.label))));
+      // Spaces between the words (the figure is a flex box, so nothing on screen moves): "Students 3 In this intake".
+      const inner = [el('span', 'bd-fig-label', label), ' ', el('b', '', num(value)), ' ', el('small', '', note)];
+      if (trend.length > 1) inner.push(' ', miniBars(trend.map((i) => i.m[KEY[key]] || 0), trend.map((i) => shortLabel(i.label)), trend.map((i) => intakeName(i.label))));
       if (!it.people) { const box = el('div', `bd-fig bd-fig-${key}`); box.append(...inner); strip.append(box); return; }
-      const box = h('button', { type: 'button', class: `bd-fig bd-fig-${key}`, title: `${label}: show who`, 'aria-label': `${label}: ${value}. Show who` });
+      const box = h('button', { type: 'button', class: `bd-fig bd-fig-${key}`, title: `${label}: show who`, 'aria-label': `${label}: ${num(value)}. ${note}. Show who` }); // every word drawn on it (round 10, label in name)
       box.append(...inner);
       box.addEventListener('click', () => sheet(label, (body, kept) => listBody(body, kept, BEHIND[key](it.people))));
       strip.append(box);
@@ -400,7 +404,7 @@
   // One line for each university the branch applied to, ending with the intake's own total.
   function universitiesCard(it) {
     const m = it.m;
-    const c = card(`Universities · ${intakeName(it.label)}`, 'One line for each university the branch applied to. A student who applies to three universities is three applications, one at each, however many courses they chose there. Offer rate: offers divided by applications. Pass rate: passed divided by final interviews. Visa rate: received divided by visas decided.', 'bd-card');
+    const c = card(`Universities · ${intakeName(it.label)}`, `One line for each university ${forAgent ? '' : 'the branch '}applied to. A student who applies to three universities is three applications, one at each, however many courses they chose there. Offer rate: offers divided by applications. Pass rate: passed divided by final interviews. Visa rate: received divided by visas decided.`, 'bd-card');
     const rows = it.universities.map((u) => ({ cells: [cell(el('b', '', u.name)), cell(String(u.applications)), cell(String(u.offers)), cell(ratePill(u.offerRate)), cell(String(u.fin)), cell(String(u.passed)), cell(ratePill(u.passRate)), cell(String(u.lodged)), cell(String(u.visas)), cell(ratePill(u.visaRate))] }));
     if (!rows.length) { c.append(el('p', 'md-quiet', 'No application has been made yet.')); return c; }
     rows.push({ cls: 'is-total', cells: [cell(el('b', '', 'All universities')), cell(String(m.applications)), cell(String(m.offers)), cell(ratePill(m.offerRate)), cell(String(m.fin)), cell(String(m.passed)), cell(ratePill(m.passRate)), cell(String(m.lodged)), cell(String(m.visas)), cell(ratePill(m.visaRate))] });
@@ -526,14 +530,17 @@
   }
 
   let drawAll = () => {};
+  // An agent's Dashboard is a branch's page (answer 84); only its own words differ (review 11: the branch keeps its words).
+  let forAgent = false;
   function branchPage(d, page) {
     const draw = () => {
+      forAgent = !!d.agent;
       // The tabs are newest first by the intake's start; the page opens on the current intake (the newest sheet), as Today does.
       const it = d.branch.intakes.find((i) => i.name === chosen) || d.branch.intakes.find((i) => i.current) || d.branch.intakes[0];
       const head = el('header', 'tda-top bd-top');
       const words = el('div', 'bd-top-words');
       // Board B2 (6 Dec 2026): "<Branch name> · its own students"; the chosen intake is the tab that is on.
-      words.append(el('span', 'tda-date', `${d.branch.branchName || d.title} · its own students`), el('h1', '', 'Dashboard'));
+      words.append(el('span', 'tda-date', `${d.branch.branchName || d.title} · ${d.agent ? 'your students' : 'its own students'}`), el('h1', '', 'Dashboard'));
       head.append(words);
       if (d.branch.intakes.length > 1) {
         const seg = el('div', 'tda-seg');
@@ -549,6 +556,11 @@
       const two = el('div', 'bd-two');
       two.append(funnelCard(it), ratiosCard(it));
       const out = [head, figures(it, d.branch.intakes), two, chartCard(d.branch), universitiesCard(it), growthCard(it)];
+      // An agent (round 2, research idea 3): what waits on the agent itself, every open intake, under the heading.
+      if (d.agent && window.AgentWaiting) out.splice(1, 0, window.AgentWaiting.box(d.waitingOnYou, { wide: true }));
+      // Round 6: Closing soon, the apply-by dates of the next 21 days for the agent's own students (every intake; nothing when none).
+      const soon = d.agent && window.AgentWaiting && window.AgentWaiting.closing ? window.AgentWaiting.closing(d.closingSoon, { wide: true }) : null;
+      if (soon) out.splice(2, 0, soon);
       // The branch's Needs attention for the chosen intake only (its own students of that intake), so it and the figures describe
       // the same students (6 Dec 2026).
       if (it.todo && it.todo.length) out.splice(2, 0, todoCard(it.todo));

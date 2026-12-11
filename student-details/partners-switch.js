@@ -82,6 +82,18 @@
       const own = (t.page || t.id) === here;
       if (own) ownBadge = a.querySelector('.pt-n');
       get(t.api, own).then((d) => { const n = own && ownCount !== null ? ownCount : count(d); show(a.querySelector('.pt-n'), n); if (n !== null) { counts[t.id] = n; line(); } });
+      // Round 13 (11 Dec 2026): the Agents tab says when an agent's registration waits for approval ("1 waiting"), for those who may
+      // decide it (the server answers them only); nothing else changes.
+      if (t.id === 'agents' && access.agents === 'full') {
+        fetch('/api/agent-requests/waiting', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((d) => {
+          if (!d || !d.waiting) return;
+          const w = document.createElement('span');
+          w.className = 'pt-wait';
+          w.textContent = `${d.waiting} waiting`;
+          a.append(w);
+          a.title = `${t.hint}. ${d.waiting} registration${d.waiting === 1 ? '' : 's'} waiting for approval`;
+        }).catch(() => {});
+      }
     }
     place();
   });

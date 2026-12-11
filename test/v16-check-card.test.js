@@ -233,7 +233,7 @@ test('in the browser: printing the card, the Profile badge, Timeline days, Detai
   await page.goto('/student?id=cas1');
   await page.waitForSelector('#sc-tab-payment');
   await openTab(page, page, 'payment');
-  const money = await page.locator('.lg-money').textContent();
+  const money = await page.locator('.lg-payment').textContent(); // the four parts, then Net Fee, Paid and Remaining (their own list since 11 Dec 2026)
   assert.ok(money.includes('£15,000.00') && money.includes('£5,000.00') && money.includes('£10,000.00'), money);
   await openTab(page, page, 'visa');
   const diff = await page.locator('.nc-diff').first().textContent();
@@ -255,7 +255,7 @@ test('in the browser: printing the card, the Profile badge, Timeline days, Detai
     return {
       buttons: shown('#view .btn') || shown('#view .nc-btn') || shown('#view .nc-link'), note: shown('.nc-compose'), foot: false, skip: shown('.niec-skip'), reach: shown('.nc-reach'),
       tabsInside: [...document.querySelectorAll('.nc-tab')].every((b) => b.getBoundingClientRect().right <= strip.right + 1 && b.getClientRects().length > 0),
-      remaining: document.querySelector('.lg-money').textContent.includes('Remaining'),
+      remaining: document.querySelector('.lg-payment .nc-money-sum').textContent.includes('Remaining'),
     };
   });
   assert.deepStrictEqual(paper, { buttons: false, note: false, foot: false, skip: false, reach: false, tabsInside: true, remaining: true });

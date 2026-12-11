@@ -28,7 +28,7 @@
 // (which showed the page in the plain look for a moment first). A changed sheet gets a new fingerprint and is fetched again.
 (function () {
   const STYLE_VERSION = { apple: 'asqgoHN84q', dark: 'Sa4xE4ReIf' }; // written by scripts/build-dark.js
-  const CHROME_VERSION = 'ZCiX5MREiT'; // written by scripts/build-chrome.js
+  const CHROME_VERSION = 'cRmjL82YFT'; // written by scripts/build-chrome.js
   window.Sr360StyleHref = { apple: '/apple.css?v=' + STYLE_VERSION.apple, dark: '/dark.css?v=' + STYLE_VERSION.dark, chrome: '/chrome.css?v=' + CHROME_VERSION };
 })();
 
@@ -182,9 +182,9 @@
   header.innerHTML = `
     <button type="button" class="niec-toggle" aria-label="Fold the menu" aria-expanded="true" title="Fold the menu"><span class="niec-fold-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path class="niec-fold-one" d="M15 6l-6 6 6 6"/><path class="niec-fold-two" d="M11 6l-6 6 6 6M19 6l-6 6 6 6"/></svg></span><span class="niec-fold-lbl">Fold the menu</span></button>
     <a class="niec-brand" href="/today" title="Home" id="niecHome" aria-label="Student Recruit 360 home">
-      <span class="niec-sr" aria-hidden="true">SR</span><span class="niec-brand-name">Student Recruit 360</span>
+      <span class="niec-sr" aria-hidden="true" data-glyph="SR"></span><span class="niec-brand-name">Student Recruit 360</span>
     </a>
-    <button type="button" class="niec-search" aria-label="Search a student or go to a page" title="Search a student or go to a page"><span class="niec-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4"/></svg></span><span class="niec-search-lbl">Search</span><kbd class="niec-kbd" aria-hidden="true">Ctrl K</kbd></button>
+    <button type="button" class="niec-search" aria-label="Search a student or go to a page" title="Search a student or go to a page"><span class="niec-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4"/></svg></span><span class="niec-search-lbl">Search</span> <kbd class="niec-kbd" aria-hidden="true" data-glyph="Ctrl K"></kbd></button>
     <button type="button" class="niec-burger" aria-expanded="false" aria-controls="niecNav"><span class="niec-burger-ico" aria-hidden="true"></span><span class="niec-burger-lbl">Menu</span></button>
     <nav class="niec-nav" id="niecNav" aria-label="Pages"></nav>
     <div class="niec-account"></div>`;
@@ -277,7 +277,7 @@
   let paletteLinks = [];
   // The Search button at the top of the menu (the approved menu design, 6 Dec 2026) opens the same quick search as Ctrl K (Cmd K on a Mac).
   const searchBtn = header.querySelector('.niec-search');
-  if (/Mac|iPhone|iPad/.test(navigator.platform || '')) searchBtn.querySelector('.niec-kbd').textContent = '⌘K';
+  if (/Mac|iPhone|iPad/.test(navigator.platform || '')) searchBtn.querySelector('.niec-kbd').dataset.glyph = '⌘K';
   searchBtn.addEventListener('click', () => { if (!document.querySelector('.fly-pal-back') && paletteLinks.length) palette(paletteLinks); });
   document.addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); if (!document.querySelector('.fly-pal-back') && paletteLinks.length) palette(paletteLinks); }
@@ -301,13 +301,20 @@
     // A student's own login: nothing (version 1.1, the owner, 29 Nov 2026: no student access; such a login is refused anyway).
     student: [],
     branch: [['today', '/today', 'Today'], ['dashboard', '/my-dashboard', 'Dashboard'], ['sheet', '/students', 'All Students'], ['bulkadd', '/bulk-add', 'Add many students'], ['factfile', '/universities', 'Universities']],
+    // Business Development (answer 76): the agents' students, its Dashboard of the agents and its own view of Partners.
+    bd: [['today', '/today', 'Today'], ['dashboard', '/bd/dashboard', 'Dashboard'], ['sheet', '/students', 'All Students'], ['partners', '/bd/partners', 'Partners'], ['factfile', '/universities', 'Universities']],
+    // An agent's own login (answer 76): its own pages; Commission and My team are the owner's (render below).
+    // Answer 84: Today, Dashboard and All Students are the portal's own pages, as a branch has them, at the same addresses.
+    agent: [['today', '/today', 'Today'], ['dashboard', '/my-dashboard', 'Dashboard'], ['sheet', '/students', 'All Students'], ['bookings', '/agent/booking', 'Booking'], ['factfile', '/universities', 'Universities'], ['commission', '/agent/commission', 'Commission'], ['team', '/agent/team', 'My team']],
   };
   // The menu of an account: Admin and Manager have their own; a team gets the pages its work needs (a branch adds students, the Follow-up Team follows up).
   const kindOf = (me) => {
     if (me.role === 'student') return 'student';
+    if (me.role === 'agent') return 'agent';
     const deps = me.departments || [];
     if (me.role === 'admin' || me.role === 'manager') return me.role; // the Manager has Admin's menu, teams or not (version 1.6)
-    if (deps.some((d) => !['application', 'mock', 'followup'].includes(d))) return 'branch';
+    if (deps.length && deps.every((d) => d === 'bd')) return 'bd';
+    if (deps.some((d) => !['application', 'mock', 'followup', 'bd'].includes(d))) return 'branch';
     return deps.includes('followup') ? 'followup' : 'staff';
   };
 
@@ -331,7 +338,7 @@
   // The pages a person may open besides their own. Partners (the same rules as student-details/partner-access.js) is in Admin's and the
   // Manager's own menu only (answer 72, 10 Dec 2026); no team has it.
   function sharedLinks(me) {
-    if (me.role === 'student') return { before: [], after: [] };
+    if (me.role === 'student' || me.role === 'agent') return { before: [], after: [] };
     // Interview guidelines, in place of Mock interviews (the owner, 26 Nov 2026), for every team to read (the owner, 27 Nov 2026).
     const after = [['guidelines', '/interview-guidelines', 'Interview guidelines']];
     // Mock interview guides were taken out of the portal (the owner, 28 Nov 2026).
@@ -363,7 +370,7 @@
   const ownTeamBranch = (me) => {
     if (!me || me.role === 'admin' || me.role === 'manager') return false;
     const deps = me.departments || [];
-    const branch = (d) => !['application', 'mock', 'followup'].includes(d);
+    const branch = (d) => !['application', 'mock', 'followup', 'bd'].includes(d); // Business Development is no branch (answer 76)
     return me.taskTeam ? branch(me.taskTeam) && deps.includes(me.taskTeam) : deps.length > 0 && deps.every(branch);
   };
   // The same for the Mock Team (the server's ownTeamMock): Today, Bookings, All Students, Universities and Interview guidelines, with no
@@ -393,6 +400,9 @@
     events: chromeSvg('<path d="M3 10v4l11 5V5zM14 8a4 4 0 0 1 0 8"/>'),
     users: chromeSvg('<path d="M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"/>'),
     activity: chromeSvg('<path d="M3 12h4l3-8 4 16 3-8h4"/>'),
+    // An agent's own pages (answer 76): Commission (a percent sign in a circle) and My team (a person with a plus).
+    commission: chromeSvg('<path d="M3 12a9 9 0 1 0 18 0 9 9 0 0 0-18 0M9 15l6-6M9.5 9.5h.01M14.5 14.5h.01"/>'),
+    team: chromeSvg('<path d="M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM3 21a7 7 0 0 1 12-4.9M19 14v6M16 17h6"/>'),
   });
   const PAL_PERSON = chromeSvg('<path d="M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"/>'); // a student in the quick search
   function render(me) {
@@ -404,12 +414,17 @@
     // The look of each kind of account (NiecApple.on above): the Application Team, the Mock Team, the Follow-up Team, Admin, the Manager,
     // a branch, and anyone else ('all', a person in more than one team). Every kind is in the Chrome look; the kind picks the touches.
     const branchOwn = ownTeamBranch(me);
-    if (window.NiecApple) { if (appOwn) window.NiecApple.on(); else if (mockOwn) window.NiecApple.on('mock'); else if (fuOwn) window.NiecApple.on('follow'); else if (me.role === 'admin') window.NiecApple.on('admin'); else if (me.role === 'manager') window.NiecApple.on('manager'); else window.NiecApple.on(branchOwn ? (location.pathname === '/today' ? 'today' : 'branch') : 'all'); }
+    // An agent's pages are a branch's (answer 84).
+    if (window.NiecApple && me.role === 'agent') window.NiecApple.on(location.pathname === '/today' ? 'today' : 'branch');
+    // Business Development's Today in the teams' canvas look (round 3 of the agent portal: it opened in the old Chrome blue); its other
+    // pages keep the look of a person in more than one team ('all'), as before.
+    else if (window.NiecApple && kindOf(me) === 'bd' && location.pathname === '/today') window.NiecApple.on('today');
+    else if (window.NiecApple) { if (appOwn) window.NiecApple.on(); else if (mockOwn) window.NiecApple.on('mock'); else if (fuOwn) window.NiecApple.on('follow'); else if (me.role === 'admin') window.NiecApple.on('admin'); else if (me.role === 'manager') window.NiecApple.on('manager'); else window.NiecApple.on(branchOwn ? (location.pathname === '/today' ? 'today' : 'branch') : 'all'); }
     const own = fuOwn ? [['sheet', '/students', 'All Students'], ['factfile', '/universities', 'Universities']]
       // A branch (the owner, 26 Nov 2026): no Add many students and no Follow-up in its menu; Interview guidelines to read (27 Nov 2026).
       : branchOwn ? [...LINKS.branch.filter(([id]) => !['bulkadd', 'bulk'].includes(id)), ['guidelines', '/interview-guidelines', 'Interview guidelines']]
       : mockOwn ? [['today', '/today', 'Today'], ['bookings', '/bookings', 'Bookings'], ['sheet', '/students', 'All Students'], ['factfile', '/universities', 'Universities'], ['guidelines', '/interview-guidelines', 'Interview guidelines']]
-        : (LINKS[kindOf(me)] || []).filter(([id]) => !(appOwn && id === 'dashboard'));
+        : (LINKS[kindOf(me)] || []).filter(([id]) => !(appOwn && id === 'dashboard') && !(me.role === 'agent' && ['commission', 'team'].includes(id) && me.agentOwner !== true));
     const shared0 = sharedLinks(me);
     const extra = mockOwn || branchOwn ? { before: [], after: [] } :appOwn ? { before: shared0.before.filter(([id]) => id !== 'partners'), after: shared0.after } : shared0;
     // Partners goes before Events and marketing where the menu has it, so the Manager's menu is in Admin's order (the owner, 3 Dec 2026),
@@ -458,16 +473,16 @@
     const initials = String(me.name || '?').split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
     const account = header.querySelector('.niec-account');
     account.innerHTML = `
-      <button type="button" class="niec-account-btn" aria-haspopup="menu" aria-expanded="false" aria-label="Account menu for ${esc(me.name)}">
-        <span class="niec-avatar" aria-hidden="true">${esc(initials)}</span>
-        <span class="niec-account-text"><span class="niec-account-name" title="${esc(me.name)}">${esc(me.name)}</span><span class="niec-account-role" title="${esc(me.roleLabel)}">${esc(me.roleLabel)}</span></span>
+      <button type="button" class="niec-account-btn" aria-haspopup="menu" aria-expanded="false" aria-label="Account menu for ${esc(me.name)}${me.roleLabel ? `, ${esc(me.roleLabel)}` : ''}">
+        <span class="niec-avatar" aria-hidden="true" data-glyph="${esc(initials)}"></span>
+        <span class="niec-account-text"><span class="niec-account-name" title="${esc(me.name)}">${esc(me.name)}</span> <span class="niec-account-role" title="${esc(me.roleLabel)}">${esc(me.roleLabel)}</span></span>
         <span class="niec-caret" aria-hidden="true">${ICONS['chevron-up']}</span>
       </button>
       <div class="niec-menu" role="menu" hidden>
         <div class="niec-menu-head"><b>${esc(me.name)}</b><span>${esc(me.username)} · ${esc(me.roleLabel)}</span></div>
         ${(ACCOUNT_LINKS[me.role] || []).map(([id, href, label]) => `<a href="${href}" role="menuitem" class="niec-${id}"${id === page ? ' aria-current="page"' : ''}>${esc(label)}${id === 'incentive' ? '<span class="niec-menu-note">Own password</span>' : ''}</a>`).join('')}
-        ${me.role === 'student' ? '' : '<a href="/my-email" role="menuitem" class="niec-mymail">Add email</a>'}
-        ${me.role === 'student' ? '' : '<button type="button" role="menuitem" class="niec-phone">Add phone</button>'}
+        ${me.role === 'student' || me.role === 'agent' ? '' : '<a href="/my-email" role="menuitem" class="niec-mymail">Add email</a>'}
+        ${me.role === 'student' || me.role === 'agent' ? '' : '<button type="button" role="menuitem" class="niec-phone">Add phone</button>'}
         <button type="button" role="menuitem" class="niec-logout">Log out</button>
       </div>`;
     const btn = account.querySelector('.niec-account-btn');
@@ -571,7 +586,7 @@
     .then((me) => {
       if (!me) return;
       // The own team is kept too (the owner, 21 Nov 2026): the menu of someone whose own team is the Application Team depends on it.
-      const fresh = JSON.stringify({ name: me.name, username: me.username, role: me.role, roleLabel: me.roleLabel, departments: me.departments || [], taskTeam: me.taskTeam || '' });
+      const fresh = JSON.stringify({ name: me.name, username: me.username, role: me.role, roleLabel: me.roleLabel, departments: me.departments || [], taskTeam: me.taskTeam || '', ...(me.role === 'agent' ? { agentOwner: me.agentOwner === true } : {}) });
       try { sessionStorage.setItem(MEMORY, fresh); } catch (e) { /* not kept */ }
       if (fresh !== shown) { render(JSON.parse(fresh)); showUnread(); }
     })

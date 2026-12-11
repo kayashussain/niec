@@ -28,6 +28,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { send, sendJSON, safeEqual, clientIp, readJSONBody, writeFileAtomic, describeDevice, isSecureRequest } = require('./server-utils');
 const Teams = require('./teams');
+const AgentNames = require('./agent-names');
 const defaultMailer = require('./mailer');
 const COMMON_PASSWORDS = require('./common-passwords');
 
@@ -173,13 +174,20 @@ const sha256 = (s) => crypto.createHash('sha256').update(String(s)).digest('hex'
 
 // Accounts saved before departments existed had one team as their role (role: 'mock'): that becomes a
 // staff member in that one department.
+// Business Development is switched off until the owner asks for it (answer 76.7, 10 Dec 2026): nobody can be in it, so its pages and
+// routes are closed to everyone. SR360_BD=on (the server's environment) switches it on; its code and tests stay ready.
+const bdOn = () => process.env.SR360_BD === 'on';
+const knownDept = (d) => Boolean(DEPARTMENTS[d]) && (d !== 'bd' || bdOn());
 function normalizeUser(raw) {
   // Accounts made while the authenticator existed carry its secret: it is dropped, nothing uses it any more.
   const { totpSecret, totpLastStep, ...u } = raw; // eslint-disable-line no-unused-vars
   if (u.role === 'ceo') return { ...u, role: 'manager', departments: [] }; // the Manager role was first called CEO
-  if (u.role === 'manager') return { ...u, departments: (u.departments || []).filter((d) => DEPARTMENTS[d]) };
-  if (DEPARTMENTS[u.role]) return { ...u, role: 'staff', departments: [u.role] };
-  if (u.role === 'staff') return { ...u, departments: (u.departments || []).filter((d) => DEPARTMENTS[d]) };
+  if (u.role === 'manager') return { ...u, departments: (u.departments || []).filter(knownDept) };
+  if (DEPARTMENTS[u.role]) return { ...u, role: 'staff', departments: knownDept(u.role) ? [u.role] : [] };
+  if (u.role === 'staff') return { ...u, departments: (u.departments || []).filter(knownDept) };
+  // An agent's login (answer 76, 10 Dec 2026): the agent card it belongs to (`agent`, the card's id on Partners > Agents) and whether it
+  // is the agent's owner (the person who registered) or one of the owner's team members.
+  if (u.role === 'agent') return { ...u, departments: [], agent: /^[a-f0-9]{12}$/.test(String(u.agent || '')) ? String(u.agent) : '', agentOwner: u.agentOwner === true };
   return { ...u, departments: [] };
 }
 
@@ -187,6 +195,7 @@ function normalizeUser(raw) {
 function accessLabel(u) {
   if (u.role === 'admin') return 'Admin';
   if (u.role === 'student') return 'Student login (switched off)';
+  if (u.role === 'agent') return u.agentOwner ? 'Agent owner' : 'Agent team member';
   const teams = (u.departments || []).map((d) => DEPARTMENTS[d]);
   if (u.role === 'manager') return ['Manager', ...teams].join(' + ');
   return teams.join(' + ') || 'No team';
@@ -215,14 +224,24 @@ function publicUser(u) {
     label: `${u.name} (${accessLabel(u)})`,
     // A student's own login (the owner, 17 Nov 2026): which student on the sheet it belongs to, for the shortlist.
     ...(u.role === 'student' ? { studentRow: typeof u.studentRow === 'string' ? u.studentRow : '' } : {}),
+    // An agent's login (answer 76): which agent, and whether it is the owner (Commission and My team are the owner's).
+    ...(u.role === 'agent' ? { agent: String(u.agent || ''), agentOwner: u.agentOwner === true } : {}),
   };
 }
 
 // Checks the access chosen for a person: the Manager, or staff in one or more departments. Admin can't be
 // chosen, whatever is sent. { role, departments } or { error }.
-function parseAccess(body) {
+// An agent's login (answer 76) names the agent card it belongs to: `agentCard(id)` (the server's) gives that card, or null.
+function parseAccess(body, { agentCard = () => null } = {}) {
   let role = String(body.role || '');
   if (role === 'ceo') role = 'manager';
+  if (role === 'agent') {
+    const id = String(body.agent || '');
+    const card = /^[a-f0-9]{12}$/.test(id) ? agentCard(id) : null;
+    if (!card) return { error: 'Choose which agent this login is for.' };
+    if (card.status === 'Ended') return { error: `${card.name} is under Past agents (Ended): start working with it again on Partners first.` };
+    return { role: 'agent', departments: [], agent: id, agentOwner: body.agentOwner === true };
+  }
   let departments = Array.isArray(body.departments) ? body.departments.map(String) : [];
   if (DEPARTMENTS[role]) { departments = [role]; role = 'staff'; } // the older single-team form
   if (role === 'admin') return { error: "Admin access can't be given to anyone. The Admin account belongs to the owner only." };
@@ -231,6 +250,7 @@ function parseAccess(body) {
   const manager = body.manager === true || role === 'manager';
   departments = [...new Set(departments)];
   if (departments.some((d) => !DEPARTMENTS[d])) return { error: 'That team does not exist.' };
+  if (departments.includes('bd') && !bdOn()) return { error: 'Business Development is switched off for now.' };
   if (!manager && !departments.length) return { error: 'Choose at least one team, or Manager, for this person.' };
   return { role: manager ? 'manager' : 'staff', departments };
 }
@@ -283,7 +303,18 @@ function createAccounts({
   blockAutomation = () => false, onAutomation = () => {},
   // The owner's own checker (6 Dec 2026): an automated browser that carries the checker key (checkerKeyOk above) may log in.
   checkerKey = () => process.env.SR360_CHECKER_KEY || '',
+  // An agent's logins (answer 76): the agent card a login belongs to ({ id, name, status }, or null). A login whose card is missing or
+  // Ended (Stop working with on Partners) cannot log in or keep a session, so stopping the agent stops all of its logins at once.
+  agentCard = () => null,
+  // The agent journey (round 12, 11 Dec 2026): a registration still waiting for approval ({ company, passwordHash } for its username, or
+  // null). Its owner who tries to log in with the username and password chosen on the form is told it is waiting, not "Wrong username or
+  // password"; anyone else (a wrong password) is told only that.
+  pendingRegistration = () => null,
 }) {
+  // Round 5: what an agent's login is told when it cannot go on (login.html shows the first on /login?closed=agent too).
+  const AGENT_ENDED = 'NIEC has stopped working with your agency for now, so this login is closed. Your students stay with NIEC. Please contact NIEC.';
+  const AGENT_OFF = "Your login is turned off. Ask your agency's owner (or NIEC) to turn it back on.";
+  const agentOk = (u) => !u || u.role !== 'agent' || (() => { const c = u.agent ? agentCard(u.agent) : null; return Boolean(c && c.status !== 'Ended'); })();
   fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
   const usersStore = createStore(path.join(dir, 'users.json'), () => ({ users: [] }),
     (data) => ({ ...data, users: (data.users || []).map(normalizeUser) }));
@@ -357,7 +388,17 @@ function createAccounts({
     if (!s || s.expires <= now()) return null;
     const user = findUser(s.userId);
     if (!user || user.disabled || user.role === 'student') return null; // version 1.1: student logins are switched off
+    if (!agentOk(user)) return null; // answer 76: an agent that was stopped (Ended) logs nobody in
     return { key, session: s, user };
+  }
+  // Round 5: a request whose session is still there but whose agent was stopped (Ended) meanwhile is told so, not "log in again".
+  function closedAgentSession(req) {
+    const token = readCookie(req, SESSION_COOKIE);
+    if (!/^[a-f0-9]{64}$/.test(token)) return false;
+    const s = sessionsMap()[sha256(token)];
+    if (!s || s.expires <= now()) return false;
+    const user = findUser(s.userId);
+    return Boolean(user && !user.disabled && user.role === 'agent' && !agentOk(user));
   }
   // The person behind a login that was checked earlier (a live update stream): their current account, or null once the
   // login has ended, expired, or the account was removed or disabled. Their role and teams are read afresh each time.
@@ -365,7 +406,7 @@ function createAccounts({
     const s = key && sessionsStore.read().sessions[key];
     if (!s || s.stage !== 'full' || s.expires <= now()) return null;
     const user = findUser(s.userId);
-    return user && !user.disabled && user.role !== 'student' ? publicUser(user) : null;
+    return user && !user.disabled && user.role !== 'student' && agentOk(user) ? publicUser(user) : null;
   }
   function startSession(req, res, user, stage) {
     const token = crypto.randomBytes(32).toString('hex');
@@ -436,13 +477,20 @@ function createAccounts({
       return true;
     }
     const wantsPage = req.method === 'GET' && String(req.headers.accept || '').includes('text/html');
+    const closed = closedAgentSession(req);
+    if (closed) {
+      if (wantsPage) send(res, 302, '', { Location: '/login?closed=agent', 'Cache-Control': 'no-store' });
+      else send(res, 401, JSON.stringify({ error: AGENT_ENDED, closed: true }), { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Login-Closed': 'agent' });
+      return false;
+    }
     if (wantsPage) {
       // The login page never names the Incentive page, not even in its address (the owner: the login says nothing about incentives).
       const back = homePath(req);
       const hidden = /^\/(incentive|commission)(\/|$)/i.test(String(back));
       send(res, 302, '', { Location: hidden ? '/login' : '/login?next=' + encodeURIComponent(back), 'Cache-Control': 'no-store' });
     } else {
-      sendJSON(res, 401, { error: 'Please log in again.' });
+      // Round 5: a save sent after the login ended says plainly that nothing was saved (the session expired mid-form).
+      sendJSON(res, 401, { error: req.method === 'GET' || req.method === 'HEAD' ? 'You are logged out. Please log in again.' : 'Not saved: you are logged out. Please log in again (reload the page), then try once more.' });
     }
     return false;
   }
@@ -574,6 +622,7 @@ function createAccounts({
     return {
       ...publicUser(u),
       ...(u.role === 'student' ? { studentName: studentName(u.studentRow) || '(student not found on the sheet)' } : {}),
+      ...(u.role === 'agent' ? { agentName: (() => { const c = u.agent ? agentCard(u.agent) : null; return c ? c.name : '(agent not found)'; })() } : {}),
       accessLabel: accessLabel(u),
       disabled: Boolean(u.disabled),
       ...(u.disabled && u.pausedReason ? { pausedReason: String(u.pausedReason), pausedAt: u.pausedAt || '' } : {}),
@@ -662,22 +711,32 @@ function createAccounts({
       fail(ipFailures, ip);
       fail(userFailures, userAtIp);
       fail(accountFailures, username);
-      const passOk = await verifyPasswordAsync(body.password || '', user ? user.passwordHash : DUMMY_HASH);
+      let pending = null;
+      if (!user) { try { pending = pendingRegistration(username); } catch (e) { pending = null; } }
+      const passOk = await verifyPasswordAsync(body.password || '', user ? user.passwordHash : (pending && pending.passwordHash) || DUMMY_HASH);
+      if (!user && pending && passOk) {
+        record(req, null, 'Failed login', { note: `agent registration "${username}" tried to log in before it was approved` });
+        bad(res, 401, `Your registration of ${pending.company || 'your agency'} is waiting for NIEC's approval. You can log in with this username and password as soon as NIEC approves it.`);
+        return true;
+      }
       // Version 1.1 (the owner, 29 Nov 2026: no student access for now): a student's own login is refused like a disabled one; the
       // account itself is kept, so nothing is lost, and Admin can remove it on Users.
-      const off = Boolean(user && (user.disabled || user.role === 'student'));
+      const off = Boolean(user && (user.disabled || user.role === 'student' || !agentOk(user)));
       // A login paused by the reading limit (security S1) is told so, once the password is right, so the person asks Admin.
       if (user && passOk && user.disabled && user.pausedReason && user.role !== 'student') {
         record(req, publicUser(user), 'Failed login', { note: `paused account "${user.username}" tried to log in (${user.pausedReason})` });
         bad(res, 403, 'Your login is paused because it opened far more students than usual. Ask Admin to turn it back on (Users).');
         return true;
       }
+      // Round 5 of the agent portal: an agent's login with the right password is told plainly why it cannot log in (its agency was
+      // stopped on Partners, or its owner turned this login off), never "Wrong username or password", which sent it round in circles.
+      const agentClosed = user && passOk && user.role === 'agent' ? (!agentOk(user) ? AGENT_ENDED : user.disabled ? AGENT_OFF : '') : '';
       if (!user || !passOk || off) {
         record(req, user && !off ? publicUser(user) : null, 'Failed login', {
           // The typed name is only written down when it is a real account: a password typed into the name box must never reach the record.
-          note: user && user.role === 'student' ? `student login "${user.username}" tried to log in (student access is switched off)` : user && user.disabled ? `disabled account "${user.username}" tried to log in` : user ? 'wrong password' : 'wrong username or password',
+          note: user && user.role === 'student' ? `student login "${user.username}" tried to log in (student access is switched off)` : user && !user.disabled && !agentOk(user) ? `agent login "${user.username}" tried to log in (its agent is stopped or removed)` : user && user.disabled ? `disabled account "${user.username}" tried to log in` : user ? 'wrong password' : 'wrong username or password',
         });
-        bad(res, 401, 'Wrong username or password.');
+        bad(res, 401, agentClosed || 'Wrong username or password.');
         return true;
       }
       unfail(ipFailures, ip);
@@ -744,7 +803,7 @@ function createAccounts({
 
     // -- everything below needs a full login --
     if (!requireAuth(req, res)) return true;
-    if (urlPath === '/api/me' && method === 'GET') { sendJSON(res, 200, req.user); return true; }
+    if (urlPath === '/api/me' && method === 'GET') { sendJSON(res, 200, bdOn() && (req.user.role === 'admin' || req.user.role === 'manager') ? { ...req.user, bdOn: true } : req.user); return true; }
     // Users and the devices logged in: Admin, and the Manager (version 1.6, the owner, 4 Dec 2026, answer 35: Admin's rights everywhere).
     // One limit for the Manager: an Admin account (its access, its password, its lock and its devices) stays Admin's own.
     if (req.user.role !== 'admin' && req.user.role !== 'manager') { bad(res, 403, 'Only Admin can do this.'); return true; }
@@ -758,7 +817,9 @@ function createAccounts({
     // A note and a task belong to whoever wrote or gave them by the name they were written with (portal-api.js: a note is removed, a task
     // changed or removed, by whoever wrote or gave it). Two accounts with one name would each remove the other's (the rights review of
     // 7 Dec 2026), and the name Student Recruit 360 writes its own lines with is nobody's. So a name is one person's only.
-    const nameKey = (v) => String(v || '').trim().replace(/\s+/g, ' ').toLowerCase();
+    // Compared as shared/agent-names.js nameKey does (NFKC, no zero-width characters, every space a plain one), so "Asha\u200b Demo" is
+    // not a second "Asha Demo" (the security review, 10 Dec 2026).
+    const nameKey = AgentNames.nameKey;
     const nameClash = (name, exceptId = '') => {
       if (nameKey(name).startsWith('student recruit 360')) return 'That name is the one Student Recruit 360 writes its own notes with. Please use the person\'s own name.';
       const other = users().find((u) => u.id !== exceptId && nameKey(u.name) === nameKey(name));
@@ -771,7 +832,7 @@ function createAccounts({
       if (!USERNAME_RULE.test(username)) { bad(res, 400, USERNAME_HELP); return true; }
       if (!name) { bad(res, 400, "Please enter the person's name."); return true; }
       if (email === null) { bad(res, 400, 'That email address does not look right.'); return true; }
-      const access = parseAccess(body);
+      const access = parseAccess(body, { agentCard });
       if (access.error) { bad(res, 400, access.error); return true; }
       if (users().some((u) => u.username === username)) { bad(res, 409, 'That username is already taken.'); return true; }
       const clash = nameClash(name);
@@ -780,6 +841,7 @@ function createAccounts({
       const user = {
         id: crypto.randomBytes(8).toString('hex'), username, name, email, role: access.role, departments: access.departments,
         taskTeam: cleanTaskTeam(body.taskTeam, access.departments), ...(access.studentRow ? { studentRow: access.studentRow } : {}),
+        ...(access.role === 'agent' ? { agent: access.agent, agentOwner: access.agentOwner } : {}),
         passwordHash: hashPassword(temp), mustChangePassword: true, tempIssuedAt: new Date(now()).toISOString(),
         disabled: false, createdAt: new Date(now()).toISOString(),
       };
@@ -850,10 +912,17 @@ function createAccounts({
         }
         if (body.role !== undefined || body.departments !== undefined) {
           if (target.role === 'admin') { bad(res, 400, "The Admin account's access can't be changed."); return true; }
-          const access = parseAccess(body);
+          const access = parseAccess(body, { agentCard });
           if (access.error) { bad(res, 400, access.error); return true; }
           const next = { ...target, ...access };
-          if (accessLabel(next) !== accessLabel(target)) { Object.assign(change, access); notes.push(`access from ${accessLabel(target)} to ${accessLabel(next)}`); }
+          // An agent's login (answer 76): another agent card is a change of access too, though the words stay "Agent owner".
+          const otherAgent = access.role === 'agent' && target.role === 'agent' && access.agent !== target.agent;
+          if (accessLabel(next) !== accessLabel(target) || otherAgent) {
+            Object.assign(change, access);
+            if (access.role !== 'agent' && target.role === 'agent') Object.assign(change, { agent: undefined, agentOwner: undefined });
+            notes.push(`access from ${accessLabel(target)} to ${accessLabel(next)}${access.role === 'agent' ? ` of ${(agentCard(access.agent) || {}).name || 'an agent'}` : ''}`);
+            if (otherAgent && !change.role) change.role = 'agent'; // so every login of theirs ends below
+          }
           else if (access.studentRow && access.studentRow !== target.studentRow) { change.studentRow = access.studentRow; notes.push('the student this login is for'); }
           if (access.role !== 'student' && target.studentRow) change.studentRow = '';
         }
@@ -934,6 +1003,100 @@ function createAccounts({
     record(req, req.user, 'Updated person', { changes: [`${me.name} chose their own team: ${DEPARTMENTS[t] || t}`] });
     return { taskTeam: t };
   }
+
+  // ---- An agent's logins (answer 76, the owner, 10 Dec 2026) ----
+  // A name is one person's only (notes and tasks belong to whoever wrote them by name): the same rule as Users.
+  // The security review (10 Dec 2026): names are compared after NFKC, without zero-width characters and with every space a plain one, and
+  // an agent's login never takes a team's name ("Admin", "Application Team", a branch, "Student Recruit 360"): it would pass as NIEC's.
+  const sameName = (a, b) => AgentNames.nameKey(a) === AgentNames.nameKey(b);
+  const nameTaken = (name, exceptId = '') => AgentNames.nameKey(name).startsWith('student recruit 360') || users().some((u) => u.id !== exceptId && sameName(u.name, name));
+  const usernameTaken = (username) => users().some((u) => u.username === cleanUsername(username));
+  // The owner's login, made when Admin, the Manager or Business Development approves a registration (agent-portal.js). The password is
+  // the one the owner chose when registering (only its hash was kept). { user } or { error }.
+  function createAgentOwner({ username, name, email, passwordHash, agent, secondOwner = false }) {
+    const u = cleanUsername(username);
+    if (!USERNAME_RULE.test(u)) return { error: USERNAME_HELP };
+    if (usernameTaken(u)) return { error: `The username "${u}" is already taken. Refuse this request and ask the agent to register again with another username.` };
+    if (!/^[a-f0-9]{12}$/.test(String(agent || '')) || !agentCard(agent)) return { error: 'That agent is not on Partners > Agents.' };
+    if (!/^scrypt\$/.test(String(passwordHash || ''))) return { error: 'The password of this request is missing. Ask the agent to register again.' };
+    // One owner per agent unless Admin chose a second owner explicitly (the security review: a registration never takes over an agent).
+    if (!secondOwner && users().some((x) => x.role === 'agent' && x.agent === agent && x.agentOwner === true)) return { error: `${agentCard(agent).name} already has an owner's login. Add a second owner only if this person really is one.` };
+    if (AgentNames.reservedPersonName(name)) return { error: AgentNames.PERSON_REFUSAL(name) };
+    let shown = String(name || '').normalize('NFKC').replace(/\p{Cf}+/gu, '').replace(/\s+/gu, ' ').trim().slice(0, 60);
+    if (nameTaken(shown)) shown = `${shown} (${agentCard(agent).name})`.slice(0, 60);
+    if (!shown || nameTaken(shown)) return { error: `Someone already has the name "${String(name || '').trim()}". Refuse this request and ask the agent to register again with a fuller name.` };
+    const user = {
+      id: crypto.randomBytes(8).toString('hex'), username: u, name: shown, email: cleanEmail(email) || '', role: 'agent', departments: [], agent, agentOwner: true,
+      passwordHash, mustChangePassword: false, disabled: false, createdAt: new Date(now()).toISOString(),
+    };
+    saveUsers([...users(), user]);
+    return { user: publicUser(user) };
+  }
+  // The logins of one agent card (Admin's agent panel and the owner's My team): never a password or its hash.
+  const agentLogins = (agent) => users().filter((u) => u.role === 'agent' && u.agent === agent).map((u) => ({
+    id: u.id, name: u.name, username: u.username, email: u.email || '', owner: u.agentOwner === true, disabled: Boolean(u.disabled),
+    notSetUp: Boolean(u.mustChangePassword), lastLoginAt: u.lastLoginAt || null,
+  }));
+  // My team (answer 76.3): the agent's owner adds its own team members and turns them off or on, or gives one a new temporary password.
+  // Only the owner, only within its own agent, never another owner; every step is written in Activity. Members see the students and
+  // make requests; the commission and the agreement stay the owner's (agent-portal.js).
+  async function handleAgentTeam(req, res, urlPath) {
+    if (urlPath !== '/api/agent/team' && !/^\/api\/agent\/team\/[a-f0-9]{16}$/.test(urlPath)) return false;
+    const me = req.user && users().find((u) => u.id === req.user.id);
+    if (!me || me.role !== 'agent' || me.agentOwner !== true || !me.agent) { bad(res, 403, "Only the agent's owner manages its team."); return true; }
+    const card = agentCard(me.agent);
+    if (!card) { bad(res, 403, 'Your company is not set up yet. Please contact your account manager at NIEC.'); return true; }
+    if (req.method === 'GET' && urlPath === '/api/agent/team') { sendJSON(res, 200, { team: agentLogins(me.agent), me: me.id, agent: card.name }); return true; }
+    if (req.method !== 'POST') { bad(res, 405, 'Method not allowed'); return true; }
+    let raw = {};
+    try { raw = await readJSONBody(req, 8192); } catch (e) { bad(res, e.statusCode || 400, e.message); return true; }
+    const body = plainBody(raw || {});
+    if (urlPath === '/api/agent/team') {
+      const username = cleanUsername(body.username);
+      const name = String(body.name || '').normalize('NFKC').replace(/\p{Cf}+/gu, '').replace(/\s+/gu, ' ').trim().slice(0, 60);
+      const email = cleanEmail(body.email);
+      if (!name) { bad(res, 400, "Please enter the person's name."); return true; }
+      if (AgentNames.reservedPersonName(name)) { bad(res, 409, AgentNames.PERSON_REFUSAL(name)); return true; }
+      if (!USERNAME_RULE.test(username)) { bad(res, 400, USERNAME_HELP); return true; }
+      if (email === null) { bad(res, 400, 'That email address does not look right.'); return true; }
+      if (usernameTaken(username)) { bad(res, 409, 'That username is already taken. Choose another one.'); return true; }
+      if (nameTaken(name)) { bad(res, 409, `Someone already has the name "${name}". Add a surname or something to tell them apart.`); return true; }
+      if (agentLogins(me.agent).length >= 30) { bad(res, 400, 'Your team already has 30 logins, the most allowed. Turn one off or ask NIEC.'); return true; }
+      const temp = temporaryPassword();
+      const user = {
+        id: crypto.randomBytes(8).toString('hex'), username, name, email, role: 'agent', departments: [], agent: me.agent, agentOwner: false,
+        passwordHash: hashPassword(temp), mustChangePassword: true, tempIssuedAt: new Date(now()).toISOString(), disabled: false, createdAt: new Date(now()).toISOString(),
+      };
+      saveUsers([...users(), user]);
+      const mail = await sendSetupEmail(req, user, temp, 'new');
+      record(req, req.user, 'Added user', { app: 'My team (agent)', changes: [`${me.name} added ${name} (${username}) to the team of the agent ${card.name}`, mailNote(mail)] });
+      sendJSON(res, 200, { ok: true, team: agentLogins(me.agent), email: mail, ...(mail.status === 'sent' ? {} : { temporaryPassword: temp }) });
+      return true;
+    }
+    const target = findUser(urlPath.split('/').pop());
+    if (!target || target.role !== 'agent' || target.agent !== me.agent) { bad(res, 404, 'No such person in your team.'); return true; }
+    if (target.id === me.id || target.agentOwner) { bad(res, 403, "The owner's own login is changed by NIEC only."); return true; }
+    const who = `${target.name} (${target.username})`;
+    const action = String(body.action || '');
+    if (action === 'disable' || action === 'enable') {
+      updateUser(target.id, { disabled: action === 'disable' });
+      const n = action === 'disable' ? endSessions((s) => s.userId === target.id) : 0;
+      record(req, req.user, action === 'disable' ? 'Disabled user' : 'Enabled user', { app: 'My team (agent)', changes: [`${me.name} ${action === 'disable' ? `turned off the login of ${who}; logged out of ${n} device${n === 1 ? '' : 's'}` : `turned the login of ${who} back on`} (agent ${card.name})`] });
+      sendJSON(res, 200, { ok: true, team: agentLogins(me.agent) });
+      return true;
+    }
+    if (action === 'reset-password') {
+      const temp = temporaryPassword();
+      const updated = updateUser(target.id, { passwordHash: hashPassword(temp), mustChangePassword: true, tempIssuedAt: new Date(now()).toISOString() });
+      endSessions((s) => s.userId === target.id);
+      const mail = await sendSetupEmail(req, updated, temp, 'reset');
+      record(req, req.user, 'Reset password', { app: 'My team (agent)', changes: [`${me.name} gave ${who} a new temporary password (agent ${card.name})`, mailNote(mail)] });
+      sendJSON(res, 200, { ok: true, team: agentLogins(me.agent), email: mail, ...(mail.status === 'sent' ? {} : { temporaryPassword: temp }) });
+      return true;
+    }
+    bad(res, 400, 'Unknown action.');
+    return true;
+  }
   // The enabled account with this username, as the pages see it, or null (the Claude connector sends as this person, NIEC_ADVISOR_SEND_AS).
   const userByUsername = (name) => { const u = users().find((x) => x.username === String(name || '').trim().toLowerCase() || x.username === String(name || '').trim()); return u && !u.disabled ? publicUser(u) : null; };
   // The owner, 20 Nov 2026: the student logins of before (Universities only) are deleted, once. A student's login is now for the
@@ -968,13 +1131,14 @@ function createAccounts({
     saveSessions(map);
     return 1;
   }
-  return { requireAuth, loggedIn, handleApi, emailConfig, userForSessionKey, people, setOwnTeam, userByUsername, removeStudentLogins, pauseUser, endSessionOf };
+  return { requireAuth, loggedIn, handleApi, emailConfig, userForSessionKey, people, setOwnTeam, userByUsername, removeStudentLogins, pauseUser, endSessionOf, createAgentOwner, agentLogins, handleAgentTeam, usernameTaken, endSessionsOfAgent: (agent) => endSessions((s) => { const u = findUser(s.userId); return Boolean(u && u.role === 'agent' && u.agent === agent); }) };
 }
 
 module.exports = {
   DEPARTMENTS,
   accessLabel,
   parseAccess,
+  normalizeUser,
   createAccounts,
   checkerKeyOk,
   hashPassword,

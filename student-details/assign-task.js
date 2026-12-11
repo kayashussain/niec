@@ -59,7 +59,9 @@
       const KIND_SAVES = { 'branch-update': ['other', 'Student update'], 'branch-payment': ['payment', 'Payment update'] };
       const kindsFor = (teamId) => {
         const t = (data.assignTeams || data.taskTeams || []).find((x) => x.id === teamId) || {};
-        const ids = teamId === 'application' ? ['application', 'documents', 'noc', 'medical', 'other']
+        // An agent gives NIEC a task (answer 84): Documents or Other; the application is asked for with Request application submission.
+        const ids = teamId === 'niec' ? ['documents', 'other']
+          : teamId === 'application' ? ['application', 'documents', 'noc', 'medical', 'other']
           : teamId === 'mock' ? ['mock', 'mock-feedback', 'mock-booking', 'mock-precas', 'other']
           : /branch$/i.test(String(t.label || '')) ? ['documents', 'branch-update', 'branch-payment']
           : ['application', 'documents', 'mock', 'noc', 'medical', 'other'];

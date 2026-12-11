@@ -208,5 +208,8 @@
     main.append(h('div', { class: 'bk-actions' }, change, cancel), msg);
   }
 
-  if (token) bookingPage(); else if (slug) bookPage(); else view.replaceChildren(h('p', {}, 'Not found'));
+  // Opened from an agent's Booking page (answer 76.4): the student's name, email and phone come in the address after #, which never
+  // reaches the server, and only fill in the boxes; the student or agent still checks them and presses Book.
+  const pre = (() => { try { const q = new URLSearchParams(location.hash.slice(1)); return { name: (q.get('name') || '').slice(0, 120), email: (q.get('email') || '').slice(0, 160), phone: (q.get('phone') || '').slice(0, 40) }; } catch (e) { return {}; } })();
+  if (token) bookingPage(); else if (slug) bookPage(pre); else view.replaceChildren(h('p', {}, 'Not found'));
 })();

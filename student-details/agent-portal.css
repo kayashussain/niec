@@ -1,0 +1,262 @@
+/* The agents' own pages (/agent, agent-page.js) and Business Development's Dashboard and Partners (/bd, bd-page.js), the owner,
+   10 Dec 2026, CLAUDE.md answer 76. In the canvas look of the other pages (DESIGN.md, canvas "Simple card, every stage"): IBM Plex Sans
+   on a white page, cards with a hairline #e7e9ee and 12px corners, ink #16181d, muted #69707c, one green #166534 (text #14532d, tint
+   #e6f2ea), red #b42318 for what is missing. Hand-written, NOT in scripts/build-chrome.js or build-dark.js; linked last; every rule
+   behind the page's body id six times, so no Chrome rule beats it. Light only, laptop first (answer 44): the content stays inside the
+   window from 910 to 2040 CSS pixels wide; wide tables scroll inside their own frame. */
+#agp#agp#agp#agp#agp#agp {
+  --ag-font: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: #ffffff !important;
+  color: #16181d !important;
+}
+#agp#agp#agp#agp#agp#agp main.ag-page { min-height: 100vh !important; box-sizing: border-box !important; width: auto !important; max-width: 1280px !important; margin: 0 !important; padding: 28px 40px 48px !important; background: #ffffff !important; font-family: var(--ag-font) !important; color: #16181d !important; min-width: 0 !important; }
+#agp#agp#agp#agp#agp#agp main.ag-page :is(h1, h2, h3, p, span, b, small, strong, button, select, input, textarea, label, a, td, th, li, div, summary) { font-family: var(--ag-font) !important; letter-spacing: 0 !important; }
+#agp#agp#agp#agp#agp#agp .ag-head { display: flex !important; align-items: flex-end !important; justify-content: space-between !important; gap: 16px 24px !important; flex-wrap: wrap !important; margin: 0 0 20px !important; }
+#agp#agp#agp#agp#agp#agp .ag-head h1 { margin: 0 !important; font-size: 26px !important; font-weight: 600 !important; line-height: 1.2 !important; color: #16181d !important; }
+#agp#agp#agp#agp#agp#agp .ag-head p { margin: 6px 0 0 !important; font-size: 14px !important; color: #69707c !important; max-width: 720px !important; }
+#agp#agp#agp#agp#agp#agp .ag-tools { display: flex !important; align-items: center !important; gap: 10px !important; flex-wrap: wrap !important; }
+#agp#agp#agp#agp#agp#agp .ag-tiles { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)) !important; gap: 12px !important; margin: 0 0 20px !important; }
+#agp#agp#agp#agp#agp#agp .ag-tile { padding: 16px 18px !important; border: 1px solid #e7e9ee !important; border-radius: 12px !important; background: #ffffff !important; min-width: 0 !important; }
+#agp#agp#agp#agp#agp#agp .ag-tile span { display: block !important; font-size: 13px !important; font-weight: 500 !important; color: #3d434d !important; }
+#agp#agp#agp#agp#agp#agp .ag-tile b { display: block !important; margin: 6px 0 0 !important; font-size: 28px !important; font-weight: 600 !important; line-height: 1 !important; color: #16181d !important; }
+
+#agp#agp#agp#agp#agp#agp .ag-card { box-sizing: border-box !important; min-width: 0 !important; padding: 18px 20px !important; margin: 0 0 16px !important; border: 1px solid #e7e9ee !important; border-radius: 12px !important; background: #ffffff !important; }
+#agp#agp#agp#agp#agp#agp .ag-card h2 { margin: 0 0 4px !important; font-size: 16px !important; font-weight: 600 !important; color: #16181d !important; }
+#agp#agp#agp#agp#agp#agp .ag-card > p.ag-sub { margin: 0 0 12px !important; font-size: 13px !important; color: #69707c !important; }
+#agp#agp#agp#agp#agp#agp .ag-empty { margin: 8px 0 0 !important; font-size: 14px !important; color: #69707c !important; }
+/* The agent day review (10 Dec 2026): a link in an empty line is the canvas green, never the browser's blue; a Yes / Not yet cell and an
+   intake never break in two in a narrow window (the table scrolls inside its frame instead); a page that could not be drawn keeps a way back. */
+#agp#agp#agp#agp#agp#agp .ag-empty a, #agp#agp#agp#agp#agp#agp .ag-fail a:not(.ag-btn) { color: #14532d !important; font-weight: 500 !important; text-decoration: none !important; }
+#agp#agp#agp#agp#agp#agp .ag-empty a:hover { text-decoration: underline !important; }
+.ag-no), #agp#agp#agp#agp#agp#agp #agStuFrame table.ag-table td:nth-child(2), #agp#agp#agp#agp#agp#agp #agAppFrame table.ag-table td:nth-child(4) { white-space: nowrap !important; }
+#agp#agp#agp#agp#agp#agp .ag-fail p.ag-msg { margin: 0 0 12px !important; }
+#agp#agp#agp#agp#agp#agp #agStuFrame table.ag-table td:nth-child(4), #agp#agp#agp#agp#agp#agp #agAppFrame table.ag-table td:nth-child(3) { min-width: 200px !important; }
+#agp#agp#agp#agp#agp#agp .ag-list { list-style: none !important; margin: 0 !important; padding: 0 !important; }
+#agp#agp#agp#agp#agp#agp .ag-list li { display: flex !important; align-items: flex-start !important; justify-content: space-between !important; gap: 12px !important; padding: 10px 0 !important; border-top: 1px solid #f0f2f5 !important; font-size: 14px !important; }
+#agp#agp#agp#agp#agp#agp .ag-list li:first-child { border-top: 0 !important; }
+#agp#agp#agp#agp#agp#agp .ag-list .ag-what { min-width: 0 !important; }
+#agp#agp#agp#agp#agp#agp .ag-list .ag-what b { font-weight: 600 !important; }
+#agp#agp#agp#agp#agp#agp .ag-list small, #agp#agp#agp#agp#agp#agp .ag-dim { display: block !important; margin: 2px 0 0 !important; font-size: 13px !important; color: #69707c !important; }
+#agp#agp#agp#agp#agp#agp .ag-frame { overflow-x: auto !important; max-width: 100% !important; border: 1px solid #e7e9ee !important; border-radius: 12px !important; background: #ffffff !important; }
+/* Round 5: a card under a table (My team's "Your company" under the team) keeps the cards' own gap, never touching the table's frame. */
+#agp#agp#agp#agp#agp#agp .ag-frame + .ag-card { margin-top: 16px !important; }
+#agp#agp#agp#agp#agp#agp table.ag-table { width: 100% !important; border-collapse: collapse !important; font-size: 14px !important; }
+#agp#agp#agp#agp#agp#agp table.ag-table th { position: sticky !important; top: 0 !important; padding: 10px 12px !important; border-bottom: 1px solid #e7e9ee !important; background: #f7f8fa !important; text-align: left !important; font-size: 12px !important; font-weight: 600 !important; color: #3d434d !important; white-space: nowrap !important; }
+#agp#agp#agp#agp#agp#agp table.ag-table td { padding: 10px 12px !important; border-bottom: 1px solid #f0f2f5 !important; vertical-align: top !important; color: #16181d !important; }
+#agp#agp#agp#agp#agp#agp table.ag-table td.num, #agp#agp#agp#agp#agp#agp table.ag-table th.num { text-align: right !important; font-variant-numeric: tabular-nums !important; }
+#agp#agp#agp#agp#agp#agp table.ag-table tr:last-child td { border-bottom: 0 !important; }
+#agp#agp#agp#agp#agp#agp table.ag-table td:first-child { min-width: 170px !important; }
+
+#agp#agp#agp#agp#agp#agp table.ag-table tfoot td { font-weight: 600 !important; border-top: 1px solid #e7e9ee !important; background: #fbfbfc !important; }
+#agp#agp#agp#agp#agp#agp table.ag-table a { color: #14532d !important; font-weight: 500 !important; text-decoration: none !important; }
+#agp#agp#agp#agp#agp#agp table.ag-table a:hover { text-decoration: underline !important; }
+#agp#agp#agp#agp#agp#agp .ag-pill { display: inline-flex !important; align-items: center !important; height: 22px !important; padding: 0 8px !important; border-radius: 6px !important; background: #f0f2f5 !important; color: #3d434d !important; font-size: 12px !important; font-weight: 600 !important; white-space: nowrap !important; }
+#agp#agp#agp#agp#agp#agp .ag-pill.ok { background: #e6f2ea !important; color: #14532d !important; }
+#agp#agp#agp#agp#agp#agp .ag-pill.warn { background: #fdf3e3 !important; color: #8a4b00 !important; }
+#agp#agp#agp#agp#agp#agp .ag-pill.off { background: #fdecea !important; color: #b42318 !important; }
+
+#agp#agp#agp#agp#agp#agp .ag-no { color: #69707c !important; }
+#agp#agp#agp#agp#agp#agp :is(button.ag-btn, a.ag-btn) { display: inline-flex !important; align-items: center !important; gap: 8px !important; height: 40px !important; padding: 0 16px !important; border: 1px solid #166534 !important; border-radius: 10px !important; background: #166534 !important; color: #ffffff !important; font-size: 14px !important; font-weight: 500 !important; text-decoration: none !important; cursor: pointer !important; white-space: nowrap !important; }
+#agp#agp#agp#agp#agp#agp :is(button.ag-btn, a.ag-btn):hover { background: #14532d !important; }
+#agp#agp#agp#agp#agp#agp :is(button.ag-btn, a.ag-btn).ag-plain { border-color: #e7e9ee !important; background: #ffffff !important; color: #16181d !important; }
+#agp#agp#agp#agp#agp#agp :is(button.ag-btn, a.ag-btn).ag-plain:hover { border-color: #c9cdd4 !important; background: #f7f8fa !important; }
+#agp#agp#agp#agp#agp#agp :is(button.ag-btn, a.ag-btn).ag-small { height: 32px !important; padding: 0 12px !important; font-size: 13px !important; }
+#agp#agp#agp#agp#agp#agp :is(button.ag-btn, a.ag-btn).ag-danger { border-color: #f3c7c2 !important; background: #ffffff !important; color: #b42318 !important; }
+#agp#agp#agp#agp#agp#agp button.ag-btn:disabled { opacity: .55 !important; cursor: default !important; }
+#agp#agp#agp#agp#agp#agp :is(button, a, input, select, textarea):focus-visible { outline: 2px solid #166534 !important; outline-offset: 2px !important; }
+#agp#agp#agp#agp#agp#agp :is(input.ag-input, select.ag-input, textarea.ag-input) { box-sizing: border-box !important; height: 40px !important; padding: 0 12px !important; border: 1px solid #e7e9ee !important; border-radius: 10px !important; background: #ffffff !important; color: #16181d !important; font-size: 14px !important; min-width: 0 !important; max-width: 100% !important; }
+#agp#agp#agp#agp#agp#agp textarea.ag-input { height: auto !important; min-height: 88px !important; padding: 10px 12px !important; width: 100% !important; resize: vertical !important; }
+#agp#agp#agp#agp#agp#agp .ag-form { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 12px !important; }
+#agp#agp#agp#agp#agp#agp .ag-form label { display: flex !important; flex-direction: column !important; gap: 6px !important; font-size: 13px !important; font-weight: 500 !important; color: #3d434d !important; min-width: 0 !important; }
+#agp#agp#agp#agp#agp#agp .ag-form .ag-wide { grid-column: 1 / -1 !important; }
+#agp#agp#agp#agp#agp#agp .ag-actions { display: flex !important; justify-content: flex-end !important; gap: 10px !important; margin: 14px 0 0 !important; }
+#agp#agp#agp#agp#agp#agp .ag-msg { margin: 10px 0 0 !important; font-size: 13px !important; font-weight: 500 !important; color: #b42318 !important; }
+#agp#agp#agp#agp#agp#agp .ag-msg.ok { color: #14532d !important; }
+#agp#agp#agp#agp#agp#agp .ag-msg:empty { display: none !important; }
+#agp#agp#agp#agp#agp#agp .ag-share { display: flex !important; align-items: baseline !important; gap: 10px !important; flex-wrap: wrap !important; font-size: 15px !important; }
+#agp#agp#agp#agp#agp#agp .ag-share b { font-size: 28px !important; font-weight: 600 !important; color: #14532d !important; }
+#agp#agp#agp#agp#agp#agp .ag-tabs { display: inline-flex !important; gap: 4px !important; padding: 4px !important; border: 1px solid #e7e9ee !important; border-radius: 10px !important; background: #f7f8fa !important; margin: 0 0 16px !important; flex-wrap: wrap !important; }
+#agp#agp#agp#agp#agp#agp .ag-tabs button { height: 32px !important; padding: 0 14px !important; border: 0 !important; border-radius: 8px !important; background: transparent !important; color: #3d434d !important; font-size: 14px !important; font-weight: 500 !important; cursor: pointer !important; }
+#agp#agp#agp#agp#agp#agp .ag-tabs button[aria-selected="true"] { background: #ffffff !important; color: #14532d !important; box-shadow: 0 0 0 1px #e7e9ee !important; }
+#agp#agp#agp#agp#agp#agp .ag-tabs button .ag-count { margin-left: 6px !important; color: #69707c !important; font-weight: 400 !important; }
+#agp#agp#agp#agp#agp#agp .ag-kv { display: grid !important; grid-template-columns: 150px minmax(0, 1fr) !important; gap: 6px 14px !important; margin: 0 !important; font-size: 14px !important; }
+#agp#agp#agp#agp#agp#agp .ag-kv dt { color: #69707c !important; }
+#agp#agp#agp#agp#agp#agp .ag-kv dd { margin: 0 !important; min-width: 0 !important; overflow-wrap: anywhere !important; }
+
+#agp#agp#agp#agp#agp#agp .ag-uni { padding: 12px 0 !important; border-top: 1px solid #f0f2f5 !important; display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) !important; gap: 12px !important; font-size: 14px !important; }
+#agp#agp#agp#agp#agp#agp .ag-uni:first-of-type { border-top: 0 !important; }
+#agp#agp#agp#agp#agp#agp .ag-uni ul { list-style: none !important; margin: 0 !important; padding: 0 !important; }
+#agp#agp#agp#agp#agp#agp .ag-uni li { display: flex !important; justify-content: space-between !important; gap: 12px !important; padding: 2px 0 !important; }
+#agp#agp#agp#agp#agp#agp .ag-uni li b { color: #14532d !important; font-weight: 600 !important; text-align: right !important; }
+#agp#agp#agp#agp#agp#agp .ag-request { padding: 12px 14px !important; border: 1px solid #e7e9ee !important; border-radius: 12px !important; margin: 0 0 10px !important; }
+#agp#agp#agp#agp#agp#agp .ag-request .ag-request-top { display: flex !important; justify-content: space-between !important; gap: 12px !important; flex-wrap: wrap !important; }
+#agp#agp#agp#agp#agp#agp .ag-request p { margin: 6px 0 0 !important; font-size: 14px !important; }
+#agp#agp#agp#agp#agp#agp .ag-request .ag-actions { margin-top: 10px !important; }
+/* Answer 80 (10 Dec 2026): the bell, the tasks, "Your account manager", the journey line, the documents and the
+   filters. Same look: the canvas green, hairlines, 12px corners. */
+#agp#agp#agp#agp#agp#agp .ag-tools { position: relative !important; }
+
+#agp#agp#agp#agp#agp#agp .ag-card h2 .ag-pill { vertical-align: 2px !important; margin-left: 4px !important; }
+
+#agp#agp#agp#agp#agp#agp :is(a.ag-link, button.ag-link) { display: inline !important; padding: 0 !important; margin: 0 0 0 12px !important; border: 0 !important; background: none !important; color: #14532d !important; font-size: 14px !important; font-weight: 500 !important; text-decoration: none !important; cursor: pointer !important; white-space: nowrap !important; }
+#agp#agp#agp#agp#agp#agp :is(a.ag-link, button.ag-link):hover { text-decoration: underline !important; }
+
+@media (max-width: 1100px) {
+  
+  
+  #agp#agp#agp#agp#agp#agp main.ag-page { padding: 24px 24px 40px !important; }
+  
+  #agp#agp#agp#agp#agp#agp .ag-uni { grid-template-columns: minmax(0, 1fr) !important; }
+}
+
+/* The same parts for the registration requests box on Partners > Agents (agent-admin.js), which is not an #agp page. */
+#agReqs#agReqs#agReqs#agReqs#agReqs#agReqs { font-family: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif !important; }
+#agReqs#agReqs#agReqs#agReqs#agReqs#agReqs :is(h3, p, span, b, small, button, select, input, textarea, label, dt, dd, summary) { font-family: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif !important; }
+#agReqs#agReqs#agReqs#agReqs#agReqs#agReqs .ag-empty { margin: 8px 0 0 !important; font-size: 14px !important; color: #69707c !important; }
+#agReqs#agReqs#agReqs#agReqs#agReqs#agReqs .ag-list { list-style: none !important; margin: 0 !important; padding: 0 !important; }
+#agReqs#agReqs#agReqs#agReqs#agReqs#agReqs .ag-list li { display: flex !important; align-items: flex-start !important; justify-content: space-between !important; gap: 12px !important; padding: 10px 0 !important; border-top: 1px solid #f0f2f5 !important; font-size: 14px !important; }
+#agReqs#agReqs#agReqs#agReqs#agReqs#agReqs .ag-list li:first-child { border-top: 0 !important; }
+#agReqs#agReqs#agReqs#agReqs#agReqs#agReqs .ag-list .ag-what { min-width: 0 !important; }
+#agReqs#agReqs#agReqs#agReqs#agReqs#agReqs .ag-list .ag-what b { font-weight: 600 !important; }
+#agReqs#agReqs#agReqs#agReqs#agReqs#agReqs .ag-list small, #agReqs#agReqs#agReqs#agReqs#agReqs#agReqs .ag-dim { display: block !important; margin: 2px 0 0 !important; font-size: 13px !important; color: #69707c !important; }
+#agReqs#agReqs#agReqs#agReqs#agReqs#agReqs .ag-pill { display: inline-flex !important; align-items: center !important; height: 22px !important; padding: 0 8px !important; border-radius: 6px !important; background: #f0f2f5 !important; color: #3d434d !important; font-size: 12px !important; font-weight: 600 !important; white-space: nowrap !important; }
+#agReqs#agReqs#agReqs#agReqs#agReqs#agReqs .ag-pill.ok { background: #e6f2ea !important; color: #14532d !important; }
+#agReqs#agReqs#agReqs#agReqs#agReqs#agReqs .ag-pill.warn { background: #fdf3e3 !important; color: #8a4b00 !important; }
+#agReqs#agReqs#agReqs#agReqs#agReqs#agReqs .ag-pill.off { background: #fdecea !important; color: #b42318 !important; }
+#agReqs#agReqs#agReqs#agReqs#agReqs#agReqs .ag-no { color: #69707c !important; }
+#agReqs#agReqs#agReqs#agReqs#agReqs#agReqs :is(button.ag-btn, a.ag-btn) { display: inline-flex !important; align-items: center !important; gap: 8px !important; height: 40px !important; padding: 0 16px !important; border: 1px solid #166534 !important; border-radius: 10px !important; background: #166534 !important; color: #ffffff !important; font-size: 14px !important; font-weight: 500 !important; text-decoration: none !important; cursor: pointer !important; white-space: nowrap !important; }
+#agReqs#agReqs#agReqs#agReqs#agReqs#agReqs :is(button.ag-btn, a.ag-btn):hover { background: #14532d !important; }
+#agReqs#agReqs#agReqs#agReqs#agReqs#agReqs :is(button.ag-btn, a.ag-btn).ag-plain { border-color: #e7e9ee !important; background: #ffffff !important; color: #16181d !important; }
+#agReqs#agReqs#agReqs#agReqs#agReqs#agReqs :is(button.ag-btn, a.ag-btn).ag-plain:hover { border-color: #c9cdd4 !important; background: #f7f8fa !important; }
+#agReqs#agReqs#agReqs#agReqs#agReqs#agReqs :is(button.ag-btn, a.ag-btn).ag-small { height: 32px !important; padding: 0 12px !important; font-size: 13px !important; }
+#agReqs#agReqs#agReqs#agReqs#agReqs#agReqs :is(button.ag-btn, a.ag-btn).ag-danger { border-color: #f3c7c2 !important; background: #ffffff !important; color: #b42318 !important; }
+#agReqs#agReqs#agReqs#agReqs#agReqs#agReqs button.ag-btn:disabled { opacity: .55 !important; cursor: default !important; }
+#agReqs#agReqs#agReqs#agReqs#agReqs#agReqs :is(input.ag-input, select.ag-input, textarea.ag-input) { box-sizing: border-box !important; height: 40px !important; padding: 0 12px !important; border: 1px solid #e7e9ee !important; border-radius: 10px !important; background: #ffffff !important; color: #16181d !important; font-size: 14px !important; min-width: 0 !important; max-width: 100% !important; }
+#agReqs#agReqs#agReqs#agReqs#agReqs#agReqs textarea.ag-input { height: auto !important; min-height: 88px !important; padding: 10px 12px !important; width: 100% !important; resize: vertical !important; }
+#agReqs#agReqs#agReqs#agReqs#agReqs#agReqs .ag-form { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 12px !important; }
+#agReqs#agReqs#agReqs#agReqs#agReqs#agReqs .ag-form label { display: flex !important; flex-direction: column !important; gap: 6px !important; font-size: 13px !important; font-weight: 500 !important; color: #3d434d !important; min-width: 0 !important; }
+#agReqs#agReqs#agReqs#agReqs#agReqs#agReqs .ag-form .ag-wide { grid-column: 1 / -1 !important; }
+#agReqs#agReqs#agReqs#agReqs#agReqs#agReqs .ag-actions { display: flex !important; justify-content: flex-end !important; gap: 10px !important; margin: 14px 0 0 !important; }
+#agReqs#agReqs#agReqs#agReqs#agReqs#agReqs .ag-msg { margin: 10px 0 0 !important; font-size: 13px !important; font-weight: 500 !important; color: #b42318 !important; }
+#agReqs#agReqs#agReqs#agReqs#agReqs#agReqs .ag-msg.ok { color: #14532d !important; }
+#agReqs#agReqs#agReqs#agReqs#agReqs#agReqs .ag-msg:empty { display: none !important; }
+#agReqs#agReqs#agReqs#agReqs#agReqs#agReqs .ag-tabs button .ag-count { margin-left: 6px !important; color: #69707c !important; font-weight: 400 !important; }
+#agReqs#agReqs#agReqs#agReqs#agReqs#agReqs .ag-kv { display: grid !important; grid-template-columns: 150px minmax(0, 1fr) !important; gap: 6px 14px !important; margin: 0 !important; font-size: 14px !important; }
+#agReqs#agReqs#agReqs#agReqs#agReqs#agReqs .ag-kv dt { color: #69707c !important; }
+#agReqs#agReqs#agReqs#agReqs#agReqs#agReqs .ag-kv dd { margin: 0 !important; min-width: 0 !important; overflow-wrap: anywhere !important; }
+#agReqs#agReqs#agReqs#agReqs#agReqs#agReqs .ag-request { padding: 12px 14px !important; border: 1px solid #e7e9ee !important; border-radius: 12px !important; margin: 0 0 10px !important; }
+#agReqs#agReqs#agReqs#agReqs#agReqs#agReqs .ag-request .ag-request-top { display: flex !important; justify-content: space-between !important; gap: 12px !important; flex-wrap: wrap !important; }
+#agReqs#agReqs#agReqs#agReqs#agReqs#agReqs .ag-request p { margin: 6px 0 0 !important; font-size: 14px !important; }
+#agReqs#agReqs#agReqs#agReqs#agReqs#agReqs .ag-request .ag-actions { margin-top: 10px !important; }
+/* The page is drawn at 80% (answer 14), so 100vh of the page ends above the window's foot: the body itself is white too. */
+html body#agp.p-body, html:has(body#agp) { background: #ffffff !important; }
+/* Partners > Agents, an opened agent: the Account manager form (answer 80.2, agent-admin.js). */
+section.ag-niec-contact.ag-niec-contact.ag-niec-contact .ag-contact-form:not([hidden]) { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px 12px !important; margin: 8px 0 0 !important; }
+section.ag-niec-contact.ag-niec-contact.ag-niec-contact .ag-contact-form label { display: flex !important; flex-direction: column !important; gap: 4px !important; min-width: 0 !important; font-size: 13px !important; }
+section.ag-niec-contact.ag-niec-contact.ag-niec-contact .ag-contact-form input { box-sizing: border-box !important; width: 100% !important; height: 36px !important; padding: 0 10px !important; border: 1px solid #e7e9ee !important; border-radius: 8px !important; font-size: 14px !important; }
+section.ag-niec-contact.ag-niec-contact.ag-niec-contact .ag-msg { grid-column: 1 / -1 !important; margin: 0 !important; font-size: 13px !important; color: #b42318 !important; }
+section.ag-niec-contact.ag-niec-contact.ag-niec-contact .ag-actions { display: flex !important; justify-content: flex-end !important; gap: 8px !important; margin: 10px 0 0 !important; }
+/* Answer 80 (10 Dec 2026): Add student in four steps (Student details, Course, Documents, Review), a window in the same look: white,
+   a hairline, 12px corners, a line under the title and over the buttons, the steps as a numbered strip in the canvas green. */
+#agp#agp#agp#agp#agp#agp dialog.ag-win { box-sizing: border-box !important; width: min(760px, calc(100vw - 32px)) !important; max-width: min(760px, calc(100vw - 32px)) !important; max-height: calc(100vh - 32px) !important; padding: 0 !important; border: 1px solid #e7e9ee !important; border-radius: 12px !important; background: #ffffff !important; color: #16181d !important; box-shadow: 0 24px 64px rgba(22, 24, 29, .18) !important; overflow: hidden !important; }
+#agp#agp#agp#agp#agp#agp dialog.ag-win[open] { display: flex !important; flex-direction: column !important; }
+#agp#agp#agp#agp#agp#agp dialog.ag-win::backdrop { background: rgba(22, 24, 29, .32) !important; }
+#agp#agp#agp#agp#agp#agp dialog.ag-win :is(h2, h3, p, span, b, small, strong, button, select, input, textarea, label, a, li, div, dt, dd) { font-family: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif !important; letter-spacing: 0 !important; }
+#agp#agp#agp#agp#agp#agp .ag-win-head { display: flex !important; align-items: flex-start !important; justify-content: space-between !important; gap: 16px !important; padding: 20px 24px 14px !important; border-bottom: 1px solid #e7e9ee !important; flex: none !important; }
+#agp#agp#agp#agp#agp#agp .ag-win-head h2 { margin: 0 !important; font-size: 18px !important; font-weight: 600 !important; color: #16181d !important; }
+#agp#agp#agp#agp#agp#agp .ag-win-head p { margin: 4px 0 0 !important; font-size: 13px !important; color: #69707c !important; }
+#agp#agp#agp#agp#agp#agp button.ag-x { display: inline-flex !important; align-items: center !important; justify-content: center !important; flex: none !important; width: 32px !important; height: 32px !important; padding: 0 !important; border: 0 !important; border-radius: 8px !important; background: transparent !important; color: #3d434d !important; cursor: pointer !important; }
+#agp#agp#agp#agp#agp#agp button.ag-x:hover { background: #f0f2f5 !important; color: #16181d !important; }
+
+#agp#agp#agp#agp#agp#agp .ag-win-body { flex: 1 1 auto !important; min-height: 0 !important; overflow-y: auto !important; padding: 18px 24px !important; }
+
+#agp#agp#agp#agp#agp#agp .ag-win .ag-form { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 12px !important; }
+#agp#agp#agp#agp#agp#agp .ag-win .ag-form label { display: flex !important; flex-direction: column !important; gap: 6px !important; font-size: 13px !important; font-weight: 500 !important; color: #3d434d !important; min-width: 0 !important; }
+#agp#agp#agp#agp#agp#agp .ag-win .ag-form .ag-wide { grid-column: 1 / -1 !important; }
+#agp#agp#agp#agp#agp#agp .ag-win :is(input.ag-input, select.ag-input, textarea.ag-input) { box-sizing: border-box !important; width: 100% !important; height: 40px !important; padding: 0 12px !important; border: 1px solid #e7e9ee !important; border-radius: 10px !important; background: #ffffff !important; color: #16181d !important; font-size: 14px !important; min-width: 0 !important; max-width: 100% !important; }
+#agp#agp#agp#agp#agp#agp .ag-win textarea.ag-input { height: auto !important; min-height: 80px !important; padding: 10px 12px !important; resize: vertical !important; }
+#agp#agp#agp#agp#agp#agp .ag-win input.ag-input:disabled { background: #f7f8fa !important; color: #9aa1ac !important; }
+#agp#agp#agp#agp#agp#agp .ag-win :is(button, a, input, select, textarea):focus-visible { outline: 2px solid #166534 !important; outline-offset: 2px !important; }
+#agp#agp#agp#agp#agp#agp .ag-win .ag-hint { margin: 12px 0 0 !important; font-size: 13px !important; color: #69707c !important; }
+
+#agp#agp#agp#agp#agp#agp .ag-win ul.ag-list { list-style: none !important; margin: 0 !important; padding: 0 !important; }
+#agp#agp#agp#agp#agp#agp .ag-win ul.ag-list li { display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 12px !important; padding: 9px 0 !important; border-top: 1px solid #f0f2f5 !important; font-size: 14px !important; }
+#agp#agp#agp#agp#agp#agp .ag-win ul.ag-list li:first-child { border-top: 0 !important; }
+#agp#agp#agp#agp#agp#agp .ag-win ul.ag-list .ag-what { min-width: 0 !important; }
+#agp#agp#agp#agp#agp#agp .ag-win ul.ag-list .ag-what b { font-weight: 600 !important; }
+#agp#agp#agp#agp#agp#agp .ag-win ul.ag-list small { display: block !important; margin: 2px 0 0 !important; font-size: 13px !important; color: #69707c !important; overflow-wrap: anywhere !important; }
+#agp#agp#agp#agp#agp#agp .ag-win ul.ag-list li.is-up small { color: #14532d !important; }
+
+#agp#agp#agp#agp#agp#agp .ag-win .ag-kv { display: grid !important; grid-template-columns: 170px minmax(0, 1fr) !important; gap: 6px 14px !important; margin: 0 !important; font-size: 14px !important; }
+#agp#agp#agp#agp#agp#agp .ag-win .ag-kv dt { color: #69707c !important; }
+#agp#agp#agp#agp#agp#agp .ag-win .ag-kv dd { margin: 0 !important; min-width: 0 !important; overflow-wrap: anywhere !important; white-space: pre-line !important; }
+
+#agp#agp#agp#agp#agp#agp .ag-win .ag-empty { margin: 0 !important; font-size: 14px !important; color: #69707c !important; }
+#agp#agp#agp#agp#agp#agp .ag-win .ag-no { color: #69707c !important; }
+
+#agp#agp#agp#agp#agp#agp .ag-win .ag-actions { display: flex !important; justify-content: flex-end !important; gap: 10px !important; margin: 14px 0 0 !important; }
+#agp#agp#agp#agp#agp#agp .ag-win-foot { flex: none !important; padding: 14px 24px 18px !important; border-top: 1px solid #e7e9ee !important; }
+#agp#agp#agp#agp#agp#agp dialog.ag-win.is-sent .ag-win-foot { display: none !important; }
+#agp#agp#agp#agp#agp#agp .ag-win-foot .ag-msg { margin: 0 0 10px !important; font-size: 13px !important; font-weight: 500 !important; color: #b42318 !important; }
+#agp#agp#agp#agp#agp#agp .ag-win-foot .ag-msg.ok { color: #14532d !important; }
+#agp#agp#agp#agp#agp#agp .ag-win-foot .ag-msg:empty { display: none !important; }
+#agp#agp#agp#agp#agp#agp .ag-win-btns { display: flex !important; align-items: center !important; gap: 10px !important; }
+#agp#agp#agp#agp#agp#agp .ag-win-btns .ag-grow { flex: 1 1 auto !important; }
+#agp#agp#agp#agp#agp#agp .ag-win-btns [hidden] { display: none !important; }
+/* The security review (10 Dec 2026): the requests box ticks requests to refuse several at once with one reason, and the Approve part
+   shows the chosen agent's logins and "Add as a second owner of ...". Both on Partners > Agents (#agReqs) and Business Development (#agp). */
+:is(#agReqs, #agp) .ag-request .ag-pick { display: inline-flex !important; align-items: center !important; gap: 8px !important; cursor: pointer !important; }
+:is(#agReqs, #agp):is(#agReqs, #agp):is(#agReqs, #agp) .ag-request :is(.ag-pick, .ag-second) input[type="checkbox"] { width: 16px !important; height: 16px !important; margin: 0 !important; flex: none !important; }
+:is(#agReqs, #agp) .ag-request .ag-logins:not([hidden]) { display: block !important; margin: 8px 0 0 !important; font-size: 13px !important; color: #3d434d !important; overflow-wrap: anywhere !important; }
+:is(#agReqs, #agp) .ag-request .ag-second:not([hidden]) { display: flex !important; align-items: center !important; gap: 8px !important; margin: 8px 0 0 !important; font-size: 14px !important; font-weight: 500 !important; color: #16181d !important; cursor: pointer !important; }
+:is(#agReqs, #agp) .ag-bulk { padding: 10px 14px !important; border: 1px solid #e7e9ee !important; border-radius: 12px !important; margin: 0 0 10px !important; background: #f7f8fa !important; }
+:is(#agReqs, #agp) .ag-bulk textarea.ag-input { box-sizing: border-box !important; width: 100% !important; min-height: 72px !important; margin-top: 6px !important; padding: 10px 12px !important; border: 1px solid #e7e9ee !important; border-radius: 10px !important; background: #ffffff !important; font-size: 14px !important; resize: vertical !important; }
+:is(#agReqs, #agp) .ag-bulk .ag-actions { display: flex !important; justify-content: flex-end !important; margin: 8px 0 0 !important; }
+:is(#agReqs, #agp) .ag-bulk .ag-msg { margin: 8px 0 0 !important; font-size: 13px !important; color: #b42318 !important; }
+:is(#agReqs, #agp) .ag-bulk .ag-msg:empty { display: none !important; }
+:is(#agReqs, #agp) .ag-bulk button.ag-btn.ag-danger { display: inline-flex !important; align-items: center !important; height: 36px !important; padding: 0 14px !important; border: 1px solid #f3c7c2 !important; border-radius: 10px !important; background: #ffffff !important; color: #b42318 !important; font-size: 14px !important; font-weight: 500 !important; cursor: pointer !important; }
+:is(#agReqs, #agp) .ag-bulk button.ag-btn:disabled { opacity: .55 !important; cursor: default !important; }
+
+/* A student's name in Today's request lists: the canvas green, no underline (review of 10 Dec 2026). */
+#agp#agp#agp#agp#agp#agp .ag-list .ag-what a { color: #14532d !important; text-decoration: none !important; }
+#agp#agp#agp#agp#agp#agp .ag-list .ag-what a:hover { text-decoration: underline !important; }
+/* Answer 83 (10 Dec 2026): an agent's bank details and registration documents (agent-papers.js), in the requests box, on the agent's side
+   panel on Partners > Agents and on the owner's "Your company". The canvas look: IBM Plex Sans, hairlines, one green, plain links. */
+.agp-parts.agp-parts.agp-parts { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 12px 20px !important; margin: 12px 0 0 !important; padding: 12px 0 0 !important; border-top: 1px solid #e7e9ee !important; }
+.agp-part.agp-part.agp-part { min-width: 0 !important; }
+.agp-company.agp-company.agp-company .agp-part + .agp-part { margin-top: 14px !important; padding-top: 14px !important; border-top: 1px solid #e7e9ee !important; }
+.agp-h.agp-h.agp-h { margin: 0 0 8px !important; font-size: 13px !important; font-weight: 600 !important; color: #16181d !important; letter-spacing: 0 !important; text-transform: none !important; }
+.agp-kv.agp-kv.agp-kv { display: grid !important; grid-template-columns: 130px minmax(0, 1fr) !important; gap: 6px 12px !important; margin: 0 !important; font-size: 14px !important; line-height: 1.45 !important; }
+.agp-kv.agp-kv.agp-kv dt { margin: 0 !important; color: #69707c !important; font-weight: 400 !important; }
+.agp-kv.agp-kv.agp-kv dd { margin: 0 !important; min-width: 0 !important; color: #16181d !important; overflow-wrap: anywhere !important; }
+.agp-line.agp-line.agp-line { display: inline-flex !important; align-items: center !important; gap: 6px !important; flex-wrap: wrap !important; max-width: 100% !important; }
+.agp-account.agp-account.agp-account { font-variant-numeric: tabular-nums !important; letter-spacing: .02em !important; overflow-wrap: anywhere !important; }
+.agp-none.agp-none.agp-none { margin: 0 !important; color: #69707c !important; font-size: 13px !important; }
+.agp-docs.agp-docs.agp-docs { display: flex !important; flex-direction: column !important; gap: 8px !important; min-width: 0 !important; }
+.agp-doc.agp-doc.agp-doc { display: flex !important; align-items: center !important; gap: 10px !important; min-width: 0 !important; padding: 8px 10px !important; border: 1px solid #e7e9ee !important; border-radius: 10px !important; background: #fff !important; }
+.agp-logo.agp-logo.agp-logo { flex: none !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; width: 40px !important; height: 40px !important; border: 1px solid #e7e9ee !important; border-radius: 8px !important; background: #f7f8fa !important; overflow: hidden !important; }
+.agp-logo.agp-logo.agp-logo img { max-width: 100% !important; max-height: 100% !important; object-fit: contain !important; display: block !important; }
+.agp-doc-words.agp-doc-words.agp-doc-words { display: flex !important; flex-direction: column !important; gap: 2px !important; min-width: 0 !important; flex: 1 1 auto !important; }
+.agp-doc-words.agp-doc-words.agp-doc-words b { font-size: 13px !important; font-weight: 600 !important; color: #16181d !important; }
+.agp-doc-words.agp-doc-words.agp-doc-words small { display: block !important; margin: 0 !important; font-size: 12px !important; color: #69707c !important; overflow-wrap: anywhere !important; }
+.agp-doc-acts.agp-doc-acts.agp-doc-acts { flex: none !important; display: inline-flex !important; gap: 6px !important; }
+a.agp-btn.agp-btn.agp-btn { display: inline-flex !important; align-items: center !important; height: 30px !important; padding: 0 10px !important; border: 1px solid #e7e9ee !important; border-radius: 8px !important; background: #fff !important; color: #14532d !important; font-size: 13px !important; font-weight: 500 !important; text-decoration: none !important; white-space: nowrap !important; }
+a.agp-btn.agp-btn.agp-btn:hover { border-color: #c9cdd4 !important; background: #f7f8fa !important; }
+a.agp-btn.agp-btn.agp-btn:focus-visible { outline: 2px solid #166534 !important; outline-offset: 2px !important; }
+.agp-older.agp-older.agp-older { margin: 0 0 0 12px !important; }
+.agp-older.agp-older.agp-older > .agp-doc { margin-top: 6px !important; }
+.agp-sent.agp-sent.agp-sent { margin: 6px 0 0 !important; }
+.agp-sent.agp-sent.agp-sent .agp-parts { grid-template-columns: minmax(0, 1fr) !important; }
+.agp-label.agp-label.agp-label { color: #69707c !important; }
+.agp-help.agp-help.agp-help { display: block !important; font-size: 12px !important; color: #69707c !important; }
+section.agp-panel.agp-panel.agp-panel .agp-form:not([hidden]) { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px 12px !important; margin: 10px 0 0 !important; }
+section.agp-panel.agp-panel.agp-panel .agp-form label { display: flex !important; flex-direction: column !important; gap: 4px !important; min-width: 0 !important; font-size: 13px !important; }
+section.agp-panel.agp-panel.agp-panel .agp-form input { box-sizing: border-box !important; width: 100% !important; height: 36px !important; padding: 0 10px !important; border: 1px solid #e7e9ee !important; border-radius: 8px !important; font-size: 14px !important; }
+section.agp-panel.agp-panel.agp-panel .ag-msg { grid-column: 1 / -1 !important; margin: 6px 0 0 !important; font-size: 13px !important; color: #b42318 !important; }
+section.agp-panel.agp-panel.agp-panel .ag-msg:empty { display: none !important; }
+section.agp-panel.agp-panel.agp-panel .ag-actions { display: flex !important; justify-content: flex-end !important; gap: 8px !important; margin: 10px 0 0 !important; flex-wrap: wrap !important; }
+section.agp-panel.agp-panel.agp-panel .bp-notes { margin: 0 0 10px !important; }
+/* The side panel's links are blue in the Chrome look (.bp-sheet-wrap a): View and Download stay the canvas green, and the eye that shows
+   the account number is green when on, as the canvas (four id-weights beat the Chrome rules' three). */
+a.agp-btn.agp-btn.agp-btn:not(#agp0):not(#agp1):not(#agp2):not(#agp3) { color: #14532d !important; }
+.agp-icon.agp-icon.is-on:not(#agp0):not(#agp1):not(#agp2):not(#agp3) { background: #e6f2ea !important; color: #14532d !important; }

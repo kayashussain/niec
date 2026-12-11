@@ -211,6 +211,8 @@
     error.textContent = text;
     error.hidden = !text;
   }
+  // Round 5: an agent whose agency NIEC stopped (Ended on Partners) is sent here with ?closed=agent and told why.
+  if (new URLSearchParams(location.search).get('closed') === 'agent') showError('NIEC has stopped working with your agency for now, so this login is closed. Your students stay with NIEC. Please contact NIEC.');
 
   async function post(url, body) {
     let res;

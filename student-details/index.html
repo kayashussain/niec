@@ -39,10 +39,10 @@
       <div class="as-intake" id="sheetTabs">
         <button type="button" id="intakePicker" class="as-picker" aria-haspopup="listbox" aria-expanded="false" aria-controls="intakeList"><span class="as-picker-k">Intake</span><span class="as-picker-name" id="intakeName"></span><span class="as-count" id="intakeCount"></span><span class="as-picker-arrow"><svg class="as-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></button>
         <button id="addSheet" class="sheet-add-btn as-add" type="button" title="Add an intake" aria-label="Add an intake"><svg class="as-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
-        <div class="as-intake-list" id="intakeList" role="listbox" aria-label="Intakes" hidden>
+        <div class="as-intake-list" id="intakeList" hidden>
           <label class="as-find-intake"><svg class="as-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-4-4"/></svg><input type="search" id="intakeFind" placeholder="Find an intake" aria-label="Find an intake" autocomplete="off" /></label>
           <div class="as-intake-head">Intakes</div>
-          <div class="as-intake-rows" id="sheetTabsList"></div>
+          <div class="as-intake-rows" id="sheetTabsList" role="listbox" aria-label="Intakes"></div>
         </div>
       </div>
       <div class="as-find">
@@ -123,6 +123,7 @@
 <script src="source-picker.js"></script>
 <script src="new-student.js"></script>
 <script src="card-drawer.js"></script>
+<script src="bd-students.js"></script>
 <script src="app.js"></script>
 <span id="sr360-ready" hidden></span>
 <!-- Speed (6 Dec 2026): the files a student's card needs beyond this page's own, fetched at the lowest priority once the page is in, so the

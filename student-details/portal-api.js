@@ -29,6 +29,7 @@ const { branchInsights, universityStudents } = require('./branch-insights');
 const { syncChanges, squash } = require('./sheet-sync');
 const PN71 = require('./partner-names'); // one name per partner (answer 71: "Apply Board" and "Applyboard")
 const Teams = require('../shared/teams');
+const AgentNames = require('../shared/agent-names');
 const IntakeWindow = require('./intake-window');
 const mailer = require('../shared/mailer');
 const TextCase = require('../shared/text-case'); // answer 86: proper capitals on every save
@@ -146,7 +147,53 @@ function createPortalApi({
   // A team nobody (working) belongs to: a task given or handed to it would reach no one's Today. Only known when the accounts are there.
   const nobodyIn = (id) => Boolean(accounts && accounts.people) && membersOf(id).length === 0;
   const TASK_TEAMS = () => [...Object.entries(Teams.DEPARTMENTS).map(([id, d]) => ({ id, label: d.label, members: membersOf(id), ...(d.source ? { branch: true } : {}) })), { id: HEAD, label: headLabel(), members: membersOf(HEAD) }];
-  const teamLabel = (id) => (id === HEAD ? headLabel() : Teams.DEPARTMENTS[id] ? Teams.DEPARTMENTS[id].label : id);
+  const teamLabel = (id) => (id === HEAD ? headLabel() : id === AGENT_TEAM ? 'the agent' : Teams.DEPARTMENTS[id] ? Teams.DEPARTMENTS[id].label : id);
+  // ---- NIEC's tasks for an agent (the owner, 10 Dec 2026, CLAUDE.md answers 80.1 and 84: simply tasks, as between NIEC's teams) ----
+  // Admin, the Manager and the Application Team give the student's own agent a task: a card task { team: 'agent', agent: <agent card
+  // id> }, offered in "Who should do it?" only on that agent's students. The agent's logins (owner and team) see it on their Today and
+  // answer it there (agent-portal.js); nobody at NIEC has the team 'agent', so it reaches no NIEC Today but Admin's, the Manager's and
+  // the giver's. Other teams' tasks never reach an agent.
+  const AGENT_TEAM = 'agent';
+  // The agent round 4 (10 Dec 2026, the recommended default, the owner to confirm): Business Development, which works with the agents
+  // (answer 76.4: watch, give tasks, write notes), gives the agent a task on its agents' students too, while it is switched on.
+  const bdGivesAgentTasks = (user) => process.env.SR360_BD === 'on' && Teams.watchOnly(user);
+  const givesAgentTasks = (user) => Boolean(user) && !Teams.isReadOnly(user) && (Teams.hasAdminRights(user) || teamsOf(user).includes('application') || bdGivesAgentTasks(user));
+  // The agent card (Partners > Agents) that owns this student, working (not Ended); null for a student of no agent or of an agent that
+  // has no card.
+  function agentCardOfRow(row) {
+    const name = squash(agentOfRow(row));
+    // Never a card for an Agent source naming no agent ('Agent'), nor by a reserved or empty name (the security review, 10 Dec 2026).
+    if (!name || name.length < 3 || !agents || AgentNames.reservedAgentName(agentOfRow(row))) return null;
+    const card = agents.list().find((p) => squash(p.name) === name);
+    return card && card.status !== 'Ended' ? card : null;
+  }
+  // Round 3 of the agent portal (10 Dec 2026): the agent a student belongs to, by the same reading that scopes the agent portal's own
+  // students (agentOfRow), for the card's "Which agent" when the Student Source's "Where exactly" is empty (the agent known from the
+  // Receiving Partner, or a student added by the agent's login). Only shown, never written (decision 3). Sent to Admin, the Manager and
+  // the Application Team (the accounts that see the University Partner) and to Business Development, which works with the agents (answer
+  // 76.4); never to an agent's own login nor to the other teams.
+  function agentShownTo(user, row) {
+    if (!user || Teams.isAgent(user) || Teams.isReadOnly(user) || !(Teams.seesPartner(user) || Teams.watchOnly(user))) return {};
+    const name = text(agentOfRow(row));
+    return name && name !== 'Agent' ? { agent: name } : {};
+  }
+  const agentLoginsOf = (card) => (card && accounts && accounts.agentLogins ? accounts.agentLogins(card.id).filter((l) => !l.disabled) : []);
+  // The choice "The agent: <name>" for this student, for an account that gives agent tasks; null when there is none to give.
+  function agentTeamFor(user, row) {
+    if (!givesAgentTasks(user)) return null;
+    const card = agentCardOfRow(row);
+    if (!card) return null;
+    return { id: AGENT_TEAM, label: `The agent: ${card.name}`, members: agentLoginsOf(card).map((l) => l.name), agent: true };
+  }
+  // Words that would tell an agent NIEC's University Partner (the student's own, or any B2B partner's name) are refused before they are
+  // written on a task the agent reads (answer 76: no partner name ever reaches an agent).
+  function agentWordsProblem(row, words) {
+    const said = ` ${String(words || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ')} `;
+    const names = [text(row && row[PARTNER]), ...(b2b ? b2b.list().map((p) => p.name) : [])]
+      .filter((n) => n && n.length >= 3 && !/^direct$/i.test(n) && squash(n) !== squash(row && row['UNIVERSITY NAME']));
+    const hit = names.find((n) => { const k = n.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); return k.length >= 3 && said.includes(` ${k} `); });
+    return hit ? `Agents never see NIEC's partners: write this without naming ${hit}.` : '';
+  }
   // Who gives, changes, retags and removes any task: Admin and the Manager (Admin's rights, version 1.6).
   const canAssign = (user) => Teams.hasAdminRights(user);
   const AUTO_BY = 'Student Recruit 360 (automatic)'; // the name Student Recruit 360's own lines are written with (student-page.js AUTO)
@@ -1206,9 +1253,37 @@ function createPortalApi({
   }
   // Nationality as the card shows it: Nepali until another is chosen (student-page.js FIELDS). Today listed it as Missing with an
   // "Add" that led to a card already saying Nepali, so the Application Team could never clear it (journey review, 7 Dec 2026).
+  // Round 13 (11 Dec 2026): what an agent's task brings to Today. `asked`: the courses of a "Request application submission" (its numbered
+  // lines "Course at University", each matched to the shortlisted course for its level and intake; never a partner). `agentId`: the agent's
+  // card on Partners > Agents, for a payment request opened by Admin or the Manager (its Payments to the agent). Only read, nothing written.
+  const AGENT_APPLY_LEAD = 'Please submit the application for:';
+  function agentTaskBits(user, row, card, task) {
+    const words = text(task && task.text);
+    const out = {};
+    if (/^Request from the agent /.test(words) && words.includes(AGENT_APPLY_LEAD)) {
+      const asked = [];
+      words.split('\n').forEach((line) => {
+        const m = /^\d+\.\s*(.+)$/.exec(line.trim());
+        if (!m) return;
+        const opt = ((card && card.options) || []).find((o) => [o.course, o.university].filter(Boolean).join(' at ') === m[1].trim());
+        const at = m[1].lastIndexOf(' at ');
+        const university = opt ? text(opt.university) : at > 0 ? m[1].slice(at + 4).trim() : m[1].trim();
+        const course = opt ? text(opt.course) : at > 0 ? m[1].slice(0, at).trim() : '';
+        asked.push({ university: university.slice(0, 160), course: course.slice(0, 240), level: text(opt && opt.level).slice(0, 60), intake: text(opt && opt.intake).slice(0, 60) });
+      });
+      if (asked.length) out.asked = asked.slice(0, 12);
+    }
+    if (Teams.hasAdminRights(user) && /^Payment request from the agent /.test(words)) { const a = agentCardOfRow(row); if (a) out.agentId = a.id; }
+    return out;
+  }
   function detailsOf(row, card) {
     const p = (card && card.profile) || {};
+    // Round 13: the Application documents on the card (the required types of answer 34), so the team sees on Today what has arrived.
+    const need = Fields.DOCUMENT_TYPES.filter((d) => d.tab === 'application' && d.required);
+    let have = null;
+    try { if (studentFiles) { const keys = new Set(studentFiles.listFor(row._id, ['application']).map((d) => d.key)); have = need.filter((d) => keys.has(d.key)).length; } } catch (e) { have = null; }
     return {
+      ...(have === null ? {} : { docs: { have, need: need.length } }),
       passport: text(p.passportNo).slice(0, 20), dob: text(p.dob).slice(0, 10), nationality: text(p.nationality) || 'Nepali', address: text(p.address).slice(0, 200),
       university: text(row['UNIVERSITY NAME']).slice(0, 160), course: text(row['COURSE NAME']).slice(0, 240),
       language: text(row['LANGUAGE TEST DATE']).slice(0, 40), medicalReport: text(row['MEDICAL REPORT']).slice(0, 20), medicalDate: text(card && card.medical && card.medical.date).slice(0, 10),
@@ -2076,6 +2151,8 @@ function createPortalApi({
     application: { title: 'Application Team', tagline: 'Applications to submit, to chase and to complete.', sections: ['check', 'apply', 'passport', 'noUni', 'noOffer', 'offers'], tiles: ['toSubmit', 'waitingOffer', 'applied'], labels: { applied: 'Waiting for an answer' } },
     mock: { title: 'Mock Team', tagline: 'Mocks to schedule and feedback to write.', sections: ['mock', 'mockFeedback', 'preCas'], tiles: ['atMock', 'toSchedule', 'feedbackMissing'] },
     followup: { title: 'Follow-up Team', tagline: 'Inquiries that have gone quiet and students who deferred.', sections: ['inquiries', 'noSource', 'defer'], tiles: ['inquiries', 'toFollow', 'deferred'] },
+    // Business Development (answer 76): the agents' students it follows.
+    bd: { title: 'Business Development', tagline: "The agents' students: tasks about them, and where each one has got to.", sections: ['apply', 'noOffer', 'mock', 'offers'], tiles: ['active', 'applied', 'visas'] },
     branch: { title: 'Your branch', tagline: 'Your branch students: who to call, what to submit and who is close to a visa.', sections: ['inquiries', 'apply', 'mock', 'offers', 'cas'], tiles: ['active', 'applied', 'visas'] },
     team: { title: 'Your teams', tagline: 'The work of all your teams in one place.', sections: ['inquiries', 'apply', 'mock', 'mockFeedback', 'defer'], tiles: ['active', 'applied', 'visas'] },
   };
@@ -2791,7 +2868,7 @@ function createPortalApi({
     if (req.method === 'GET') {
       if (!part) {
         sendJSON(res, 200, {
-          student: { ...brief(found.sheet, found.row), color: found.row._color || '', remarks: remarksFor(req.user, found.row), columns: cardColumns(req.user, found), row: (() => { const seen = Teams.stageRowFor(req.user, found.row); return Object.fromEntries(cardColumns(req.user, found).map((c) => [c, seen[c] ?? ''])); })() },
+          student: { ...brief(found.sheet, found.row), color: found.row._color || '', remarks: remarksFor(req.user, found.row), ...agentShownTo(req.user, found.row), columns: cardColumns(req.user, found), row: (() => { const seen = Teams.stageRowFor(req.user, found.row); return Object.fromEntries(cardColumns(req.user, found).map((c) => [c, seen[c] ?? ''])); })() },
           // Each option with its fee, scholarship, deposit and course page from Universities when the option has none of its own.
           card: { ...card, options: (card.options || []).map(withFacts) },
           checks: checksFor(req.user, found, card), // those of payment, CAS and visa only with those tabs
@@ -2806,16 +2883,18 @@ function createPortalApi({
           tabs: cardTabsOf(req.user, found),
           documents: studentFiles ? studentFiles.listFor(rowId, cardTabsOf(req.user, found).tabs) : [],
           ...(Teams.seesStageTabs(req.user, found.row) ? { fees: feesOf(found.row) } : {}),
-          can: { edit: editable, removeAnyNote: Teams.hasAdminRights(req.user), source: editable && cardTabsOf(req.user, found).edit.profile && Teams.canEdit(req.user, 'STUDENT SOURCE', found.row), cols: editable ? Object.keys(CARD_COLUMNS).filter((c) => cardColOk(req.user, c, found.row) && (Teams.seesStageTabs(req.user, found.row) || !Teams.STAGE_TAB_COLUMNS.includes(c))) : [], assign: !stoppedViewOnly(req.user, found) && Teams.followupGivesTask(req.user, found.row) && Teams.taskTeamsForRow(assignTeamsFor(req.user), found.row).length > 0, sendCourses: Teams.followupSends(req.user, found.row), withdraw: !stoppedViewOnly(req.user, found) && !found.sheet.hidden && Teams.withdrawsAny(req.user, found.row), reasons: Fields.LOST_REASONS, removeAnyTask: canAssign(req.user), myTeams: taskTeamsOf(req.user), readOnly: Teams.isReadOnly(req.user), intake: Teams.hasAdminRights(req.user), deferDates: Boolean(Fields.deferredOf(found.row)) && deferDatesRight(req.user, found) },
+          can: { edit: editable, ...(Teams.watchOnly(req.user) && !editable ? { note: true, watch: true } : {}), removeAnyNote: Teams.hasAdminRights(req.user), source: editable && cardTabsOf(req.user, found).edit.profile && Teams.canEdit(req.user, 'STUDENT SOURCE', found.row), cols: editable ? Object.keys(CARD_COLUMNS).filter((c) => cardColOk(req.user, c, found.row) && (Teams.seesStageTabs(req.user, found.row) || !Teams.STAGE_TAB_COLUMNS.includes(c))) : [], assign: !stoppedViewOnly(req.user, found) && Teams.followupGivesTask(req.user, found.row) && Teams.taskTeamsForRow(assignTeamsFor(req.user), found.row).length > 0, sendCourses: Teams.followupSends(req.user, found.row), withdraw: !stoppedViewOnly(req.user, found) && !found.sheet.hidden && Teams.withdrawsAny(req.user, found.row), reasons: Fields.LOST_REASONS, removeAnyTask: canAssign(req.user), myTeams: taskTeamsOf(req.user), readOnly: Teams.isReadOnly(req.user), intake: Teams.hasAdminRights(req.user), deferDates: Boolean(Fields.deferredOf(found.row)) && deferDatesRight(req.user, found) },
           // Answer 84: where a deferred student came from and when (the card's banner); null for every other student.
           deferral: (() => { const d = Fields.deferredOf(found.row); return d ? { from: text(d.from), to: text(d.to), on: text(d.on) } : null; })(),
           // Answer 78: the intakes as All Students lists them (newest first), for the Intake of Edit profile: Admin and the Manager only.
           ...(Teams.hasAdminRights(req.user) ? { intakes: [...getWorkbook().sheets].reverse().map((s) => ({ id: s.id, name: s.name })) } : {}),
           // Answer 70 (9 Dec 2026): tasks never cross branches. Of the branches, only this student's own is offered (none for a student of
           // no branch); every other team as before.
-          taskTeams: TASK_TEAMS(), // every team's name, for the labels of the tasks already given (the choices are the two below)
+          // Answer 80.1: a task given to the student's agent is labelled with the agent's name.
+          taskTeams: [...TASK_TEAMS(), { id: AGENT_TEAM, label: (() => { const c = agentCardOfRow(found.row); return c ? `The agent: ${c.name}` : 'The agent'; })() }], // every team's name, for the labels of the tasks already given (the choices are the two below)
           handTeams: Teams.taskTeamsForRow(handTeamsFor(req.user), found.row),
-          assignTeams: Teams.taskTeamsForRow(assignTeamsFor(req.user), found.row),
+          // Answer 80.1: "The agent: <name>" for Admin, the Manager and the Application Team, on the agent's own students only.
+          assignTeams: [...Teams.taskTeamsForRow(assignTeamsFor(req.user), found.row), ...(stoppedViewOnly(req.user, found) ? [] : [agentTeamFor(req.user, found.row)].filter(Boolean))],
           taskUnread: Object.fromEntries((card.tasks || []).map((t) => [t.id, unreadOf(req.user, t, cards.seenBy(req.user.username))]).filter(([, n]) => n > 0)),
           me: { name: req.user.name, role: req.user.role, branches: (() => { const tm = Teams.teamOf(req.user); return tm && tm.sources ? [...tm.sources] : []; })() }, // the branch sources that are this person's (answer 64: "your branch's list")
           event: (() => { const e = eventOf(card.profile.sourceDetail); return e ? { name: e.name, kind: e.kind || 'Event', type: e.type, place: e.place, date: e.date, endDate: e.endDate } : null; })(),
@@ -2973,13 +3052,27 @@ function createPortalApi({
         if (stoppedViewOnly(req.user, found)) { sendJSON(res, 403, { error: 'This student is stopped and view only for your team. Only Admin can bring the student back.' }); return true; }
         // The Follow-up Team gives tasks only on its own students (answer 40, 4 Dec 2026).
         if (!Teams.followupGivesTask(req.user, found.row)) { sendJSON(res, 403, { error: Teams.FOLLOWUP_TASK_REFUSAL }); return true; }
+        if (text(body.team) === AGENT_TEAM) {
+          // Answer 80.1: the student's own agent, from Admin, the Manager and the Application Team only.
+          if (!givesAgentTasks(req.user)) { sendJSON(res, 403, { error: process.env.SR360_BD === 'on' ? 'Only Admin, the Manager, the Application Team and Business Development give the agent a task.' : 'Only Admin, the Manager and the Application Team give the agent a task.' }); return true; }
+          const agentCard = agentCardOfRow(found.row);
+          if (!agentCard) { sendJSON(res, 403, { error: 'This student is not an agent\'s student, so there is no agent to give the task to.' }); return true; }
+          if (!agentLoginsOf(agentCard).length) { sendJSON(res, 400, { error: `${agentCard.name} has no login yet, so the task would reach no one.` }); return true; }
+          const problem = agentWordsProblem(found.row, `${text(body.text)} ${body.app && typeof body.app === 'object' ? Object.values(body.app).join(' ') : ''}`);
+          if (problem) { sendJSON(res, 400, { error: problem }); return true; }
+          out = cards.addTask(rowId, { text: body.text, tag: body.tag, priority: body.priority, team: AGENT_TEAM, agent: agentCard.id }, by(req));
+          if (!out.error) note(req, [`${who2}: gave the agent ${agentCard.name} a task: ${out.task.text.slice(0, 120)}`], 'Gave a task');
+        } else {
         const allowedTeams = assignTeamsFor(req.user).map((t) => t.id);
         if (!allowedTeams.length) { sendJSON(res, 403, { error: 'Your account cannot give tasks.' }); return true; }
         if (!allowedTeams.includes(text(body.team))) { sendJSON(res, 400, { error: 'Choose the team.' }); return true; }
         if (Teams.taskCrossesBranch(text(body.team), found.row)) { sendJSON(res, 403, { error: Teams.BRANCH_TASK_REFUSAL }); return true; } // answer 70
+        if (Teams.isWatchTeam(text(body.team)) && process.env.SR360_BD !== 'on') { sendJSON(res, 403, { error: 'Business Development is switched off for now.' }); return true; } // answer 76.7
+        if (Teams.isWatchTeam(text(body.team)) && !Teams.isAgentRow(found.row)) { sendJSON(res, 403, { error: 'Business Development takes tasks about agents\' students only.' }); return true; } // answer 76
         if (nobodyIn(text(body.team))) { sendJSON(res, 400, { error: `Nobody has ${teamLabel(text(body.team))} yet, so the task would reach no one. Give it to another team, or add someone to this team on Users.` }); return true; }
         out = cards.addTask(rowId, body, by(req));
         if (!out.error) note(req, [`${who2}: gave ${teamLabel(out.task.team)} a task: ${out.task.text.slice(0, 120)}`], 'Gave a task');
+        }
       } else {
         const task = (card.tasks || []).find((t) => t.id === sub);
         if (!task) { sendJSON(res, 404, { error: 'No such task.' }); return true; }
@@ -3012,6 +3105,8 @@ function createPortalApi({
           if (!TASK_TEAMS().some((t) => t.id === text(body.handTo))) { sendJSON(res, 400, { error: 'Choose the team.' }); return true; }
           if (!handTeamsFor(req.user).some((t) => t.id === text(body.handTo))) { sendJSON(res, 403, { error: 'Your account cannot give a task to that team.' }); return true; }
           if (Teams.taskCrossesBranch(text(body.handTo), found.row)) { sendJSON(res, 403, { error: Teams.BRANCH_TASK_REFUSAL }); return true; } // answer 70
+          if (Teams.isWatchTeam(text(body.handTo)) && process.env.SR360_BD !== 'on') { sendJSON(res, 403, { error: 'Business Development is switched off for now.' }); return true; } // answer 76.7
+          if (Teams.isWatchTeam(text(body.handTo)) && !Teams.isAgentRow(found.row)) { sendJSON(res, 403, { error: 'Business Development takes tasks about agents\' students only.' }); return true; } // answer 76
           if (nobodyIn(text(body.handTo))) { sendJSON(res, 400, { error: `Nobody has ${teamLabel(text(body.handTo))} yet, so the task would reach no one. Choose another team.` }); return true; }
           const from = task.team;
           out = cards.handTask(rowId, sub, { team: text(body.handTo), reason: body.reason }, by(req));
@@ -3027,6 +3122,8 @@ function createPortalApi({
           if (!canAssign(req.user) && !gaveIt(req.user, task)) { sendJSON(res, 403, { error: 'Only whoever gave the task, Admin or the Manager can change it.' }); return true; }
           // Answer 70: a task given to a branch the student does not belong to (given before 9 Dec 2026) is reassigned, not edited.
           if (Teams.taskCrossesBranch(task.team, found.row)) { sendJSON(res, 403, { error: `${Teams.BRANCH_TASK_REFUSAL} Reassign this task to the right team first.` }); return true; }
+          // A task with the agent is read by the agent: its new words never name a partner, as when it is given (the security review).
+          if (task.team === AGENT_TEAM) { const problem = agentWordsProblem(found.row, body.text); if (problem) { sendJSON(res, 400, { error: problem }); return true; } }
           const before = task.text;
           out = cards.editTask(rowId, sub, { text: body.text }, by(req));
           if (!out.error && (body.tag !== undefined || body.priority !== undefined)) {
@@ -3049,7 +3146,10 @@ function createPortalApi({
           if (!out.error) note(req, [`${who2}: the task for ${teamLabel(task.team)} is now ${[change.tag && label(Fields.TASK_TAGS, out.task.tag), change.priority && label(Fields.TASK_PRIORITIES, out.task.priority)].filter(Boolean).join(', ')}`], 'Task');
         } else if (body.comment !== undefined) {
           // The team, whoever gave the task (Admin, the Manager, or the branch that gave it) and the teams it was with talk it through here.
-          if (!canAssign(req.user) && !gaveIt(req.user, task) && !forMe(req.user, task) && !hadIt(req.user, task)) { sendJSON(res, 403, { error: 'This task is for another team.' }); return true; }
+          // Answer 80.1: on a task with the agent, the Application Team writes too, and never a partner's name (the agent reads it).
+          const agentTask = task.team === AGENT_TEAM;
+          if (!canAssign(req.user) && !gaveIt(req.user, task) && !forMe(req.user, task) && !hadIt(req.user, task) && !(agentTask && givesAgentTasks(req.user))) { sendJSON(res, 403, { error: 'This task is for another team.' }); return true; }
+          if (agentTask) { const problem = agentWordsProblem(found.row, body.comment); if (problem) { sendJSON(res, 400, { error: problem }); return true; } }
           out = cards.commentTask(rowId, sub, body.comment, by(req));
           if (!out.error) cards.markSeen(req.user.username, [task.id]);
           if (!out.error) note(req, [`${who2}: commented on the task for ${teamLabel(task.team)}: ${String(body.comment).slice(0, 120)}`], 'Task comment');
@@ -3141,14 +3241,16 @@ function createPortalApi({
       sendJSON(res, 200, { ok: true, card: out.card });
       return true;
     }
-    if (!editable) { sendJSON(res, 403, { error: Teams.isReadOnly(req.user) ? 'Your account can only view students.' : 'Your team cannot change this student.' }); return true; }
+    // Business Development (answer 76) writes notes on the agents' students it watches, and nothing else here (tasks are above).
+    const watchNote = () => part === 'notes' && !sub && !del && Teams.watchOnly(req.user);
+    if (!editable && !watchNote()) { sendJSON(res, 403, { error: Teams.watchOnly(req.user) ? Teams.WATCH_REFUSAL : Teams.isReadOnly(req.user) ? 'Your account can only view students.' : 'Your team cannot change this student.' }); return true; }
     const who = nameOf(found.row) || 'a student';
 
     if (part === 'messages' && (sub === 'preview' || sub === 'send')) { await handleMessages(req, res, found, card, sub); return true; }
     const body = await bodyOf(req, res);
     if (!body) return true;
     if (!refresh()) { sendJSON(res, 404, { error: 'No such student, or the student is not in your list.' }); return true; }
-    if (!editable) { sendJSON(res, 403, { error: Teams.isReadOnly(req.user) ? 'Your account can only view students.' : 'Your team cannot change this student.' }); return true; }
+    if (!editable && !watchNote()) { sendJSON(res, 403, { error: Teams.watchOnly(req.user) ? Teams.WATCH_REFUSAL : Teams.isReadOnly(req.user) ? 'Your account can only view students.' : 'Your team cannot change this student.' }); return true; }
     // Version 1.6, task J: the universities and applications are on the Application tab; the Mock Team looks at them only. The Follow-up
     // Team keeps the Shortlist it makes from Universities (version 1.6 C4) on the students it works on (Inquiry, Defer, Hold, Withdrawn: answer 40):
     // adding a course, taking one off and giving them to the Application Team; it never records an application, an offer or a refusal.
@@ -3669,6 +3771,80 @@ function createPortalApi({
     if (!saved.error && text(body.note)) cards.addNote(rowId, { text: TextCase.note(body.note), kind: 'note' }, by(req));
     tagReceiving(req, rowId, profile.sourceDetail);
     return { status: 200, json: { ok: true, id: rowId, sheetId: sheet.id, revision: getWorkbook().revision } };
+  }
+
+  // A student added from an agent's own login (answer 76.2, 10 Dec 2026): the agent's own automatically, as a branch's are. The server
+  // writes the Student Source "Agent", the agent's name as its "Where exactly" and as the Receiving Partner; the agent never chooses
+  // them. The student starts at Inquiry on the newest intake. A student already in Student Recruit 360 is never shown to the agent
+  // (it may be another agent's or NIEC's own): the agent is told only that NIEC already has the student.
+  function addAgentStudent(req, agentName, body, opts = {}) {
+    const wb = getWorkbook();
+    if (!wb) return { status: 500, json: { error: 'Could not read the data file' } };
+    const name = text(agentName).slice(0, 120);
+    if (!name) return { status: 403, json: { error: 'Your company is not set up yet. Please contact your account manager at NIEC.' } };
+    const given = body && body.fields && typeof body.fields === 'object' ? body.fields : {};
+    const fields = {};
+    // The student's details only (answer 84: step by step, Add student first; the course is found and shortlisted on the card after).
+    // Nothing else an agent sends is written: never a course, a University Partner, a Student Source or a stage.
+    ['FIRST NAME', 'LAST NAME', 'EMAIL', 'CONTACT NUMBER'].forEach((col) => {
+      const v = typeof given[col] === 'string' ? given[col].replace(/\s+/g, ' ').trim().slice(0, 300) : '';
+      if (v) fields[col] = col === 'EMAIL' ? v.toLowerCase() : v;
+    });
+    if (!fields['FIRST NAME'] || !fields['LAST NAME']) return { status: 400, json: { error: "Please enter the student's first and last name." } };
+    if (!fields.EMAIL && !fields['CONTACT NUMBER']) return { status: 400, json: { error: "Please enter the student's email or phone number." } };
+    if (fields.EMAIL && !mailer.isAddress(fields.EMAIL)) return { status: 400, json: { error: 'That email address does not look right.' } };
+    if (fields['CONTACT NUMBER'] && !phoneOk(fields['CONTACT NUMBER'])) return { status: 400, json: { error: 'That phone number does not look right. Use digits, for example 9800000001 or +977 9800000001.' } };
+    if (fields['CONTACT NUMBER']) fields['CONTACT NUMBER'] = Fields.cleanPhone(fields['CONTACT NUMBER']);
+    const twin = existingStudent(fields.EMAIL, fields['CONTACT NUMBER']);
+    if (twin) {
+      // Round 5: one of the agent's own students is named to it (nothing of anyone else's); another agent's or NIEC's own student is never
+      // named, nothing is merged or added, and NIEC is told on that student's card so it can sort it out with the agent.
+      if (opts.isOwn && opts.isOwn(twin)) return { status: 409, json: { error: `${nameOf(twin) || 'This student'} is already one of your students. Open the student from All Students.`, own: twin._id, exists: true } };
+      tellNiecOfTwin(req, name, twin, fields);
+      return { status: 409, json: { error: 'NIEC already has a student with this email or phone number, so the student was not added. NIEC has been told and will contact you to sort it out.', exists: true } };
+    }
+    const sheet = currentIntake();
+    if (!sheet) return { status: 409, json: { error: 'There is no current intake to add the student to.' } };
+    // The first step of Add student asks the same checks before the agent goes on (`check`): nothing is written.
+    if (body && body.check === true) return { status: 200, json: { ok: true, check: true } };
+    const rowId = 'row-' + Date.now().toString(36) + require('crypto').randomBytes(4).toString('hex');
+    const row = { _id: rowId };
+    sheet.columns.forEach((c) => { row[c] = ''; });
+    Object.keys(fields).forEach((c) => { if (sheet.columns.includes(c)) row[c] = fields[c]; });
+    if (sheet.columns.includes('STUDENT SOURCE')) row['STUDENT SOURCE'] = 'Agent';
+    if (sheet.columns.includes('RECEIVING PARTNER')) row['RECEIVING PARTNER'] = name;
+    if (sheet.columns.includes(STATUS)) row[STATUS] = 'Inquiry';
+    const next = { ...wb, revision: wb.revision + 1, sheets: wb.sheets.map((s) => (s.id === sheet.id ? { ...s, rows: [...s.rows, row] } : s)) };
+    try { writeWorkbook(next, req.user && req.user.id); } catch (e) { console.error('[agent student]', e); return { status: 500, json: { error: 'The change could not be saved on the server. Please try again in a moment.' } }; }
+    recordChanges(req, wb, next);
+    cards.setProfile(rowId, { sourceDetail: name, sourceRemarks: '', inquiryDate: cards.today() }, by(req));
+    if (text(body && body.note)) cards.addNote(rowId, { text: text(body.note).slice(0, 2000), kind: 'note' }, by(req));
+    return { status: 200, json: { ok: true, id: rowId, intake: sheet.name } };
+  }
+  // An agent typed the email or phone of a student NIEC already has (another agent's or NIEC's own): one task to NIEC on that student's card
+  // (Admin while Business Development is off), given by Student Recruit 360 itself so no agent ever sees it, and not again while one is
+  // open for the same agent. Which detail matched is said; nothing of the student is changed.
+  const TWIN_LEAD = 'An agent tried to add this student again:';
+  function tellNiecOfTwin(req, agentName, twin, fields) {
+    try {
+      const c = cards.has(twin._id) ? cards.get(twin._id) : { tasks: [] };
+      const mark = `${TWIN_LEAD} ${agentName} `;
+      if ((c.tasks || []).some((t) => t && !t.done && String(t.text || '').startsWith(mark))) return;
+      const same = [fields.EMAIL && text(twin.EMAIL).toLowerCase() === fields.EMAIL ? 'email' : '', fields['CONTACT NUMBER'] && phoneKey(twin['CONTACT NUMBER']) === phoneKey(fields['CONTACT NUMBER']) ? 'phone number' : ''].filter(Boolean).join(' and ') || 'email or phone number';
+      const typed = [fields['FIRST NAME'], fields['LAST NAME']].filter(Boolean).join(' ');
+      const team = process.env.SR360_BD !== 'on' || nobodyIn('bd') ? HEAD : 'bd';
+      const out = cards.addTask(twin._id, { team, text: `${mark}(${req.user.name}) typed ${typed} with the same ${same} on ${cards.today()}. Nothing was added or merged, and the agent was not told who this student is. Please check with the agent whether this is the same student and who should work with them.` }, AUTO_BY);
+      if (!out.error) note(req, [`${nameOf(twin) || 'a student'}: the agent ${agentName} typed the same ${same}; NIEC was given a task to sort it out (nothing added)`], 'Gave a task');
+    } catch (e) { console.error('[agent twin]', e.message); }
+  }
+  // A task from an agent's login (answer 76.6): a new student or a Request goes to Business Development, which passes it on. Given in
+  // the agent person's own name, by the task system every team uses.
+  function agentTask(req, rowId, words, tag = '') {
+    // Business Development switched off (answer 76.7) or nobody in it yet: the task goes to Admin, so it reaches someone.
+    const team = process.env.SR360_BD !== 'on' || nobodyIn('bd') ? HEAD : 'bd';
+    const out = cards.addTask(rowId, { team, text: text(words).slice(0, 2000), ...(tag ? { tag } : {}) }, by(req));
+    if (!out.error) { const f = rowIndex().get(rowId); note(req, [`${(f && nameOf(f.row)) || 'a student'}: gave ${teamLabel(team)} a task: ${out.task.text.slice(0, 120)}`], 'Gave a task'); }
+    return out;
   }
 
   // A student already in Student Recruit 360, with what was typed for them again (Add student found them by email or phone): only what is blank on
@@ -4605,6 +4781,23 @@ function createPortalApi({
   const otherSpellingOfAgent = (name) => { const k = squash(name); const card = agentNamed(name); return Boolean(k) && squash(card) !== k && (agents ? agents.list() : []).some((p) => squash(p.name) === squash(card)); };
   // The names marked "Not an agent" on Agents, without the other spellings of an agent card (that card's own name wins).
   const hiddenAgents = () => (planning.all().settings.notAgents || []).filter((n) => !otherSpellingOfAgent(n));
+  // The agent a student belongs to (answer 76, 10 Dec 2026), by the recognition the Agents page has always counted with
+  // (partnerPerformance): a Receiving Partner that is not the head office or a branch names the agent; else an Agent Student Source
+  // names it in its "Where exactly". A name marked "Not an agent" on Agents is no agent. '' for a student of no agent; an Agent source
+  // with no name yet reads 'Agent' (Business Development still follows that student). Business Development (shared/teams.js) and an
+  // agent's own login (agent-portal.js) see exactly these students.
+  function agentOfRow(row) {
+    if (!row) return '';
+    const rp = text(row['RECEIVING PARTNER']);
+    let name = '';
+    if (rp && !isOffice(rp)) name = agentNamed(rp);
+    else if (text(row['STUDENT SOURCE']) === 'Agent') { const c = cards.has(row._id) ? cards.get(row._id) : null; name = (c && c.profile && text(c.profile.sourceDetail)) ? agentNamed(c.profile.sourceDetail) : 'Agent'; }
+    if (!name) return '';
+    const k = squash(name);
+    if ((planning.all().settings.notAgents || []).some((n) => squash(n) === k)) return '';
+    return name;
+  }
+  Teams.setAgentOf(agentOfRow);
   // The agents named in the Receiving Partner column that are not set up on Agents yet and not marked as not an agent.
   function sheetAgents() {
     const wb = getWorkbook();
@@ -5066,7 +5259,10 @@ function createPortalApi({
       const made = push.pairCode(req.user);
       const host = String(req.headers.host || 'localhost').replace(/[^\w.:-]/g, '');
       const proto = (req.socket && req.socket.encrypted) || /^https/.test(String(req.headers['x-forwarded-proto'] || '')) ? 'https' : 'http';
-      sendJSON(res, 200, { url: `${proto}://${host}/pair?t=${made.token}`, token: made.token, until: made.until });
+      // Under the portal's folder (NIEC_BASE_PATH, "/niec" on live): the phone's camera opens this address, and without the folder it
+      // reached the domain's root, "404 not found" (the owner, 11 Dec 2026: the team could not connect a phone).
+      const base = require('./base-path').normalize(process.env.NIEC_BASE_PATH);
+      sendJSON(res, 200, { url: `${proto}://${host}${base}/pair?t=${made.token}`, token: made.token, until: made.until });
       return true;
     }
     // How the code on the computer is doing: waiting, opened on the phone, done (and on which phone), or run out.
@@ -5330,6 +5526,8 @@ function createPortalApi({
       const seesP = Teams.seesPartner(req.user);
       const out = [];
       const branchUser = isBranchUser(req.user);
+      // Business Development (answer 76) also sees every task about an agent's student, whichever team it was given to (it watches them).
+      const watcher = Boolean((Teams.teamOf(req.user) || {}).watches);
       for (const { sheet, row } of rowIndex().values()) {
         const c = all[row._id];
         if (!c || !Array.isArray(c.tasks) || !c.tasks.length) continue;
@@ -5343,9 +5541,12 @@ function createPortalApi({
           const had = !mine && hadIt(req.user, t);
           // A task handed on to another team leaves this team's Today (the owner, 20 Nov 2026): it is the other team's now, and comes back
           // only if it is handed back. It stays on the student card.
-          if (!everyone && !mine && !gaveIt(req.user, t)) return;
+          if (!everyone && !mine && !gaveIt(req.user, t) && !(watcher && Teams.isAgentRow(row))) return;
           const tag = Fields.taskTag(t, text(row[STATUS]));
-          out.push({ ...(Teams.seesStageTabs(req.user, row) ? t : bareWrote(t)), tag, priority: Fields.taskPriorityOf(t), forMe: mine, given: !mine && gaveIt(req.user, t), had, mayHand: mayHand(req.user, t), unread: unreadOf(req.user, t, seen), news: newsOf(req.user, t, seen), history: historyOf(req.user, t, seen), teamLabel: teamLabel(t.team), routeLabels: (t.route || []).map(teamLabel), studentId: row._id, studentBranch: Teams.branchTeamOf(row), student: nameOf(row) || 'Student', stage: text(row[STATUS]), intake: sheet.name, course: courseShown(c, t, tag), contact: contactOf(row), ...(Teams.ownTeamApplication(req.user) || (ownStudents && ownStudents.has(row._id)) ? { details: detailsOf(row, c) } : {}), ...(mockLook || (ownStudents && ownStudents.has(row._id) && /^mock/.test(tag)) ? { mock: mockOf(row, booked) } : {}), ...(ownStudents && ownStudents.has(row._id) ? { studies: { university: text(row['UNIVERSITY NAME']), course: text(row['COURSE NAME']) } } : {}) });
+          // Round 13 (11 Dec 2026): a task about an agent's student says which agent (to those who see it on the card, agentShownTo), an agent's
+          // "Request application submission" carries the courses it asked for, and a payment request opens the agent on Partners (Admin and the Manager).
+          const agentBits = agentTaskBits(req.user, row, c, t);
+          out.push({ ...(Teams.seesStageTabs(req.user, row) ? t : bareWrote(t)), tag, ...agentBits, priority: Fields.taskPriorityOf(t), forMe: mine, given: !mine && gaveIt(req.user, t), had, mayHand: mayHand(req.user, t), unread: unreadOf(req.user, t, seen), news: newsOf(req.user, t, seen), history: historyOf(req.user, t, seen), teamLabel: teamLabel(t.team), routeLabels: (t.route || []).map(teamLabel), studentId: row._id, studentBranch: Teams.branchTeamOf(row), student: nameOf(row) || 'Student', stage: text(row[STATUS]), intake: sheet.name, course: courseShown(c, t, tag), contact: { ...contactOf(row), ...agentShownTo(req.user, row) }, ...(Teams.ownTeamApplication(req.user) || (ownStudents && ownStudents.has(row._id)) ? { details: detailsOf(row, c) } : {}), ...(mockLook || (ownStudents && ownStudents.has(row._id) && /^mock/.test(tag)) ? { mock: mockOf(row, booked) } : {}), ...(ownStudents && ownStudents.has(row._id) ? { studies: { university: text(row['UNIVERSITY NAME']), course: text(row['COURSE NAME']) } } : {}) });
         });
       }
       // Open first, then the one with the newest word (a comment, or the task itself) first.
@@ -5364,7 +5565,7 @@ function createPortalApi({
       shown.sort((a, b) => (a.done - b.done) || lastWord(b).localeCompare(lastWord(a)));
       // Version 1.6 (D4): Admin's bell also holds the Data readings notifications (a reading that stopped working, or works again).
       const notices = readings && Teams.isAdmin(req.user) ? readings.notices(req.user.username) : [];
-      sendJSON(res, 200, { tasks: shown, notices, today: cards.today(), mineFrom, noOwnTeam, canAssign: canAssign(req.user), seesAll: everyone, me: req.user.name, headLabel: headLabel(), isHead: Teams.hasAdminRights(req.user), teams: TASK_TEAMS(), handTeams: handTeamsFor(req.user) });
+      sendJSON(res, 200, { tasks: shown, notices, today: cards.today(), mineFrom, noOwnTeam, canAssign: canAssign(req.user), seesAll: everyone, me: req.user.name, headLabel: headLabel(), isHead: Teams.hasAdminRights(req.user), teams: [...TASK_TEAMS(), { id: AGENT_TEAM, label: 'The agent' }], handTeams: handTeamsFor(req.user).filter((x) => process.env.SR360_BD === 'on' || !Teams.isWatchTeam(x.id)) }); // round 13: Reassign never offers Business Development while it is switched off (answer 76.7)
       return true;
     }
     // How much is new on the tasks for this person (the red dot on Today in the menu): new comments, and tasks just given to them.
@@ -5676,7 +5877,7 @@ function createPortalApi({
   }
 
   // factsForOption: what a shortlisted course carries by itself (read only; also run by the tests).
-  return { handle, partnerReferences, inUseReason, rowIndex, applicationsOf, canSee, canChange, visibleStudents, courseIndex, brief, followUp, note, writeCardColumns, writeHeldMock, advisorChange, advisorRemoveTask, advisorDeleteStudent, factsForOption };
+  return { agentOfRow, addAgentStudent, agentTask, partnerFreeWords, AGENT_TEAM, agentNamed, nameOf, currentIntake, workedIntake, partnerPerformance, teamLabel, nobodyIn, handle, partnerReferences, inUseReason, rowIndex, applicationsOf, canSee, canChange, visibleStudents, courseIndex, brief, followUp, note, writeCardColumns, writeHeldMock, advisorChange, advisorRemoveTask, advisorDeleteStudent, factsForOption };
 }
 
 module.exports = { createPortalApi, NEW_STUDENT_COLUMNS };

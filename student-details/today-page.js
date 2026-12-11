@@ -189,8 +189,21 @@
     if (x.tag === 'offer' && c) return `Has an offer come from ${c.university}?`;
     // A NOC or Medical task names a university too, and may start "Apply for the NOC": it keeps its own words.
     if (c && (!x.tag || x.tag === 'application') && (x.app || /^apply\b/i.test(String(x.text || '')))) return `Apply to ${c.university}`;
+    // Round 13: an agent's "Request application submission" names its first university and how many more (its full words open below).
+    const asked = Array.isArray(x.asked) ? x.asked : [];
+    if (asked.length) return `Apply to ${asked[0].university}${asked.length > 1 ? ` and ${asked.length - 1} more` : ''}${x.contact && x.contact.agent ? `, for the agent ${x.contact.agent}` : ''}`;
     return String(x.text || '').split('\n')[0];
   }
+  // Round 13 (11 Dec 2026): the task's own words, whole, in the opened task when the line above shows only part of them (a task of several
+  // lines, as an agent's request with its courses, or a long one cut with "..."). Nothing is shown twice for a short one-line task.
+  function wordsOf(x) {
+    const words = String(x.text || '').trim();
+    if (!words || (words === titleOf(x) && !words.includes('\n') && words.length <= 90)) return null;
+    const p = el('p', 'tdx-words', words);
+    return p;
+  }
+  // Round 13: the agent a student came from, as the card says it ("From Agent, Himal Education Hub"), for those the server tells.
+  const agentOf = (x) => (x && x.contact && x.contact.agent) || '';
   // The grey line under a closed task: the course, its intake and how many updates.
   function metaOf(x) {
     const c = x.course;
@@ -215,7 +228,7 @@
       else cell('Level', c.level || 'Not saved');
     }
     const k = x.contact || {};
-    cell('Source', k.source || 'Not saved', Boolean(c));
+    cell('Source', k.agent ? `${k.source || 'Agent'}, ${k.agent}` : k.source || 'Not saved', Boolean(c));
     let phone;
     if (k.wa) {
       phone = h('a', { href: `https://wa.me/${k.wa}`, target: '_blank', rel: 'noopener', title: 'Open a WhatsApp chat with the student' }, k.phone);
@@ -237,21 +250,28 @@
   const languageShown = (v) => { const t = String(v || '').trim(); return /^\d{4}-\d{2}-\d{2}$/.test(t) ? `Test date, ${longDay(t)}` : t; };
   // What an opened task shows (sections of label and value, only the details that exist) and what is still missing before it can be submitted.
   function appInfo(x) {
-    const c = x.course || (todayData && todayData.branchTeam ? x.studies : null); const k = x.contact || {}; const d = x.details || {}; // a branch: a task with no course of its own shows the student's
+    const asked = !x.course && Array.isArray(x.asked) ? x.asked : [];
+    // Round 13: an agent's request for one course is that course; for several, each is listed under "Courses the agent asked for".
+    const c = x.course || (asked.length === 1 ? { ...asked[0], intake: asked[0].intake || x.intake } : null) || (todayData && todayData.branchTeam ? x.studies : null); const k = x.contact || {}; const d = x.details || {}; // a branch: a task with no course of its own shows the student's
+    const many = asked.length > 1;
     const email = k.emailText || ''; const phone = k.phone || '';
     const sections = []; const missing = [];
     const add = (title, list) => { const rows = list.filter(([, v]) => v); if (rows.length) sections.push({ title, rows }); };
     const student = [['WhatsApp', phone], ['Email', email]];
     // The same two lists on a Medical, NOC or Documents task (the owner, 25 Nov 2026): University (the one the task is for, else the student's own) and Student.
     const uniRows = () => [['University', (c && c.university) || d.university], ['Course', (c && c.course) || d.course], ['Level', c && c.level], ['Intake', (c && c.intake) || x.intake]];
-    const studentRows = () => [['Email', email], ['WhatsApp', phone], ['Passport number', d.passport], ['Date of birth', longDay(d.dob) || d.dob], ['Nationality', d.nationality], ['Address', d.address]];
+    // Round 13: the agent (when the student is an agent's) and the Application documents received, read from the card; never "Missing".
+    const docsLine = d.docs ? (d.docs.have >= d.docs.need ? `All ${d.docs.need} received` : `${d.docs.have} of ${d.docs.need} received`) : '';
+    const extraRows = [...(agentOf(x) ? [['Agent', agentOf(x)]] : []), ...(docsLine ? [['Documents', docsLine]] : [])];
+    const studentRows = () => [['Email', email], ['WhatsApp', phone], ['Passport number', d.passport], ['Date of birth', longDay(d.dob) || d.dob], ['Nationality', d.nationality], ['Address', d.address], ...extraRows];
+    const askedRows = () => asked.map((a, i) => [`Course ${i + 1}`, [a.course, a.university].filter(Boolean).join(' at ') + (a.level ? ` (${a.level})` : '')]);
     if (x.tag === 'application') {
       const lang = String(d.language || '').trim();
       const langOk = Boolean(lang) && lang !== 'Test Date';
       add('University', [['University', c && c.university], ['Course', c && c.course], ['Level', c && c.level], ['Intake', c && c.intake], ['Language test', langOk ? languageShown(lang) : '']]);
       add('Student', [['Email', email], ['WhatsApp', phone], ['Passport number', d.passport], ['Date of birth', longDay(d.dob) || d.dob], ['Nationality', d.nationality], ['Address', d.address]]);
       // F5: every detail of the two sections that is empty is listed first as missing (University, Course, Level, Intake, Language test, Email, WhatsApp, Passport number, Date of birth, Nationality, Address).
-      [['University', c && c.university], ['Course', c && c.course], ['Level', c && c.level], ['Intake', c && c.intake], [lang === 'Test Date' ? 'Language test date' : 'Language test', langOk], ['Email', email], ['WhatsApp number', phone], ['Passport number', d.passport], ['Date of birth', d.dob], ['Nationality', d.nationality], ['Address', d.address]].forEach(([l, v]) => { if (!v) missing.push(l); });
+      [...(many ? [] : [['University', c && c.university], ['Course', c && c.course], ['Level', c && c.level], ['Intake', c && c.intake]]), [lang === 'Test Date' ? 'Language test date' : 'Language test', langOk], ['Email', email], ['WhatsApp number', phone], ['Passport number', d.passport], ['Date of birth', d.dob], ['Nationality', d.nationality], ['Address', d.address]].forEach(([l, v]) => { if (!v) missing.push(l); });
     } else if (x.tag === 'offer') {
       add('University', [['University', c && c.university], ['Course', c && c.course], ['Intake', c && c.intake], ['Applied on', longDay(c && c.applied)]]);
       add('Student', student);
@@ -269,9 +289,11 @@
     let full = null;
     if (x.tag === 'application') {
       const lang2 = String(d.language || '').trim();
+      const langRow = [lang2 === 'Test Date' ? 'Language test date' : 'Language test', lang2 && lang2 !== 'Test Date' ? languageShown(lang2) : ''];
       full = [
-        { title: 'University', rows: [['University', c && c.university], ['Course', c && c.course], ['Level', c && c.level], ['Intake', c && c.intake], [lang2 === 'Test Date' ? 'Language test date' : 'Language test', lang2 && lang2 !== 'Test Date' ? languageShown(lang2) : '']] },
-        { title: 'Student', rows: [['Email', email], ['WhatsApp', phone], ['Passport number', d.passport], ['Date of birth', longDay(d.dob) || d.dob], ['Nationality', d.nationality], ['Address', d.address]] },
+        many ? { title: 'Courses the agent asked for', rows: [...askedRows(), ['Intake', x.intake], langRow] }
+          : { title: 'University', rows: [['University', c && c.university], ['Course', c && c.course], ['Level', c && c.level], ['Intake', c && c.intake], langRow] },
+        { title: 'Student', rows: studentRows() },
       ];
     }
     // A Medical, NOC or Documents task lists each detail, an empty one saying Missing (the owner, 25 Nov 2026): University and Student, or Student alone for Documents.
@@ -310,7 +332,7 @@
       b.setAttribute('aria-label', ok ? `Copied ${label}` : `Could not copy ${label}`);
       timer = setTimeout(() => { b.classList.remove('is-done'); b.innerHTML = COPY_ICON; b.setAttribute('aria-label', `Copy ${label}`); }, 1600);
     });
-    r.append(el('span', 'tdy-l', label), el('span', 'tdy-v', String(value).replace(/@/g, '@\u200b')), b); // a long email may break after the @, never in the middle of a word (the copy button copies the value as it is)
+    r.append(el('span', 'tdy-l', label), h('span', { class: 'tdy-v', title: String(value) }, String(value).replace(/@/g, '@\u200b')), b); // a long email may break after the @, never in the middle of a word (the copy button copies the value as it is)
     return r;
   }
   // The opened task's details: what is missing first, then the sections.
@@ -442,9 +464,15 @@
     task.append(el('span', '', titleOf(x)), el('span', `tdx-kind tag-${tagOf(x, x.stage)}`, tagLabel(tagOf(x, x.stage))));
     main.append(nameLine, task);
     // A branch has tasks going both ways, so each line also says who it is from, or which team has it.
-    const way = todayData && todayData.branchTeam ? (x.forMe ? `From ${x.by === me ? 'you' : x.by || 'someone'}` : `With the ${x.teamLabel}`) : '';
+    // An agent's own task to NIEC says NIEC's response time instead (round 2, research idea 5): "Sent 2 days ago, waiting on NIEC".
+    const said = x.reply && window.CardFields && window.CardFields.agentReply ? window.CardFields.agentReply(x.reply) : null;
+    const way = said ? '' : todayData && todayData.branchTeam ? (x.forMe ? `From ${x.by === me ? 'you' : x.by || 'someone'}` : `With the ${x.teamLabel}`) : '';
     const meta = [metaOf(x), way].filter(Boolean).join(' · ');
-    if (meta) main.append(el('p', 'tdx-meta', meta));
+    if (meta || said) {
+      const p = el('p', 'tdx-meta', meta);
+      if (said) { if (meta) p.append(' · '); p.append(el('span', `tdx-reply${said.waiting ? ' is-waiting' : ' is-answered'}`, said.text)); }
+      main.append(p);
+    }
     // Admin's and the Manager's Today: who has the task ("To Asha Demo") or who gave it, kept when the row is opened and closed again.
     const who = whoOf.get(x.id);
     if (who && !open) main.append(el('p', 'dt-who', who));
@@ -530,6 +558,15 @@
       ups.append(thread);
       body.append(ups);
     }
+    // Round 13: the task's whole words under who gave it, and on an agent's payment request a link to Payments to the agent (Admin and the
+    // Manager: the server sends agentId to them only).
+    const words = wordsOf(x);
+    const anchor = body.querySelector(':scope > .tdy-top, :scope > .tdx-given');
+    if (words && anchor) anchor.after(words);
+    if (x.agentId) {
+      const go = h('a', { class: 'tdx-paylink', href: `/agents?open=${encodeURIComponent(x.agentId)}#agPay` }, 'Open Payments to the agent');
+      (words || anchor || body.firstChild).after(go);
+    }
     if (x.unread && thread.markRead) { thread.markRead(); r.classList.remove('has-unread'); }
     r.openThread = () => { if (thread.markRead) thread.markRead(); };
     // Mark as done, Reschedule, Reassign, View student profile (the owner, 21 Nov 2026); Edit and Remove for whoever gave it.
@@ -591,7 +628,7 @@
   let appSegSlot = null;
   // The Mock Team gets the same screen (the owner, 23 Nov 2026, approved design): the server says so with `mockTeam`.
   // And a branch (the owner, 26 Nov 2026): the same screen, said with branchTeam.
-  const teamLook = (d) => Boolean(d && (d.appTeam || d.mockTeam || d.branchTeam));
+  const teamLook = (d) => Boolean(d && (d.appTeam || d.mockTeam || d.branchTeam || d.kind === 'bd')); // Business Development: the teams' look (round 3)
   const isAppToday = () => teamLook(todayData);
   const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
   function appGroup(title, items, refresh, late) {
@@ -629,6 +666,9 @@
     const VIEWS = branch
       ? [['mine', 'Assigned to you', open], ['gave', 'Assigned by you', gave]]
       : [['mine', 'Today', open.filter((x) => !later(x))], ['upcoming', 'Later', open.filter(later)], ['missing', 'Missing details', missingAll]];
+    // Business Development has no Missing details (it changes no profile, answer 76.4): its Today has Late, Today and Later (round 3).
+    const noMissing = Boolean(todayData && todayData.kind === 'bd');
+    if (noMissing) VIEWS.pop();
     if (!VIEWS.some((v) => v[0] === taskView)) taskView = 'mine';
     // The three tabs, at the right of the title.
     const seg = el('div', 'tda-seg');
@@ -679,13 +719,16 @@
       // Four numbers at the top (the Application Team's Apple look, the owner, 24 Nov 2026): what is late, what is for today, what waits
       // for a later day and who has details missing. Each opens its tab.
       const nLate = open.filter((x) => !later(x) && isLate(x)).length;
-      const box2 = el('div', `tda-tiles${branch ? ' is-two' : ''}`);
+      const box2 = el('div', `tda-tiles${branch ? ' is-two' : noMissing ? ' is-three' : ''}`);
       const four = branch
-        ? [['Assigned to you', VIEWS[0][2].length, nLate ? `For you to do, ${nLate} late` : 'For you to do', 'mine', nLate ? 'is-late' : ''], ['Assigned by you', VIEWS[1][2].length, 'With our teams', 'gave', '']]
+        ? [['Assigned to you', VIEWS[0][2].length, nLate ? `For you to do, ${nLate} late` : 'For you to do', 'mine', nLate ? 'is-late' : ''], ['Assigned by you', VIEWS[1][2].length, todayData && todayData.agent ? 'With NIEC' : 'With our teams', 'gave', '']]
         : [['Late', nLate, 'Waiting 3 days or more', 'mine', nLate ? 'is-late' : ''], ['Today', VIEWS[0][2].length, nLate ? `Tasks for today, ${nLate} of them late` : 'Tasks for today', 'mine', ''], ['Later', VIEWS[1][2].length, 'Planned for a later day', 'upcoming', ''], ['Missing details', missingAll.length, 'Students to complete', 'missing', missingAll.length ? 'is-miss' : '']];
+      if (noMissing && !branch) four.pop();
       four.forEach(([label, n, line, view2, cls]) => {
         const tile = h('button', { class: `tda-tile ${cls}`.trim(), type: 'button', 'aria-label': `${label}: ${n}. ${line}` });
-        tile.append(el('span', 'tda-tile-k', label), el('span', 'tda-tile-n', String(n)), el('span', 'tda-tile-s', line));
+        // A space between the three words (the tile lays them out as blocks, so nothing moves): read together they match the tile's name
+        // (label in name, round 9, 10 Dec 2026: "Late6Waiting" was not in "Late: 6. Waiting ...").
+        tile.append(el('span', 'tda-tile-k', label), ' ', el('span', 'tda-tile-n', String(n)), ' ', el('span', 'tda-tile-s', line));
         tile.addEventListener('click', () => { taskView = view2; tagFilter = 'all'; refresh(); });
         box2.append(tile);
       });
@@ -720,12 +763,12 @@
     if (!list.length) {
       if (searchQ) box.append(appClear(`No ${view[0] === 'upcoming' ? 'later task' : branch ? 'task here' : 'task for today'} matches “${searchQ}”`, 'Try another word.', null));
       else if (view[0] === 'upcoming') box.append(appClear('Nothing is planned for a later day', 'A task you reschedule waits here.', null));
-      else if (view[0] === 'gave') box.append(appClear('Nothing is waiting on our teams', 'Press Assign a task to ask a team for something.', null));
+      else if (view[0] === 'gave') box.append(todayData && todayData.agent ? appClear('Nothing is waiting on NIEC', 'Press Assign a task to ask NIEC for something.', null) : appClear('Nothing is waiting on our teams', 'Press Assign a task to ask a team for something.', null));
       else if (branch) {
         const n = VIEWS[1][2].length;
         const go = n ? h('button', { class: 'tda-pill tda-clear-btn', type: 'button' }, `See Assigned by you (${n})`) : null;
         if (go) go.addEventListener('click', () => { taskView = 'gave'; tagFilter = 'all'; refresh(); });
-        box.append(appClear('Nothing is waiting for you', 'A task a team assigns to your branch appears here.', go));
+        box.append(appClear('Nothing is waiting for you', todayData && todayData.agent ? 'A task NIEC gives you appears here.' : 'A task a team assigns to your branch appears here.', go));
       } else {
         const next = open.filter(later).sort((a, b) => a.doOn.localeCompare(b.doOn) || taskPriority(b) - taskPriority(a))[0];
         const nMiss = missingAll.length;
@@ -938,7 +981,8 @@
       g.append(el('span', 'tdx-group-n', `· ${items.length}`));
       byMe.append(g);
       const people = ((allTeams.find((x) => x.id === id) || {}).members || []).length;
-      byMe.append(rows(items, (x) => (people ? `To ${peopleOf(x.team, x.teamLabel)}` : '')));
+      // Round 13: a task given to an agent says which agent ("To Himal Education Hub"): the agent has no people at NIEC.
+      byMe.append(rows(items, (x) => (people ? `To ${peopleOf(x.team, x.teamLabel)}` : x.team === 'agent' && agentOf(x) ? `To ${agentOf(x)}` : '')));
     });
 
     const box = el('div', 'dt-cols');
@@ -1066,6 +1110,13 @@
   // ---- Notifications (the owner, 15 Nov 2026): exactly what is new and on which task, newest first. A press goes straight to the task,
   // opens its updates and marks it read, so nobody has to scroll through every task to find the new message. ----
   const ago = (iso) => {
+    // An event saved as a day only (an agent's "Offer received", "Application submitted": the agent journey, round 12) is told by its
+    // day, never "3 h ago" (it was read as midnight).
+    if (/^\d{4}-\d{2}-\d{2}$/.test(String(iso || ''))) {
+      if (todayIso && iso === todayIso) return 'Today';
+      if (todayIso && iso === new Date(Date.parse(todayIso + 'T00:00:00Z') - DAY).toISOString().slice(0, 10)) return 'Yesterday';
+      return shortDay(iso);
+    }
     const m = Math.round((Date.now() - Date.parse(iso)) / 60000);
     if (!(m >= 0)) return '';
     if (m < 1) return 'Just now';
@@ -1118,7 +1169,7 @@
     if (fresh.length) list.append(el('div', 'td-inbox-sec', 'New'));
     shown.forEach((n) => {
       if (!n.isNew && !earlier) { earlier = true; list.append(el('div', 'td-inbox-sec', 'Earlier')); }
-      if (n.notice) { list.append(readingNote(n.notice)); return; }
+      if (n.notice) { list.append(n.notice.kind === 'event' ? eventNote(n.notice, refresh) : readingNote(n.notice)); return; }
       const x = n.task;
       const b = h('button', { class: `td-note kind-${n.kind}${n.isNew ? ' is-new' : ''}`, type: 'button' });
       const av = el('span', 'td-note-av', initials(n.by));
@@ -1163,6 +1214,34 @@
     b.addEventListener('click', async () => {
       if (n.isNew) { try { await api('/api/tasks/seen', { ids: [], notices: [n.id] }); } catch (e) { /* opened all the same */ } }
       location.href = '/universities?readings=1';
+    });
+    return b;
+  }
+  // An agent's bell line (round 3, answer 80.2): something saved on one of its students (an application submitted, an offer, a
+  // refusal, a payment made, the CAS issued, the visa received or refused) or NIEC's answer to its payment request. Payment, CAS and visa
+  // come without a day (only that it happened). A press marks it read and opens the student's card (or Commission).
+  const EVENT_MARK = { applied: '\u2197', offer: '\u2713', refused: '\u00d7', paid: '\u00a3', cas: 'C', visa: '\u2713', 'visa-refused': '\u00d7', 'payment-request': '\u00a3' };
+  function eventNote(n, refresh) {
+    const bad = n.event === 'refused' || n.event === 'visa-refused';
+    const b = h('button', { class: `td-note kind-event is-${n.event}${bad ? ' is-failing' : ' is-working'}${n.isNew ? ' is-new' : ''}`, type: 'button' });
+    const av = el('span', 'td-note-av td-note-sys', EVENT_MARK[n.event] || '\u2022');
+    av.setAttribute('aria-hidden', 'true');
+    const words = el('div', 'td-note-words');
+    const line = el('div', 'td-note-line');
+    if (n.student) line.append(el('b', '', window.Portal.niceName(n.student)), document.createTextNode(' '));
+    line.append(document.createTextNode(n.title));
+    words.append(line);
+    const side = el('div', 'td-note-side');
+    if (n.at) side.append(el('span', 'td-note-when', ago(n.at)));
+    b.append(av, words, side);
+    b.addEventListener('click', async () => {
+      if (n.isNew) {
+        try { await api('/api/tasks/seen', { ids: [], notices: [n.id] }); n.isNew = false; window.dispatchEvent(new Event('sr360-tasks-read')); } catch (e) { /* opened all the same */ }
+      }
+      if (!n.studentId) { location.href = '/agent/commission'; return; }
+      if (closeInbox) closeInbox();
+      if (window.CardDrawer) window.CardDrawer.open(n.studentId, { onClose: () => refresh(true) });
+      else location.href = `/student?id=${encodeURIComponent(n.studentId)}`;
     });
     return b;
   }
@@ -1307,6 +1386,33 @@
     return box;
   }
 
+  // An agent's account manager (answer 84: "Your account manager", the Business Development person at NIEC who looks after the agent),
+  // set by Admin and the Manager on the agent's card on Partners > Agents.
+  function accountManager(c) {
+    const box = el('aside', 'td-agent-am');
+    box.setAttribute('aria-label', 'Your account manager');
+    box.append(el('h2', '', 'Your account manager'));
+    if (!c) { box.append(el('p', 'td-agent-am-none', 'NIEC has not named your account manager yet. Give NIEC a task with Assign a task, and NIEC answers on Today.')); return box; }
+    const who = el('div', 'td-agent-am-who');
+    who.append(el('span', 'td-agent-am-av', initials(c.name || 'NIEC')));
+    const words = el('div');
+    words.append(el('b', '', c.name || 'NIEC'), el('small', '', 'Business Development, NIEC'));
+    who.append(words);
+    box.append(who);
+    const lines = el('ul', 'td-agent-am-lines');
+    if (c.phone) lines.append(el('li', '', c.phone));
+    if (c.email) lines.append(el('li', '', c.email));
+    if (c.whatsapp && c.whatsapp !== c.phone) lines.append(el('li', '', `WhatsApp ${c.whatsapp}`));
+    if (lines.children.length) box.append(lines);
+    const acts = el('div', 'td-agent-am-acts');
+    const wa = window.CardFields && c.whatsapp ? window.CardFields.whatsappNumber(c.whatsapp) : '';
+    if (c.phone) acts.append(h('a', { class: 'btn', href: `tel:${String(c.phone).replace(/[^\d+]/g, '')}` }, 'Call'));
+    if (wa) acts.append(h('a', { class: 'btn', href: `https://wa.me/${wa}`, target: '_blank', rel: 'noopener' }, 'WhatsApp'));
+    if (c.email) acts.append(h('a', { class: 'btn', href: `mailto:${c.email}` }, 'Email'));
+    if (acts.children.length) box.append(acts);
+    return box;
+  }
+
   // Today and its tasks are asked for together (the tasks used to be asked for only once Today had come back).
   const firstTasks = api('/api/tasks');
   firstTasks.catch(() => { /* the rest of Today still shows */ });
@@ -1436,9 +1542,20 @@
     refresh();
     // The day at a glance, then the tasks. Needs attention stays for the other teams; for the Application Team its lists are the
     // Missing details switch (the owner, 21 Nov 2026), so nothing shows twice.
-    const needs = !d.missing && !dayLook; // a branch's Today is its tasks only; its Dashboard has Needs attention
+    const needs = !d.missing && !dayLook && !d.agent && d.kind !== 'bd'; // Business Development: its agents' lines instead (bd-today.js, round 3) // a branch's Today is its tasks only; its Dashboard has Needs attention
     // The work lists are no longer shown on Today (the owner, 5 Dec 2026: "remove"): Today is the two task columns only.
-    page.append(head, top, slot, ...(needs ? [attention(d.sections)] : []));
+    // An agent (answer 84): the branch's Today, with its account manager at the side (Call, WhatsApp, Email).
+    if (d.agent) {
+      const two = el('div', 'td-agent-two');
+      const side = el('div', 'td-agent-side');
+      if (window.AgentWaiting) side.append(window.AgentWaiting.box(d.waitingOnYou));
+      // Round 6: the apply-by dates of the next 21 days for the agent's own students (nothing when there are none).
+      const soon = window.AgentWaiting && window.AgentWaiting.closing ? window.AgentWaiting.closing(d.closingSoon) : null;
+      if (soon) side.append(soon);
+      side.append(accountManager(d.contact));
+      two.append(slot, side);
+      page.append(head, top, two);
+    } else page.append(head, top, slot, ...(needs ? [attention(d.sections)] : []));
     view.replaceChildren(page);
     if (window.Motion && needs) window.Motion.reveal(page, '.td-attn-row');
 

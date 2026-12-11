@@ -139,7 +139,11 @@
       err.cause = e;
       throw err;
     }
-    if (res.status === 401 && !leaving) {
+    if (res.status === 401 && !leaving && res.headers && res.headers.get('x-login-closed') === 'agent') {
+      // Round 5: the agency was stopped (Ended on Partners): nothing can be saved any more, so the login page says why at once.
+      leaving = true;
+      location.href = '/login?closed=agent';
+    } else if (res.status === 401 && !leaving) {
       if (holdIf && holdIf()) {
         if (holdNotice) holdNotice();
       } else if (windowOpen()) {

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<base href="/">
+<title>Business Development · Student Recruit 360</title>
+<link rel="icon" type="image/png" href="favicon.png" />
+<link rel="stylesheet" href="header.css" />
+<link rel="stylesheet" href="ui.css" />
+<link rel="stylesheet" href="portal.css" />
+<link rel="stylesheet" href="theme.css" />
+<!-- The first picture of the page waits until the menu has been drawn (see the marker at the end), so moving between pages never flashes an empty menu. -->
+<link rel="expect" href="#sr360-ready" blocking="render" />
+<link rel="stylesheet" href="agent-portal.css" />
+<link rel="stylesheet" href="bd.css" />
+</head>
+<body id="agp" class="p-body">
+  <header class="niec-header" data-page="dashboard"></header>
+  <main class="ag-page" id="page">
+    <div id="view"><div class="ag-card"><span class="ui-skeleton" style="height:90px"></span></div></div>
+  </main>
+<script src="motion.js" defer></script>
+<script src="phone-link.js" defer></script>
+<script src="session.js" data-early="page"></script>
+<script src="ui.js"></script>
+<script src="agent-papers.js"></script>
+<script src="agent-requests-box.js"></script>
+<script src="bd-health.js"></script>
+<script src="bd-perform.js"></script>
+<script src="bd-page.js"></script>
+<script src="header.js"></script>
+<span id="sr360-ready" hidden></span>
+</body>
+</html>

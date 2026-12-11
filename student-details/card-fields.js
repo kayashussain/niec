@@ -407,8 +407,27 @@
     return `${v < 0 ? '-' : ''}£${Math.abs(v).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   }
 
+  // NIEC's response time on what an agent sent it (round 2, AGENT-PORTAL-RESEARCH.md idea 5), said honestly from the saved dates:
+  // "Answered in 5 hours" once NIEC answered, else "Sent 2 days ago, waiting on NIEC". `reply`: { sentAt, answeredAt } (ISO times).
+  function spanWords(ms) {
+    const m = Math.max(0, Math.round(ms / 60000));
+    if (m < 60) return m <= 1 ? '1 minute' : `${m} minutes`;
+    const h = Math.round(m / 60);
+    if (h < 24) return h === 1 ? '1 hour' : `${h} hours`;
+    const d = Math.round(h / 24);
+    return d === 1 ? '1 day' : `${d} days`;
+  }
+  function agentReply(reply, nowMs) {
+    const sent = Date.parse((reply && reply.sentAt) || '');
+    if (!Number.isFinite(sent)) return null;
+    const answered = Date.parse((reply && reply.answeredAt) || '');
+    if (Number.isFinite(answered)) return { waiting: false, text: `Answered in ${spanWords(answered - sent)}` };
+    const ago = (Number.isFinite(nowMs) ? nowMs : Date.now()) - sent;
+    return { waiting: true, text: `Sent ${ago < 60000 ? 'just now' : `${spanWords(ago)} ago`}, waiting on NIEC` };
+  }
+
   return {
-    pounds, TASK_TAGS, TASK_TAG_IDS, TASK_TAGS_CHOOSABLE, isMockTag, guessTaskTag, WITH_TEAM, onShortlist, taskTag, isReportCheck, TASK_PRIORITIES, TASK_PRIORITY_IDS, taskPriorityOf, BRANCHES, STORED_SOURCES, branchValue, isBranchValue, plainPartner, sourceGroup, branchName, storedSource, sourceWords, sourceChange,
+    pounds, agentReply, TASK_TAGS, TASK_TAG_IDS, TASK_TAGS_CHOOSABLE, isMockTag, guessTaskTag, WITH_TEAM, onShortlist, taskTag, isReportCheck, TASK_PRIORITIES, TASK_PRIORITY_IDS, taskPriorityOf, BRANCHES, STORED_SOURCES, branchValue, isBranchValue, plainPartner, sourceGroup, branchName, storedSource, sourceWords, sourceChange,
     SOURCE_DETAILS, SOURCE_DETAIL_LABEL, SOURCE_CAN_ADD, STUDY_LEVELS, QUALIFICATIONS, ENGLISH_TESTS, LOST_REASONS, LOST_STAGES,
     DOCUMENT_TYPES, documentType, documentTypesOf, documentKeysOf, documentName, MAX_DOCUMENT_FILES, documentWhen,
     DEFER_REQUESTED, DEFER_RECEIVED, DEFER_COLUMNS, DEFER_LABELS, hasApplication, hasOffer, deferredOf, deferBanner, deferMissing, deferDatesProblem,

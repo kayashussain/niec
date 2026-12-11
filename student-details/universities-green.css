@@ -243,7 +243,8 @@ html[data-theme="dark"] #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody a.us-card:hov
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-cchip { background: transparent !important; border: 0 !important; border-radius: 8px !important; color: var(--uv-ink2) !important; font-weight: 500 !important; font-size: 13px !important; box-shadow: none !important; }
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-cchip:hover { color: var(--uv-ink) !important; background: transparent !important; }
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-cchip.is-on, #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-cchip[aria-pressed="true"] { background: var(--uv-card) !important; color: var(--uv-ink) !important; box-shadow: 0 1px 2px rgba(22, 24, 29, .08) !important; }
-#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-cchip-n { color: var(--uv-muted) !important; background: transparent !important; }
+/* The agent round 4 (10 Dec 2026, axe): the muted grey on the chip's #f0f2f5 was 4.44:1; #5c636e is 5.5:1 (every team, answer 20). */
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-cchip-n { color: #5c636e !important; background: transparent !important; }
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-cclosed { color: var(--uv-ink2) !important; border: 1px solid var(--uv-line) !important; background: var(--uv-card) !important; border-radius: 8px !important; }
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-group-head { color: var(--uv-ink) !important; font-weight: 600 !important; font-size: 14px !important; background: transparent !important; border: 0 !important; }
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-group-count, #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-cempty { color: var(--uv-muted) !important; font-weight: 400 !important; }
@@ -649,3 +650,11 @@ html[data-theme="dark"] #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-ic-lang::
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody #usBar .us-mine:not(.us-open) .us-mine-n { background: #f4f5f7 !important; color: inherit !important; }
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody #usBar .us-mine:not(.us-open).is-on { background: var(--uv-green-s, #e6f2ea) !important; border-color: #b7d9c3 !important; color: var(--uv-green-d, #14532d) !important; }
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody #usBar .us-mine:not(.us-open).is-on .us-mine-n { background: #fff !important; }
+
+/* The agent journey (round 12, 11 Dec 2026): the tray's head on one line (its ⋯ fell under the student's name when the course name was
+   long), and an agent's next step as a visible green button beside the student. */
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .sl-tray-head { flex-wrap: nowrap !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .sl-tray-who { flex: 1 1 auto !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .sl-tray-next { flex: none !important; display: inline-flex !important; align-items: center !important; min-height: 36px !important; max-width: 320px !important; padding: 6px 14px !important; border-radius: 10px !important; background: #14532d !important; color: #fff !important; font-size: 13.5px !important; font-weight: 600 !important; line-height: 1.3 !important; text-decoration: none !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .sl-tray-next:hover { background: #166534 !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .sl-tray-next:focus-visible { outline: 2px solid #14532d !important; outline-offset: 2px !important; }

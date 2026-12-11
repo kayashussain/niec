@@ -165,7 +165,9 @@ function buildDemo({ today = '2026-11-11', seed = 20261111 } = {}) {
         const profile = {};
         if (know()) {
           if (source === 'Events') profile.sourceDetail = pick(EVENTS).name;
-          else if (source === 'Agent') profile.sourceDetail = pick(PARTNERS);
+          // The agent named on the card is the one the row was received through, as on live (the agent day review, 10 Dec 2026: a
+          // student of one demo agent named another on its card). The pick still happens, so every other made-up value stays the same.
+          else if (source === 'Agent') { const other = pick(PARTNERS); profile.sourceDetail = PARTNERS.includes(row['RECEIVING PARTNER']) ? row['RECEIVING PARTNER'] : other; }
           else profile.sourceDetail = pick(details);
           if (source === 'Social Media') profile.sourceRemarks = SOCIAL_CAMPAIGNS[profile.sourceDetail.length % SOCIAL_CAMPAIGNS.length];
         }
@@ -226,7 +228,21 @@ function buildDemo({ today = '2026-11-11', seed = 20261111 } = {}) {
   const common = { status: 'Active', agreementStart: '2026-01-01', commissions: [{ intake: 'Jan Intake 2027', link: 'https://example.org/commission-demo', note: 'Demo link' }], notes: '', agreements: [], updatedAt: stamp, updatedBy: 'Demo Admin' };
   // Agents send you their students; B2B partners are the ones you send applications to.
   const agents = PARTNERS.map((name, i) => ({ ...common, id: `a00000000${i}a0`, name, city: ['Pokhara', 'Butwal', 'Biratnagar'][i], agreementEnd: ['2026-12-31', '2027-06-30', ''][i], contacts: [{ name: `${pick(FIRST)} ${pick(LAST)} (demo)`, email: `agent${i}@example.com`, phone: `98000990${i}0` }] }));
-  const b2b = [{ ...common, id: 'b2b000000009', name: 'Adventus', city: 'Online', agreementStart: '2025-06-01', agreementEnd: '2027-01-31', contacts: [{ name: 'Partner manager (demo)', email: 'manager@example.com', phone: '9800099999' }] }];
+  // Answer 76.5: the first agent's Commission share (80% to the agent, 20% to the head office), set by Admin on its card.
+  agents[0].commissionShare = 80;
+  agents[0].commissionShareAt = stamp;
+  agents[0].commissionShareBy = 'Owner Demo';
+  // Answers 80.2 and 84: the first agent's account manager at NIEC, set by Admin on its card (made up).
+  agents[0].niecContact = { name: 'Bimal Demo', phone: '+977 9800000105', email: 'bimal.demo@example.com', whatsapp: '+977 9800000105', at: stamp, by: 'Owner Demo' };
+  // Made-up commission structures (answer 72), so an agent's Commission page shows its share of them (numbers invented for the demo).
+  const rate = (university, level, value, kind = 'percent') => ({ university, level, commission: kind === 'percent' ? `${value}% of the first year tuition fee` : `£${value} per student`, kind, value, notes: '' });
+  const structures = (rows) => ['Jan Intake 2027', 'May Intake 2027'].map((intake) => ({ intake, fileId: '', rows, savedAt: stamp, savedBy: 'Owner Demo' }));
+  const b2b = [
+    { ...common, id: 'b2b000000009', name: 'Adventus', city: 'Online', agreementStart: '2025-06-01', agreementEnd: '2027-01-31', contacts: [{ name: 'Partner manager (demo)', email: 'manager@example.com', phone: '9800099999' }],
+      commissionStructures: structures([rate('University of West London', 'Undergraduate', 15), rate('University of West London', 'Postgraduate', 15), rate('University of Greenwich', 'Undergraduate', 18), rate('Ulster University', 'Postgraduate', 1500, 'amount')]) },
+    { ...common, id: 'b2b000000008', name: 'Awarded', city: 'Online', agreementStart: '2025-09-01', agreementEnd: '2027-08-31', contacts: [{ name: 'Partner desk (demo)', email: 'desk@example.com', phone: '9800099998' }],
+      commissionStructures: structures([rate('University of Greenwich', 'Undergraduate', 20), rate('University of Greenwich', 'Postgraduate', 20)]) },
+  ];
   // A few made-up tasks Admin gave the teams about students of the current intake (some late, some for today, some done), so
   // Today and each team's Dashboard show what a task list looks like. Only students that already have a card get one.
   const TASK_PLAN = [
@@ -246,7 +262,40 @@ function buildDemo({ today = '2026-11-11', seed = 20261111 } = {}) {
       }];
     });
   });
-  return { workbook: { revision: 1, sheets, activeSheetId: sheets[sheets.length - 1].id }, cards, planning, b2b, agents, counselors: COUNSELORS };
+  // Answer 76: Business Development's tasks about agents' students, an agent owner's request and a note from the agent (all made up).
+  // While Business Development is switched off (answer 76.7) the agent's requests go to Admin (the Head of Recruitment, team 'head').
+  const BD = process.env.SR360_BD === 'on' ? 'bd' : 'head';
+  const agentRows = current.rows.filter((r) => r['RECEIVING PARTNER'] === PARTNERS[0] && cards[r._id]);
+  agentRows.slice(0, 3).forEach((r, i) => {
+    const at = new Date(now - (2 + i) * DAY + 9 * 3600000).toISOString();
+    cards[r._id].tasks = [...(cards[r._id].tasks || []), i === 0
+      ? { id: `dbd${String(i).padStart(9, '0')}`, team: BD, text: `Request from the agent ${PARTNERS[0]}: please tell us when the offer letter is expected.`, by: 'Hari Agent (demo)', at, done: false, doneBy: '', doneAt: '', comments: [] }
+      : { id: `dbd${String(i).padStart(9, '0')}`, team: i === 1 ? BD : 'application', text: i === 1 ? 'Call the agent about the missing transcript' : 'Submit the application the agent asked for', by: 'Owner Demo', at, done: false, doneBy: '', doneAt: '', comments: [] }];
+    if (i === 0) cards[r._id].notes = [...(cards[r._id].notes || []), { id: `nag${String(i).padStart(9, '0')}`, text: 'The student prefers a January start in London.', by: 'Hari Agent (demo)', at, kind: 'note' }];
+  });
+  // Answers 80.1 and 84: NIEC's tasks for the first agent (made up): two open tasks for the agent, one with a reply each way, and one done.
+  const needs = [
+    { tag: 'documents', text: 'Please upload the passport (all pages) and the latest academic transcript.', by: 'Asha Demo', reply: [['Hari Agent (demo), ' + PARTNERS[0], 'The passport is coming tomorrow; the transcript is with the college.'], ['Asha Demo', 'Thank you. The transcript is needed before Friday.']] },
+    { tag: 'other', text: 'Please confirm the student can attend the mock interview on Thursday at 11:30.', by: 'Owner Demo', reply: [] },
+    { tag: 'documents', text: 'Please send the English test report.', by: 'Asha Demo', reply: [['Gita Agent Team (demo) (' + PARTNERS[0] + ')', 'Uploaded under Documents.']], done: true },
+  ];
+  agentRows.slice(0, 3).forEach((r, i) => {
+    const n = needs[i];
+    const at = new Date(now - (1 + i) * DAY + 10 * 3600000).toISOString();
+    const comments = n.reply.map(([by, text], k) => ({ id: `dec${i}${k}0000000`.slice(0, 12), by, at: new Date(Date.parse(at) + (k + 1) * 3 * 3600000).toISOString(), text }));
+    cards[r._id].tasks = [...(cards[r._id].tasks || []), { id: `dae${String(i).padStart(9, '0')}`, team: 'agent', agent: agents[0].id, text: n.text, tag: n.tag, priority: 'high', by: n.by, at,
+      done: Boolean(n.done), doneBy: n.done ? 'Gita Agent Team (demo) (' + PARTNERS[0] + ')' : '', doneAt: n.done ? new Date(Date.parse(at) + 8 * 3600000).toISOString() : '', comments }];
+  });
+  // Answer 81: the first agent's earnings (made up): the amount earned for two of its students with the visa, one payment NIEC made and
+  // one payment request waiting.
+  const visaRows = sheets.flatMap((s) => s.rows).filter((r) => r['RECEIVING PARTNER'] === PARTNERS[0] && r['VISA RECEIVED DATE']);
+  const earnedAt = new Date(now - 5 * DAY).toISOString();
+  agents[0].agentPayments = {
+    earned: visaRows.slice(0, 2).map((r, i) => ({ studentId: r._id, amount: [1200, 950][i], currency: 'GBP', at: earnedAt, by: 'Owner Demo' })),
+    paid: visaRows.length ? [{ id: 'da0000000001', date: dayIso(-3), amount: 600, currency: 'GBP', studentId: visaRows[0]._id, note: 'Bank transfer (demo), half of the first student', at: new Date(now - 3 * DAY).toISOString(), by: 'Owner Demo' }] : [],
+    requests: visaRows.length > 1 ? [{ id: 'db0000000001', amount: 950, currency: 'GBP', studentId: visaRows[1]._id, note: 'The commission of the second student (demo)', invoice: null, at: new Date(now - DAY).toISOString(), by: `Hari Agent (demo), ${PARTNERS[0]}`, status: 'Waiting', decidedAt: '', decidedBy: '', answer: '' }] : [],
+  };
+  return { workbook: { revision: 1, sheets, activeSheetId: sheets[sheets.length - 1].id }, cards, planning, b2b, agents, counselors: COUNSELORS, agentName: PARTNERS[0] };
 }
 
 // Version 1.6: Universities asks for the intake first and shows that intake only (the owner, 4 Dec 2026). The partner pages the code
@@ -355,4 +404,58 @@ function seedDemoUniversities(dir, today) {
   writeFileAtomic(path.join(dir, 'course-links.json'), JSON.stringify(links, null, 1));
 }
 
-module.exports = { buildDemo, seedDemoUniversities };
+// Answer 83: made-up company papers for the demo (never real): a small logo drawn here as a PNG, a one-page certificate PDF that says it
+// is a demo, and made-up bank details. Kept with the first demo agent and with the waiting registration request.
+function demoLogoPng(rgb = [20, 83, 45], size = 96) {
+  const zlib = require('zlib');
+  const crc = (buf) => { let c = ~0; for (const b of buf) { c ^= b; for (let k = 0; k < 8; k += 1) c = (c >>> 1) ^ (0xedb88320 & -(c & 1)); } return (~c) >>> 0; };
+  const chunk = (type, data) => { const t = Buffer.from(type, 'latin1'); const len = Buffer.alloc(4); len.writeUInt32BE(data.length); const c = Buffer.alloc(4); c.writeUInt32BE(crc(Buffer.concat([t, data]))); return Buffer.concat([len, t, data, c]); };
+  const head = Buffer.alloc(13); head.writeUInt32BE(size, 0); head.writeUInt32BE(size, 4); head[8] = 8; head[9] = 2; head[10] = 0; head[11] = 0; head[12] = 0;
+  const rows = [];
+  for (let y = 0; y < size; y += 1) {
+    const line = Buffer.alloc(1 + size * 3);
+    for (let x = 0; x < size; x += 1) {
+      // A green square with a white ring and a white bar: a plain made-up mark.
+      const dx = x - size / 2; const dy = y - size / 2; const r = Math.sqrt(dx * dx + dy * dy);
+      const white = (r > size * 0.26 && r < size * 0.36) || (Math.abs(dy) < size * 0.05 && Math.abs(dx) < size * 0.2);
+      const px = white ? [255, 255, 255] : rgb;
+      line[1 + x * 3] = px[0]; line[2 + x * 3] = px[1]; line[3 + x * 3] = px[2];
+    }
+    rows.push(line);
+  }
+  return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk('IHDR', head), chunk('IDAT', zlib.deflateSync(Buffer.concat(rows))), chunk('IEND', Buffer.alloc(0))]);
+}
+function demoCertificatePdf(company) {
+  const words = `DEMO ONLY: made-up business registration certificate of ${String(company).replace(/[()\\]/g, '')}`;
+  const stream = `BT /F1 12 Tf 40 120 Td (${words}) Tj ET`;
+  const objs = [
+    '<</Type/Catalog/Pages 2 0 R>>', '<</Type/Pages/Kids[3 0 R]/Count 1>>',
+    '<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 260]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>',
+    `<</Length ${stream.length}>>stream\n${stream}\nendstream`, '<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>',
+  ];
+  let out = '%PDF-1.4\n';
+  const at = [];
+  objs.forEach((o, i) => { at.push(out.length); out += `${i + 1} 0 obj${o}endobj\n`; });
+  const xref = out.length;
+  out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n${at.map((n) => `${String(n).padStart(10, '0')} 00000 n \n`).join('')}trailer<</Size ${objs.length + 1}/Root 1 0 R>>\nstartxref\n${xref}\n%%EOF\n`;
+  return Buffer.from(out, 'latin1');
+}
+// Writes the papers of the first demo agent and the files of the waiting request; returns what the request keeps (bank sealed, files).
+function seedAgentPapers(dir, { agentId, agentName, requestId, requestCompany }) {
+  const docs = require('../student-details/agent-docs').createAgentDocs({ dir });
+  const file = (kind, bytes, name) => docs.checkBytes(kind, bytes, name);
+  if (agentId) {
+    docs.setBank(agentId, { holder: `${agentName} Pvt Ltd (demo)`, bank: 'Made Up Bank (demo)', branch: 'Lakeside, Pokhara (demo)', account: '0012 3456 7890 1234', swift: 'DEMONPKA' }, 'Owner Demo');
+    docs.addFile(agentId, 'logo', file('logo', demoLogoPng([20, 83, 45]), 'demo-logo.png'), 'Owner Demo');
+    docs.addFile(agentId, 'certificate', file('certificate', demoCertificatePdf(agentName), 'demo-registration-certificate.pdf'), 'Owner Demo');
+  }
+  if (!requestId) return null;
+  const bank = docs.checkBank({ holder: `${requestCompany} (demo)`, bank: 'Another Made Up Bank (demo)', branch: 'Putalisadak, Kathmandu (demo)', account: '9876 5432 1000', swift: '' }).bank;
+  const files = docs.saveRequestFiles(requestId, {
+    logo: file('logo', demoLogoPng([30, 64, 120]), 'everest-demo-logo.png'),
+    certificate: file('certificate', demoCertificatePdf(requestCompany), 'everest-demo-certificate.pdf'),
+  });
+  return { bank: docs.sealBank(bank), files };
+}
+
+module.exports = { buildDemo, seedDemoUniversities, seedAgentPapers, demoLogoPng, demoCertificatePdf };

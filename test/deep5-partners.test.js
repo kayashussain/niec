@@ -122,6 +122,9 @@ test('in the browser, as the Manager: the check window counts each university on
     // Answer 75 (10 Dec 2026): the table reads as details, the university once with its levels; each university not in Universities is
     // marked once. Edit on one rate, its commission cleared: Save refuses it and keeps the window; nothing is saved.
     await p.waitForSelector('.bp-sheet .cs-read');
+    // The demo's Adventus has tables of its own (answer 76's agent commission): choose this test's intake in the switch, when there is one.
+    const sw = p.locator('.bp-sheet .cs-switch-btn', { hasText: 'May Intake 2027' });
+    if (await sw.count()) { await sw.first().click(); await p.waitForSelector('.bp-sheet .cs-switch-btn.is-on:has-text("May Intake 2027")'); }
     assert.strictEqual(await p.locator('.bp-sheet .cs-read .cs-group-head .cs-mark').count(), 2, 'each university marked once');
     await p.locator('.bp-sheet .cs-row-edit').nth(4).click();
     await p.waitForSelector('dialog[open].cs-rate-dialog');
