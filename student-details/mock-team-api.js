@@ -628,12 +628,12 @@ function createMockTeamApi({ bookings, guidelines, portal, cards, facts, account
     .map((b) => ({ mock: nums.get(b.id) || Number(b.mock) || 0, day: text(b.day), time: text(b.time), minutes: Number(b.minutes) || 0, by: text(bookings.person(b.owner).shown), answer: b.answer ? { joined: Boolean(b.answer.joined), result: text(b.answer.result), by: text(b.answer.by) } : null })); };
   // An agent's own student's bookings (the owner, 11 Dec 2026, answer 87.1): the day, the time, how long and with whom, as the booking saved
   // them, and its state (booked, held, did not join, cancelled by the Mock Team or the student, moved to another time). Never the
-  // feedback, the result or who answered it. Bookings tied to the student's row, and those not tied yet that were made with the
-  // student's own email (a student booked before reaching Mock Stage is tied later, as Bookings does). The caller sends it only for
-  // the agent's own student (agent-shared.js cardAnswer, A.ownRow). The newest 12, by their day and time.
+  // feedback, the result or who answered it. Only bookings tied to the student's row (answer 101.2, 11 Dec 2026: never matched by email
+  // alone, so a public booking made before the agent added the student stays unseen by the agent; NIEC's teams keep the email match of
+  // matchStudent and relink, which tie a booking to its student). The caller sends it only for the agent's own student (agent-shared.js
+  // cardAnswer, A.ownRow). The newest 12, by their day and time.
   const forAgentRow = (row) => {
     if (!row || !row._id) return [];
-    const mail = text(row.EMAIL).toLowerCase();
     const all = bookings.all().bookings;
     const nums = renumber(all);
     const state = (b) => {
@@ -646,7 +646,7 @@ function createMockTeamApi({ bookings, guidelines, portal, cards, facts, account
       if (b.answer) return b.answer.joined ? 'held' : 'missed';
       return 'booked';
     };
-    return all.filter((b) => b.rowId === row._id || (!b.rowId && mail && text(b.email).toLowerCase() === mail))
+    return all.filter((b) => Boolean(b.rowId) && b.rowId === row._id)
       .sort((a, b) => `${b.day} ${b.time}`.localeCompare(`${a.day} ${a.time}`)).slice(0, 12)
       .map((b) => ({ mock: b.status === 'cancelled' ? 0 : (nums.get(b.id) || Number(b.mock) || 0), day: text(b.day), time: text(b.time), minutes: Number(b.minutes) || 0,
         dayLabel: bookings.niceDay(b.day), timeLabel: bookings.niceTime(b.time), by: text(bookings.person(b.owner).shown) || 'The Mock Team', state: state(b),
