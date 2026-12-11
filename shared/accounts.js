@@ -306,6 +306,10 @@ function createAccounts({
   // An agent's logins (answer 76): the agent card a login belongs to ({ id, name, status }, or null). A login whose card is missing or
   // Ended (Stop working with on Partners) cannot log in or keep a session, so stopping the agent stops all of its logins at once.
   agentCard = () => null,
+  // The agent journey (round 12, 11 Dec 2026): a registration still waiting for approval ({ company, passwordHash } for its username, or
+  // null). Its owner who tries to log in with the username and password chosen on the form is told it is waiting, not "Wrong username or
+  // password"; anyone else (a wrong password) is told only that.
+  pendingRegistration = () => null,
 }) {
   // Round 5: what an agent's login is told when it cannot go on (login.html shows the first on /login?closed=agent too).
   const AGENT_ENDED = 'NIEC has stopped working with your agency for now, so this login is closed. Your students stay with NIEC. Please contact NIEC.';
@@ -707,7 +711,14 @@ function createAccounts({
       fail(ipFailures, ip);
       fail(userFailures, userAtIp);
       fail(accountFailures, username);
-      const passOk = await verifyPasswordAsync(body.password || '', user ? user.passwordHash : DUMMY_HASH);
+      let pending = null;
+      if (!user) { try { pending = pendingRegistration(username); } catch (e) { pending = null; } }
+      const passOk = await verifyPasswordAsync(body.password || '', user ? user.passwordHash : (pending && pending.passwordHash) || DUMMY_HASH);
+      if (!user && pending && passOk) {
+        record(req, null, 'Failed login', { note: `agent registration "${username}" tried to log in before it was approved` });
+        bad(res, 401, `Your registration of ${pending.company || 'your agency'} is waiting for NIEC's approval. You can log in with this username and password as soon as NIEC approves it.`);
+        return true;
+      }
       // Version 1.1 (the owner, 29 Nov 2026: no student access for now): a student's own login is refused like a disabled one; the
       // account itself is kept, so nothing is lost, and Admin can remove it on Users.
       const off = Boolean(user && (user.disabled || user.role === 'student' || !agentOk(user)));

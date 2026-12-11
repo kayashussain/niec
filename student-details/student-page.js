@@ -443,7 +443,8 @@
     // An agent changes no profile detail (answer 84): one it cannot fill in itself is not a red "Missing" but "Not given yet", grey, and
     // the foot says how to send it (round 2 of the agent portal).
     const none = (dd, missing) => {
-      if (missing && data.can.agent) { dd.classList.add('is-none', 'is-ask'); dd.textContent = 'Not given yet'; return; }
+      // An optional detail (Gender) reads the same "Not given yet" for an agent (the agent journey, round 12: "Not added" beside it).
+      if (data.can.agent) { dd.classList.add('is-none', 'is-ask'); dd.textContent = 'Not given yet'; return; }
       dd.classList.add(missing ? 'is-missing' : 'is-none'); dd.textContent = missing ? 'Missing' : 'Not added';
     };
     // In the order of the approved design: Date of birth, Nationality, Gender, Passport number, Address, WhatsApp (the email is in the
@@ -963,7 +964,8 @@
     // Its Application documents are asked of it while the application is being made (as Waiting on you counts them); later they are
     // only not on file, grey.
     if (miss && data.can.agent && t === 'application') { if (agentDocsDue()) text = `${miss} ${miss === 1 ? 'document' : 'documents'} to send`; else { text = `${miss} ${miss === 1 ? 'document' : 'documents'} not on file`; bad = false; } }
-    if (miss && data.can.agent && t !== 'application') { text = t === 'profile' ? `${miss} ${miss === 1 ? 'detail' : 'details'} to send` : `${miss} ${miss === 1 ? 'document' : 'documents'} NIEC adds`; bad = false; }
+    // The agent journey (round 12): past the Application Stage the profile is ticked, so its gaps are "not on file", not "to send".
+    if (miss && data.can.agent && t !== 'application') { text = t === 'profile' ? `${miss} ${miss === 1 ? 'detail' : 'details'} ${agentDocsDue() ? 'to send' : 'not on file'}` : `${miss} ${miss === 1 ? 'document' : 'documents'} NIEC adds`; bad = false; }
     return { done, text, bad, miss };
   }
   function tabStrip() {
@@ -1038,7 +1040,11 @@
     const have = types.filter((t) => docOf(t.key)).length;
     // The Simple card: "Documents" with "6 of 8 added"; each document a line with its icon (green when added), its name, when it was
     // added (or Missing, Optional), and View, Download and Replace (or Upload) as words. A new upload replaces the old file; no Remove.
-    const { sec } = box('Documents', 'lg-docs', `${have} of ${types.length} added${up ? '' : ', view and download only'}`);
+    // An agent counts as its steps do (the agent journey, round 12: "0 of 8 added" here, "0 of 7 sent" in the steps): the required
+    // types it sends; an optional one is marked Optional on its line.
+    const need = types.filter((t) => t.required);
+    const count = data.can.agent && up ? `${need.filter((t) => docOf(t.key)).length} of ${need.length} sent` : `${have} of ${types.length} added`;
+    const { sec } = box('Documents', 'lg-docs', `${count}${up ? '' : ', view and download only'}`);
     const list = el('ul', 'nc-docs');
     types.forEach((t) => {
       const d = docOf(t.key);
@@ -2226,7 +2232,14 @@
     const box2 = el('section', 'sc-agent-steps');
     box2.setAttribute('aria-label', 'Steps for this student');
     // Round 5: a withdrawn or refused student, or one with the visa, shows where the student stands, not a next step to press.
-    if (st.ended) { box2.classList.add('is-ended'); box2.append(el('p', 'sc-agent-ended', st.ended)); return box2; }
+    // The agent journey (round 12): the owner of an agency is shown where the visa leads, Your earnings.
+    if (st.ended) {
+      box2.classList.add('is-ended');
+      const p = el('p', 'sc-agent-ended', st.ended);
+      if (data.can.owner && data.steps && data.steps.visa) { p.append(' '); p.append(h('a', { class: 'nc-link', href: '/agent/commission#agEarn', target: '_top' }, 'See Your earnings')); }
+      box2.append(p);
+      return box2;
+    }
     const list = el('ol', 'sc-agent-step-list');
     let nextShown = false;
     steps.forEach(([label, done, act], i) => {
@@ -2238,7 +2251,36 @@
       list.append(li);
     });
     box2.append(list);
+    if (st.requested) box2.append(niecSteps());
     return box2;
+  }
+  // The agent journey (round 12): once the agent's four steps are done the line went quiet. NIEC's part follows on one line, each ticked
+  // only by a saved event (decision 2: a submitted day, an offer day, that a payment, the CAS and the visa are saved; never a stage), with
+  // the next one named, so the agent knows what happens next without phoning NIEC. Only what the card already sends (steps, options).
+  function niecSteps() {
+    const opts = (data.card.options || []).filter((o) => o && !o.refused && !o.withdrawn && !o.skipped);
+    const st = data.steps || {};
+    const steps = [
+      ['Application submitted', opts.some((o) => o.applied) || opts.some((o) => o.offer), 'NIEC submits the application; it shows under Universities.'],
+      ['Offer received', opts.some((o) => o.offer), "The university's answer. NIEC saves the offer when it comes."],
+      ['Payment made', Boolean(st.paid), "The student's payment to the university. NIEC saves it once it is made."],
+      ['CAS issued', Boolean(st.cas), 'NIEC asks the university for the CAS after the payment.'],
+      ['Visa received', Boolean(st.visa), 'The student applies for the visa with the CAS; NIEC saves the visa when it comes.'],
+    ];
+    const wrap = el('div', 'sc-agent-niec');
+    wrap.append(el('span', 'sc-agent-niec-h', 'With NIEC:'));
+    const ol = el('ol', 'sc-agent-niec-list');
+    let next = '';
+    steps.forEach(([label, done, what]) => {
+      const li = el('li', `sc-agent-niec-step${done ? ' is-done' : ''}`);
+      if (done) { const d = el('span', 'sc-agent-dot sm'); d.append(icon('check')); li.append(d); }
+      li.append(el('span', '', label));
+      if (!done && !next) { next = what; li.classList.add('is-next'); }
+      ol.append(li);
+    });
+    wrap.append(ol);
+    if (next) wrap.append(el('p', 'sc-agent-niec-next', `Next: ${next}`));
+    return wrap;
   }
   // "Request application submission": the shortlisted courses not asked for yet, chosen with ticks, as one task to NIEC (Admin while
   // Business Development is off, answer 76.7), shown and confirmed before it is sent (answer 8). University and course only (answer 70).
@@ -2380,7 +2422,8 @@
       // read as if it were lost (fresh eyes, 8 Dec 2026: a branch gave one and the card said nothing was assigned).
       const asked = [...new Set((data.card.tasks || []).filter((t) => !t.done && t.tag === 'application' && t.app && t.app.university).map((t) => t.app.university))];
       const hint = asked.length ? `Nothing assigned here yet. An application task is open for ${asked.join(', ')}: see Tasks.` : (canApp() ? 'Nothing assigned yet. Shortlist with "Find course", then press "Assign to the Application Team", or press Add application for one made outside the portal.'
-        : data.can.agent ? 'No application yet. Shortlist with "Find course", upload the documents, then press "Request application submission".'
+        // The agent journey (round 12): once the submission is asked for, the hint no longer asks for it again.
+        : data.can.agent ? ((data.agentSteps || {}).requested ? 'No application submitted yet. NIEC has your request (see Tasks); each application shows here once NIEC submits it.' : 'No application yet. Shortlist with "Find course", upload the documents, then press "Request application submission".')
         : canShort() ? 'Nothing assigned yet. Shortlist with "Find course", then press "Assign to the Application Team".' : 'Nothing assigned yet.');
       box.append(el('p', 'nc-empty', hint)); return box;
     }

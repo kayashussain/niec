@@ -99,6 +99,13 @@ function createAgentRequests(dir, { now = () => new Date() } = {}) {
       // `dropped`: the ids of the decided requests no longer kept, so their files are removed too (agent-portal.js).
       return { request: shown(r), dropped };
     },
+    // The waiting request of a username (the agent journey, round 12): its company and password hash, for the login's "still waiting"
+    // answer only (accounts.js pendingRegistration), never sent to a page.
+    waitingLogin(username) {
+      const k = String(username || '').toLowerCase().trim();
+      const r = k ? load().requests.find((x) => x.status === 'pending' && String(x.username || '').toLowerCase().trim() === k) : null;
+      return r && r.passwordHash ? { company: r.company, passwordHash: r.passwordHash } : null;
+    },
     // The password hash of a waiting request, for the approval only.
     hashOf(id) { const r = load().requests.find((x) => x.id === id && x.status === 'pending'); return r ? r.passwordHash : ''; },
     decide(id, { approved, reason = '', by = '', agentId = '', userId = '', keepBank = false }) {

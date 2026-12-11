@@ -81,13 +81,19 @@
     const d = await api('/api/agent/team');
     const draw = (list, temp) => {
       document.getElementById('agTeam').innerHTML = list.map((p) => `<tr><td><b>${esc(p.name)}</b><span class="ag-dim">${esc(p.username)}${p.email ? ` · ${esc(p.email)}` : ''}</span></td><td>${p.owner ? '<span class="ag-pill ok">Owner</span>' : 'Team member'}</td><td>${p.disabled ? '<span class="ag-pill off">Turned off</span>' : p.notSetUp ? '<span class="ag-pill warn">Not set up yet</span>' : '<span class="ag-pill ok">Active</span>'}</td><td>${esc(when(p.lastLoginAt)) || '<span class="ag-no">Never</span>'}</td><td>${p.owner ? '' : `<button type="button" class="ag-btn ag-plain ag-small" data-act="${p.disabled ? 'enable' : 'disable'}" data-id="${esc(p.id)}">${p.disabled ? 'Turn on' : 'Turn off'}</button> <button type="button" class="ag-btn ag-plain ag-small" data-act="reset-password" data-id="${esc(p.id)}">New temporary password</button>`}</td></tr>`).join('');
-      document.getElementById('agTemp').innerHTML = temp ? `<div class="ag-card"><p>Temporary password for <b>${esc(temp.who)}</b>: <code>${esc(temp.password)}</code></p><p class="ag-dim">Give it in person. It works once, for 72 hours, and is not shown again.</p></div>` : '';
+      // The agent journey (round 12): the new person needs the username and where to log in too, not only the password, so all three are
+      // shown together with one Copy (the owner gives them in person or in a message of its own).
+      const loginAt = `${location.origin}/login`;
+      const words = temp ? `Log in at ${loginAt}\nUsername: ${temp.username || ''}\nTemporary password: ${temp.password}\nYou choose your own password when you first log in.` : '';
+      document.getElementById('agTemp').innerHTML = temp ? `<div class="ag-card ag-temp"><p>Login details for <b>${esc(temp.who)}</b></p><dl class="ag-kv"><dt>Log in at</dt><dd>${esc(loginAt)}</dd><dt>Username</dt><dd><code>${esc(temp.username || '')}</code></dd><dt>Temporary password</dt><dd><code>${esc(temp.password)}</code></dd></dl><p class="ag-dim">Give these in person. The password works once, for 72 hours, and is not shown again; ${esc(temp.who)} then chooses their own.</p><div class="ag-actions"><button type="button" class="ag-btn ag-plain ag-small" id="agTCopy">Copy the login details</button></div></div>` : '';
+      const copy = document.getElementById('agTCopy');
+      if (copy) copy.addEventListener('click', async () => { try { await navigator.clipboard.writeText(words); toast('Copied.'); } catch (e) { toast('Could not copy: select the details and copy them.', 'error'); } });
       document.querySelectorAll('#agTeam button[data-act]').forEach((b) => b.addEventListener('click', async () => {
         const p = list.find((x) => x.id === b.dataset.id);
         if (b.dataset.act === 'disable' && window.NiecUI && !(await window.NiecUI.confirm(`Turn off ${p.name}'s login? They are logged out at once.`, { title: 'Turn off this login?', danger: true, confirmText: 'Turn off' }))) return;
         try {
           const out = await api('/api/agent/team/' + b.dataset.id, { action: b.dataset.act });
-          draw(out.team, out.temporaryPassword ? { who: p.name, password: out.temporaryPassword } : null);
+          draw(out.team, out.temporaryPassword ? { who: p.name, username: p.username, password: out.temporaryPassword } : null);
           toast(b.dataset.act === 'reset-password' ? (out.temporaryPassword ? 'New temporary password made.' : 'New login details emailed.') : 'Saved.');
         } catch (e) { toast(e.message, 'error'); }
       }));
@@ -109,12 +115,15 @@
       const m = document.getElementById('agTMsg');
       m.textContent = '';
       const name = document.getElementById('agTName').value;
+      const username = document.getElementById('agTUser').value.trim();
       saveBtn.disabled = true;
       try {
-        const out = await api('/api/agent/team', { name, username: document.getElementById('agTUser').value, email: document.getElementById('agTEmail').value });
+        const out = await api('/api/agent/team', { name, username, email: document.getElementById('agTEmail').value });
         box.hidden = true;
         ['agTName', 'agTUser', 'agTEmail'].forEach((k) => { document.getElementById(k).value = ''; });
-        draw(out.team, out.temporaryPassword ? { who: name, password: out.temporaryPassword } : null);
+        // The username as the server saved it (it may write it in small letters).
+        const made = (out.team || []).find((x) => String(x.username || '').toLowerCase() === username.toLowerCase());
+        draw(out.team, out.temporaryPassword ? { who: name, username: made ? made.username : username, password: out.temporaryPassword } : null);
         toast(out.temporaryPassword ? 'Added. Give them the temporary password.' : 'Added. The login details were emailed.');
       } catch (e) { m.textContent = e.message; } finally { saveBtn.disabled = false; }
     });
