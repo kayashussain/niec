@@ -406,8 +406,10 @@
       });
       tabs.commission.push(section('Commission by intake', clist).s);
     }
+    // An agent's own parts (its papers and bank, the commission share, its logins, Payments to the agent, Onboarding) open first, on
+    // its Overview, as they did at the top of its panel.
     const agentMoney = KIND === 'agents' && !viewer() && (window.AgentAdmin || window.AgentPayAdmin) ? el('div', 'pa-commission pa-agent-money') : null;
-    if (agentMoney) tabs.commission.push(agentMoney);
+    if (agentMoney) tabs.overview.unshift(agentMoney);
     const agentOnboard = KIND === 'agents' && !viewer() && window.BdAgentPanel ? el('div', 'pa-commission pa-agent-onboard') : null;
     if (agentOnboard) tabs.overview.push(agentOnboard);
     const holder = el('div', 'pa-commission');
@@ -466,8 +468,8 @@
     if (!tabs.overview.length) page.querySelector('.pa-panel-overview').append(none(`Nothing written about this ${WORD.one} yet.`));
     $('editor').replaceChildren(page);
     PL.open({ title: KIND === 'agents' ? 'Agent' : 'B2B partner', id });
-    // Answer 76.5: the agent's Commission share (Admin sets it) and its logins (agent-admin.js), and answer 81: Payments to the agent
-    // (agent-pay-admin.js), on its Commission tab; proposed answer 85: its Onboarding (bd-agent-panel.js) on Overview. Admin and the Manager.
+    // Answer 76.5: the agent's Commission share (Admin sets it) and its logins (agent-admin.js), answer 81: Payments to the agent
+    // (agent-pay-admin.js), proposed answer 85: its Onboarding (bd-agent-panel.js); on its Overview. Admin and the Manager.
     if (agentMoney && window.AgentAdmin && !viewer()) window.AgentAdmin.mount(agentMoney, p, () => view(id));
     if (agentMoney && window.AgentPayAdmin && !viewer()) window.AgentPayAdmin.mount(agentMoney, p, () => view(id));
     if (agentOnboard && window.BdAgentPanel && !viewer()) window.BdAgentPanel.mount(agentOnboard, p);
@@ -609,13 +611,13 @@
     view(want).then(() => {
       if (location.hash !== '#agPay') return;
       let tries = 0;
-      // Answer 87: Payments to the agent is on the agent's Commission tab, which is shown first.
-      const go = () => { const t = document.getElementById('agPay'); if (t && !t.querySelector('.ui-skeleton')) { const tab = document.getElementById('pa-tab-commission'); if (tab && t.closest('[role="tabpanel"][hidden]')) tab.click(); t.scrollIntoView({ block: 'start' }); return; } if ((tries += 1) < 40) setTimeout(go, 150); };
+      // Answer 87: Payments to the agent is on the agent's Overview (its tab is shown first if another was chosen).
+      const go = () => { const t = document.getElementById('agPay'); if (t && !t.querySelector('.ui-skeleton')) { const tp = t.closest('[role="tabpanel"][hidden]'); if (tp) document.getElementById(tp.getAttribute('aria-labelledby')).click(); t.scrollIntoView({ block: 'start' }); return; } if ((tries += 1) < 40) setTimeout(go, 150); };
       go();
     }).catch(() => {});
   };
-  load().then(() => { PL.route((pid) => view(pid).catch((e) => say(e.message, true))); openAsked(); }).catch((e) => { $('list').replaceChildren(h('div', { class: 'p-notice bad' }, e.message)); });
+  load().then(openAsked).then(() => PL.route((pid) => view(pid).catch((e) => say(e.message, true)))).catch((e) => { $('list').replaceChildren(h('div', { class: 'p-notice bad' }, e.message)); });
   // An approved registration (agent-requests-box.js) adds an agent: the list and its count are read again.
-  // (It keeps the rest of PartnersList: the page's own address and tabs use it.)
-  window.PartnersList = Object.assign(window.PartnersList || {}, { reload: () => load().catch(() => {}) });
+  // Answer 87: the page's own address and tabs still use the rest of PartnersList (PL above holds it), so nothing here needs more.
+  window.PartnersList = { reload: () => load().catch(() => {}) };
 })();

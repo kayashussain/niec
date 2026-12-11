@@ -125,7 +125,7 @@
       sec.innerHTML = paymentsHtml(agent, d);
       wireOnce(d);
       // Round 13: the agent's heading says how many payment requests wait, as a button to them (the panel is long at 1366 x 768).
-      // Answer 87: on the agent's own page the heading is the page's (.pa-head), the panel on its Commission tab.
+      // Answer 87: on the agent's own page the heading is the page's (.pa-head).
       const top = page.closest('.pa-profile') || page;
       const hero = top.querySelector('.bp-hero, .pa-head-words');
       const old = top.querySelector('.ag-pay-waiting');
@@ -135,7 +135,7 @@
         const b = document.createElement('button');
         b.type = 'button'; b.className = 'ag-pay-waiting';
         b.textContent = `${n} payment request${n === 1 ? '' : 's'} waiting`;
-        b.addEventListener('click', () => { const tab = document.getElementById('pa-tab-commission'); if (tab && sec.closest('[role="tabpanel"][hidden]')) tab.click(); const t = sec.querySelector('#agPayRequests') || sec; t.scrollIntoView({ block: 'start', behavior: 'smooth' }); });
+        b.addEventListener('click', () => { const tp = sec.closest('[role="tabpanel"][hidden]'); if (tp) document.getElementById(tp.getAttribute('aria-labelledby')).click(); const t = sec.querySelector('#agPayRequests') || sec; t.scrollIntoView({ block: 'start', behavior: 'smooth' }); });
         hero.after(b);
       }
     };
