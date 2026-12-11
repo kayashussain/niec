@@ -20,6 +20,16 @@
   const media = (u) => (/^https:\/\//.test(String(u || '')) ? `/api/media?u=${encodeURIComponent(u)}` : u); // the server's kept copy (media-cache.js)
   // A picture is made lazy before its address is given (version 1.6, G), so a browser never starts it before it knows it may wait
   // until the card comes near the screen.
+  // The list's pictures (11 Dec 2026): the server's small copy (&w=640 a cover, &w=128 a logo; media-cache.js thumb), asked only when
+  // the card is on the screen or the next one. Chrome's own lazy loading asked for 98 of the 194 pictures of January 2027 at once on
+  // live (24 MB in 30 s, about 3 a second), so the ones scrolled to waited behind them.
+  const small = (u, w) => { const s = media(u); return /(^|\/)api\/media\?/.test(String(s)) ? `${s}&w=${w}` : s; };
+  const near = typeof IntersectionObserver === 'function' ? new IntersectionObserver((seen) => seen.forEach((e) => {
+    const img = e.target;
+    if (!img.isConnected) { near.unobserve(img); return; } // a card drawn again by a search or filter
+    if (e.isIntersecting && img.dataset.src) { near.unobserve(img); img.src = img.dataset.src; delete img.dataset.src; }
+  }), { rootMargin: '600px 0px' }) : null;
+  const later = (img, src) => { img.loading = 'lazy'; img.decoding = 'async'; if (near) { img.dataset.src = src; near.observe(img); } else img.src = src; };
   // Find course from a card carries the student's level to the university's page too (full check, branches 10), as it carries the intake.
   const uniHref = (u) => '/universities?u=' + encodeURIComponent(u.id) + (BACKUP ? '&backup=' + encodeURIComponent(BACKUP) : '') + (season ? '&intake=' + encodeURIComponent(season.code) : '')
     + (forStudent && forStudent.level ? '&level=' + encodeURIComponent(forStudent.level) : '');
@@ -98,7 +108,7 @@
   }
   function mono(u) {
     const m = el('span', 'us-logo' + (u.logo ? ' has-logo' : ''), u.logo ? '' : monogram(u.name));
-    if (u.logo) { const i = el('img'); i.alt = ''; i.loading = 'lazy'; i.referrerPolicy = 'no-referrer'; i.src = media(u.logo); i.addEventListener('error', () => { i.remove(); m.classList.remove('has-logo'); m.textContent = monogram(u.name); }); m.append(i); }
+    if (u.logo) { const i = el('img'); i.alt = ''; i.referrerPolicy = 'no-referrer'; later(i, small(u.logo, 128)); i.addEventListener('error', () => { i.remove(); m.classList.remove('has-logo'); m.textContent = monogram(u.name); }); m.append(i); }
     return m;
   }
 
@@ -486,7 +496,7 @@
   function cover(u, i) {
     const c = el('div', 'us-cover ' + TINTS[i % TINTS.length] + (u.cover ? '' : ' is-blank'));
     const blankArt = () => { c.classList.add('is-blank'); c.append(svg(ICON.campus)); };
-    if (u.cover) { const img = el('img'); img.alt = ''; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer'; img.src = media(u.cover); img.addEventListener('error', () => { img.remove(); blankArt(); }); c.append(img); } else blankArt();
+    if (u.cover) { const img = el('img'); img.alt = ''; img.referrerPolicy = 'no-referrer'; later(img, small(u.cover, 640)); img.addEventListener('error', () => { img.remove(); blankArt(); }); c.append(img); } else blankArt();
     return c;
   }
   function card(u, i) {

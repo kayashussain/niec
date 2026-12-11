@@ -13,9 +13,18 @@ const path = require('path');
 const crypto = require('crypto');
 const dns = require('dns');
 const net = require('net');
+const { execFile } = require('child_process');
 
 const MAX = 8 * 1024 * 1024; // larger than any sensible web picture
-const KEEP_MAX = 3 * 1024 * 1024; // a larger picture is not kept (the browser is sent to its own address), so the folder stays small
+// Every picture the server reads is kept, up to MAX (11 Dec 2026). Until then a picture over 3 MB was not kept and the browser was sent
+// to its own address; a team that gets the server's copy by key (security review 9) cannot be sent there, so it got 404: on live all
+// 29 pictures the server would not keep (photos.applyboard.com covers of 3 to 4 MB) were missing for a branch. The list shows a small
+// copy of each (thumbnail below), so a big original costs only disk. An old "too large to keep" note is asked again at once.
+const TRY_MS = 15000; // one try at a site, the picture's bytes included
+const OUT_AT_ONCE = 6; // sites asked at the same time: 197 pictures at once made Apply Board answer 429 (busy)
+// The small copies for the Universities list (thumbnails): a cover is drawn 120 px high and about 300 px wide, a logo 34 px; twice that
+// for a sharp picture on a Mac. Made by ImageMagick when the server has it (`convert`); without it the original is sent as before.
+const SIZES = [128, 640];
 const RETRY_MS = 24 * 3600 * 1000;
 const BUSY_RETRY_MS = 3600 * 1000; // a site that was busy (429, 5xx) is asked again after an hour
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36';
@@ -63,10 +72,16 @@ function sizeOf(buf) {
 }
 
 // `allowed()`: the picture addresses on the university pages (a Set). `fetchImpl`: fetch, replaced in tests.
-function createMediaCache({ dir, allowed, fetchImpl = (...a) => fetch(...a), now = () => Date.now(), lookup = dns.promises.lookup }) {
+// `convertBin`: ImageMagick's convert for the list's small copies ('' for none).
+function createMediaCache({ dir, allowed, fetchImpl = (...a) => fetch(...a), now = () => Date.now(), lookup = dns.promises.lookup, convertBin = 'convert' }) {
   const folder = path.join(dir, 'media-cache');
   const keyOf = (u) => crypto.createHash('sha1').update(u).digest('hex').slice(0, 32);
   const busy = new Map();
+  // At most OUT_AT_ONCE sites are asked at the same time; the rest wait their turn.
+  let out = 0; const waiting = [];
+  const turn = () => (out < OUT_AT_ONCE ? (out += 1, Promise.resolve()) : new Promise((r) => waiting.push(r)));
+  const done = () => { const next = waiting.shift(); if (next) next(); else out -= 1; };
+  const pause = (ms) => new Promise((r) => setTimeout(r, ms));
   let allowCache = { at: 0, set: new Set() };
   const isAllowed = (u) => {
     if (now() - allowCache.at > 60000) allowCache = { at: now(), set: allowed() };
@@ -74,35 +89,115 @@ function createMediaCache({ dir, allowed, fetchImpl = (...a) => fetch(...a), now
   };
   async function fetchOne(u, key) {
     const failFile = path.join(folder, `${key}.fail`);
-    try { const f = fs.statSync(failFile); const busyFail = /^(429|5\d\d) /.test(fs.readFileSync(failFile, 'utf8')); if (now() - f.mtimeMs < (busyFail ? BUSY_RETRY_MS : RETRY_MS)) return null; } catch (e) { /* never failed */ }
-    const fail = (why) => { try { fs.mkdirSync(folder, { recursive: true }); fs.writeFileSync(failFile, why); } catch (e) { /* the next try asks again */ } return null; };
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 20000); // the whole fetch, the picture's bytes included
     try {
-      // Redirects are followed by hand, each new address checked again (never to our own network).
-      let at = u; let res = null;
-      for (let hop = 0; hop < 4; hop += 1) {
-        if (!publicHttps(at) || !(await reachable(at, lookup))) return fail('not a public address');
-        res = await fetchImpl(at, { headers: { 'User-Agent': UA, Accept: 'image/avif,image/webp,image/png,image/jpeg,image/svg+xml,image/*' }, redirect: 'manual', signal: ctrl.signal });
-        if (res.status >= 300 && res.status < 400 && res.headers.get('location')) { at = new URL(res.headers.get('location'), at).href; continue; }
-        break;
-      }
-      const type = String(res.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
-      if (!res.ok || !TYPES[type]) return fail(`${res.status} ${type}`);
-      const declared = Number(res.headers.get('content-length') || 0);
-      if (declared > MAX) return fail(`size ${declared}`);
-      const buf = Buffer.from(await res.arrayBuffer());
-      if (buf.length < 300 || buf.length > MAX) return fail(`size ${buf.length}`);
-      const size = type === 'image/svg+xml' ? null : sizeOf(buf);
-      // A picture smaller than an icon is not a picture to show (a tracking pixel, a broken image); a wide logo (262 x 45) is fine.
-      if (size && (size.w * size.h < 48 * 48 || Math.max(size.w, size.h) < 64)) return fail(`tiny ${size.w}x${size.h}`);
-      if (buf.length > KEEP_MAX) return fail('too large to keep'); // shown from its own address instead
+      const f = fs.statSync(failFile); const why = fs.readFileSync(failFile, 'utf8');
+      // "too large to keep" was the old 3 MB rule, not the picture's fault: asked again at once.
+      const busyFail = /^(429|5\d\d) |^timeout$|^fetch failed/.test(why);
+      if (why !== 'too large to keep' && now() - f.mtimeMs < (busyFail ? BUSY_RETRY_MS : RETRY_MS)) return null;
+    } catch (e) { /* never failed */ }
+    const fail = (why) => { try { fs.mkdirSync(folder, { recursive: true }); fs.writeFileSync(failFile, why); } catch (e) { /* the next try asks again */ } return null; };
+    // One try at the site, redirects followed by hand (each new address checked again, never to our own network). Answers
+    // { res, buf } or { why } (a reason written to the .fail note), or { again } when it is worth asking once more.
+    async function once() {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), TRY_MS);
+      try {
+        let at = u; let res = null;
+        for (let hop = 0; hop < 5; hop += 1) {
+          if (!publicHttps(at) || !(await reachable(at, lookup))) return { why: 'not a public address' };
+          res = await fetchImpl(at, { headers: { 'User-Agent': UA, Accept: 'image/avif,image/webp,image/png,image/jpeg,image/svg+xml,image/*' }, redirect: 'manual', signal: ctrl.signal });
+          if (res.status >= 300 && res.status < 400 && res.headers.get('location')) {
+            try { if (res.body) await res.body.cancel(); } catch (e) { /* nothing to read */ }
+            at = new URL(res.headers.get('location'), at).href; res = null; continue;
+          }
+          break;
+        }
+        if (!res) return { why: 'too many redirects' };
+        const type = String(res.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+        if (res.status === 429 || res.status >= 500) return { again: true, why: `${res.status} ${type}` };
+        if (!res.ok || !TYPES[type]) return { why: `${res.status} ${type}` };
+        const declared = Number(res.headers.get('content-length') || 0);
+        if (declared > MAX) return { why: `size ${declared}` };
+        return { res, type, buf: Buffer.from(await res.arrayBuffer()) };
+      } catch (e) {
+        return { again: true, why: e.name === 'AbortError' ? 'timeout' : String(e.message || e) };
+      } finally { clearTimeout(timer); }
+    }
+    await turn();
+    let got;
+    try {
+      got = await once();
+      // A site that was busy, slow or dropped the line is asked once more, a moment later.
+      if (got.again) { await pause(1500); got = await once(); }
+    } finally { done(); }
+    if (!got.buf) return fail(got.why);
+    const { buf, type } = got;
+    if (buf.length < 300 || buf.length > MAX) return fail(`size ${buf.length}`);
+    const size = type === 'image/svg+xml' ? null : sizeOf(buf);
+    // A picture smaller than an icon is not a picture to show (a tracking pixel, a broken image); a wide logo (262 x 45) is fine.
+    if (size && (size.w * size.h < 48 * 48 || Math.max(size.w, size.h) < 64)) return fail(`tiny ${size.w}x${size.h}`);
+    try {
       fs.mkdirSync(folder, { recursive: true });
       fs.writeFileSync(path.join(folder, key), buf);
       fs.writeFileSync(path.join(folder, `${key}.json`), JSON.stringify({ url: u, type, w: size && size.w, h: size && size.h, at: new Date(now()).toISOString() }));
       try { fs.unlinkSync(failFile); } catch (e) { /* none */ }
-      return { buf, type };
-    } catch (e) { return fail(e.name === 'AbortError' ? 'timeout' : e.message); } finally { clearTimeout(timer); }
+    } catch (e) { /* not kept: shown this time, fetched again next time */ }
+    return { buf, type };
+  }
+  // ---------- the small copies (thumbnails) for the Universities list ----------
+  // Made once per picture and size with ImageMagick, kept beside the picture as `<key>.w640` (its type in `<key>.w640.json`), and
+  // served under the same key with &w=640. Only JPEG, PNG, WebP and GIF are made small (an SVG is small already); the format is named
+  // to ImageMagick (`jpeg:file`), so a file can never be read as anything else. A copy that is not smaller is not kept: the original
+  // is sent. No ImageMagick on the server: the original is sent, as before.
+  let magick = null; // null: not asked yet; then a Promise of { webp } or false
+  const hasMagick = () => {
+    if (magick === null) {
+      magick = new Promise((resolve) => {
+        if (!convertBin) return resolve(false);
+        execFile(convertBin, ['-list', 'format'], { timeout: 8000, maxBuffer: 4 * 1024 * 1024 }, (err, stdout) => resolve(err ? false : { webp: /^\s*WEBP\*?\s+\S+\s+rw/m.test(String(stdout)) }));
+      });
+    }
+    return magick;
+  };
+  const making = new Map(); const cannot = new Set(); let makingNow = 0; const makeWait = [];
+  const IN = { 'image/jpeg': 'jpeg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' };
+  async function thumb(key, got, w) {
+    if (!SIZES.includes(w) || !IN[got.type] || got.buf.length < 40 * 1024) return null; // small already
+    const file = path.join(folder, `${key}.w${w}`);
+    try { const meta = JSON.parse(fs.readFileSync(`${file}.json`, 'utf8')); return meta.none ? null : { buf: fs.readFileSync(file), type: meta.type }; } catch (e) { /* not made yet */ }
+    const id = `${key}.w${w}`;
+    if (cannot.has(id)) return null;
+    if (making.has(id)) return making.get(id);
+    const job = (async () => {
+      const tools = await hasMagick();
+      if (!tools) return null;
+      if (makingNow >= 2) await new Promise((r) => makeWait.push(r)); else makingNow += 1;
+      try {
+        const asJpeg = got.type === 'image/jpeg';
+        const outType = asJpeg ? 'image/jpeg' : (tools.webp ? 'image/webp' : 'image/png');
+        const outFmt = { 'image/jpeg': 'jpeg', 'image/webp': 'webp', 'image/png': 'png' }[outType];
+        const tmpOut = `${file}.tmp`;
+        const src = path.join(folder, key);
+        if (!fs.existsSync(src)) return null;
+        await new Promise((resolve, reject) => execFile(convertBin, [
+          '-limit', 'memory', '96MiB', '-limit', 'map', '192MiB', '-limit', 'disk', '256MiB', '-limit', 'time', '20',
+          `${IN[got.type]}:${src}[0]`, '-auto-orient', '-strip', '-thumbnail', `${w}x${w}>`, '-quality', asJpeg ? '80' : '82',
+          ...(asJpeg ? ['-interlace', 'Plane'] : []), `${outFmt}:${tmpOut}`,
+        ], { timeout: 25000 }, (err) => (err ? reject(err) : resolve())));
+        const buf = fs.readFileSync(tmpOut);
+        const ok = buf.length > 200 && buf.length < got.buf.length * 0.8;
+        if (!ok) { try { fs.unlinkSync(tmpOut); } catch (e) { /* gone */ } fs.writeFileSync(`${file}.json`, JSON.stringify({ none: true })); return null; }
+        fs.renameSync(tmpOut, file);
+        fs.writeFileSync(`${file}.json`, JSON.stringify({ type: outType, w }));
+        return { buf, type: outType };
+      } catch (e) {
+        try { fs.unlinkSync(`${file}.tmp`); } catch (x) { /* none */ }
+        cannot.add(id);
+        return null; // the original is sent; tried again on the next start
+      } finally { const next = makeWait.shift(); if (next) next(); else makingNow -= 1; }
+    })().finally(() => making.delete(id));
+    making.set(id, job);
+    return job;
   }
   // Takes away the kept pictures no page uses any more (run now and then; the folder never grows without end).
   function prune() {
@@ -112,7 +207,7 @@ function createMediaCache({ dir, allowed, fetchImpl = (...a) => fetch(...a), now
     if (!list.length) return 0; // the pages could not be read: keep everything rather than empty the folder
     const keep = new Set(list.map(keyOf));
     let removed = 0;
-    names.forEach((name) => { const key = name.replace(/\.(json|fail)$/, ''); if (!keep.has(key)) { try { fs.unlinkSync(path.join(folder, name)); removed += 1; } catch (e) { /* already gone */ } } });
+    names.forEach((name) => { const key = name.replace(/\.(json|fail|tmp)$/, '').replace(/\.w\d+(\.json|\.tmp)?$/, ''); if (!keep.has(key)) { try { fs.unlinkSync(path.join(folder, name)); removed += 1; } catch (e) { /* already gone */ } } });
     return removed;
   }
   // The picture for an address of a university page: { buf, type } or null.
@@ -155,14 +250,24 @@ function createMediaCache({ dir, allowed, fetchImpl = (...a) => fetch(...a), now
   // sending the browser on to the address it stands for.
   async function serve(req, res) {
     const q = new URL(req.url, 'http://x').searchParams;
+    // &w=128 or &w=640: the list's small copy (thumbnail), when one can be made; the whole picture otherwise.
+    const w = Number(q.get('w') || 0);
+    const send = async (u, got) => {
+      const small = w && got.type !== 'image/svg+xml' ? await thumb(keyOf(u), got, w) : null;
+      const out = small || got;
+      // An SVG logo is a picture only: no script of it may run, opened on its own or not.
+      const svg = out.type === 'image/svg+xml' ? { 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox", 'Content-Disposition': 'inline' } : {};
+      // A key stands for one address, and a partner's picture address changes when the picture does (Apply Board's ?1659724043):
+      // the browser keeps it for 30 days without asking again.
+      res.writeHead(200, { 'Content-Type': out.type, 'Content-Length': out.buf.length, 'Cache-Control': 'private, max-age=2592000, immutable', 'X-Content-Type-Options': 'nosniff', ...svg });
+      res.end(out.buf);
+    };
     const k = q.get('k');
     if (k !== null) {
       const u = /^[a-f0-9]{32}$/.test(k) ? byKey().get(k) : null;
       const got = u ? await get(u) : null;
       if (!got) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }); res.end('No such picture'); return; }
-      const svg = got.type === 'image/svg+xml' ? { 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox", 'Content-Disposition': 'inline' } : {};
-      res.writeHead(200, { 'Content-Type': got.type, 'Content-Length': got.buf.length, 'Cache-Control': 'private, max-age=2592000, immutable', 'X-Content-Type-Options': 'nosniff', ...svg });
-      res.end(got.buf);
+      await send(u, got);
       return;
     }
     const u = q.get('u') || '';
@@ -176,12 +281,9 @@ function createMediaCache({ dir, allowed, fetchImpl = (...a) => fetch(...a), now
       if (/^https:\/\/[^\s"'<>]+$/.test(u) && isAllowed(u) && publicHttps(u)) { res.writeHead(302, { Location: u, 'Cache-Control': 'no-store' }); res.end(); return; }
       res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }); res.end('No such picture'); return;
     }
-    // An SVG logo is a picture only: no script of it may run, opened on its own or not.
-    const svg = got.type === 'image/svg+xml' ? { 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox", 'Content-Disposition': 'inline' } : {};
-    res.writeHead(200, { 'Content-Type': got.type, 'Content-Length': got.buf.length, 'Cache-Control': 'private, max-age=2592000, immutable', 'X-Content-Type-Options': 'nosniff', ...svg });
-    res.end(got.buf);
+    await send(u, got);
   }
-  return { get, serve, prune, sizeOf, hide };
+  return { get, serve, prune, sizeOf, hide, thumbsReady: async () => Boolean(await hasMagick()) };
 }
 
 // Every picture address written on the university pages.
