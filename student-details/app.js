@@ -3516,7 +3516,7 @@
 
   // "Not saved: Ram Sharma, Email (someone else changed it meanwhile)". The rest of the save went through.
   function tellNotSaved(list) {
-    const lines = list.slice(0, 4).map((x) => `${x.name}, ${String(x.col || '').toLowerCase()} (${x.why})`);
+    const lines = list.slice(0, 4).map((x) => `${x.name}, ${String(x.col || '').toLowerCase()} (${String(x.why || '').replace(/\.$/, '')})`); // one full stop, not ".)."
     const more = list.length > 4 ? ` and ${list.length - 4} more` : '';
     NiecUI.toast(`Not saved: ${lines.join('; ')}${more}. Everything else is saved.`, { type: 'error', duration: 15000 });
   }

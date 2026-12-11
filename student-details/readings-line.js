@@ -263,7 +263,7 @@
     if (c.since) notes.push(`In brackets: the change since the daily backup of ${dayOf(c.since)}, taken before that reading.`);
     notes.push('A page is counted under the partner it is read from first; the others only fill its gaps.');
     out.push(el('p', 'cv-note', notes.join(' ')));
-    out.push(el('p', 'cv-note', c.duplicates ? `Possible duplicates: ${fmt(c.duplicates)} pairs of pages look like one university (see "Possible duplicates" beside Coverage).` : 'Possible duplicates: none.'));
+    out.push(el('p', 'cv-note', c.duplicates ? `Possible duplicates: ${c.duplicates === 1 ? '1 pair of pages looks' : `${fmt(c.duplicates)} pairs of pages look`} like one university (see "Possible duplicates" beside Coverage).` : 'Possible duplicates: none.'));
     return out;
   }
   const setCount = (line, n) => { line.hidden = !n; line.lastChild.textContent = `Possible duplicates (${n})`; };

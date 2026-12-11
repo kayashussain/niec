@@ -153,6 +153,10 @@
     return daysMemo.get(co);
   };
   const courseClosed = (u, co) => Boolean(u.closed) || window.CourseRows.stateOf(courseDays(u, co)) === 'closed';
+  // "Closing in 14 days" judges each course when the courses are shown (the review of the working day, 11 Dec 2026: two courses read
+  // "Closing soon" on 16 and 23 Dec while the button said 0, its university's own date being 20 Jan); else the university's nearest.
+  const closingSoon = (u, co) => !u.closed && window.CourseRows.stateOf(courseDays(u, co)) === 'soon';
+  const soonOf = (u) => (inSearch(u) ? u.courses.some((co) => closingSoon(u, co) && courseOk('page')(u, co)) : Boolean(u.next && u.next.days <= 14));
   // The student's IELTS against the course's own requirement (when the course gives one; else the university's, engOk below).
   const courseEngOk = (co) => {
     if (S.eng.test !== 'IELTS' || !(Number(S.eng.overall) > 0) || !Array.isArray(co.ielts)) return true;
@@ -168,6 +172,7 @@
     && (skip === 'sch' || !S.sch || Boolean(co.sch))
     && (skip === 'closing' || !S.closing || (() => { const d = courseDays(u, co); return d !== null && d >= 0 && d <= +S.closing; })())
     && (skip === 'open' || !S.openOnly || !courseClosed(u, co))
+    && (skip === 'page' || !S.soon || closingSoon(u, co))
     && (skip === 'english' || courseEngOk(co));
   const courseFiltersOn = () => S.levels.length + S.modes.length + S.subjects.length + S.intakes.length > 0 || Boolean(S.fee || S.sch);
   // A university found by its name only (no course matched the words) is judged by its own levels, subjects, modes and months.
@@ -219,7 +224,7 @@
     && (skip === 'radius' || !S.here || !S.radius || (awayOf(u) !== null && awayOf(u) <= +S.radius))
     && (skip === 'closing' || !S.closing || inSearch(u) || (u.next && u.next.days >= 0 && u.next.days <= +S.closing))
     && (skip === 'open' || !S.openOnly || !u.closed)
-    && (skip === 'page' || ((!S.soon || (u.next && u.next.days <= 14)) && (!S.onlyMine || (mine && mine[u.id])) && (!S.eligible || (elig && elig.status[u.id] === 'yes'))));
+    && (skip === 'page' || ((!S.soon || soonOf(u)) && (!S.onlyMine || (mine && mine[u.id])) && (!S.eligible || (elig && elig.status[u.id] === 'yes'))));
   // A search is shown best match first until the person picks another order; "Closing date" then really sorts by the deadline.
   const order = () => (S.sort === 'match' ? (query ? 'match' : 'deadline') : (query && !S.sortPicked && S.sort === 'deadline' ? 'match' : S.sort));
   function shown() {
@@ -519,7 +524,7 @@
     open.append(svg(ICON.tick), el('span', '', 'Open for applications'), el('span', 'us-mine-n', String(openN)));
     open.addEventListener('click', () => { S.openOnly = !S.openOnly; try { localStorage.setItem('sr360UnisOpenOnly', S.openOnly ? '1' : '0'); } catch (e) { /* this visit only */ } render(); });
     items.push(open);
-    const soonN = list.filter(passes('page')).filter((u) => u.next && u.next.days <= 14).length;
+    const soonN = list.filter(passes('page')).filter(soonOf).length;
     const soon = el('button', 'us-soon' + (S.soon ? ' is-on' : ''));
     soon.type = 'button';
     soon.setAttribute('aria-pressed', String(S.soon));

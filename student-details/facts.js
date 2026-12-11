@@ -373,7 +373,22 @@ const summaryAuto = (u) => ({ id: u.id, name: u.name, city: u.city, intakes: q1I
 
 // Course lines of a page: the course list and each intake's, without the "## " sub-headings (with an intake chosen, only its courses).
 const inSeason = (season) => (c) => !season || (String(c.start || '').trim() ? season.test(c.start) : season.code === IntakeWindow.readParts()[0].code);
-const courseLines = (u, season = null) => (u.profile && !u.profile.own ? u.profile.courses.filter(inSeason(season)).map((c) => c.name) : [u.courses, ...u.intakes.filter((i) => !season || season.test(i.name)).map((i) => i.courses)])
+// A page of its own (a direct route, a university's own website) read for one intake: its courses as its page shows them for that
+// intake (FactPresent.pageData), so the card's "53 courses", the page, the Courses view and a search agree. A course list written under
+// one intake only is the page's list for every intake it names (the review of the working day, 11 Dec 2026: Sheffield Hallam, June
+// 2027, listed under September: "53 courses" on its card, none in the Courses view; a list kept with no intake of the season, none).
+const ownMemo = new WeakMap(); // per page and intake, for the day (a search reads every page twice)
+const ownSeasonCourses = (u, season) => {
+  const day = localDate(); const hit = ownMemo.get(u);
+  if (hit && hit.day === day && hit.lists.has(season.code)) return hit.lists.get(season.code);
+  let list = [];
+  try { list = FactPresent.pageData(u, season).courses || []; } catch (e) { list = []; }
+  if (hit && hit.day === day) hit.lists.set(season.code, list); else ownMemo.set(u, { day, lists: new Map([[season.code, list]]) });
+  return list;
+};
+const ownSeason = (u, season) => Boolean(season) && !(u.profile && !u.profile.own);
+const courseLines = (u, season = null) => (u.profile && !u.profile.own ? u.profile.courses.filter(inSeason(season)).map((c) => c.name)
+  : ownSeason(u, season) ? ownSeasonCourses(u, season).map((c) => c.full || c.name) : [u.courses, ...u.intakes.map((i) => i.courses)])
   .join('\n').split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('##') && !/^The course list is under/.test(l));
 
 // The matching courses of a page, each with its level (the "## " heading above it) and the intake it is listed under, so a course
@@ -452,8 +467,19 @@ function matchingCoursesOf(u, words, season = null) {
     });
     return out;
   }
+  if (ownSeason(u, season)) {
+    ownSeasonCourses(u, season).forEach((c) => {
+      const line = String(c.full || c.name || '').trim();
+      const t = line.toLowerCase();
+      if (!line || !words.every((w) => t.includes(w)) || seen.has(t)) return;
+      seen.add(t);
+      const { starts, ...shownRow } = asShown(line);
+      out.push({ level: c.level || '', ...shownRow, intakes: starts.length ? starts : [season.label] });
+    });
+    return out;
+  }
   read(u.courses, '');
-  (u.intakes || []).filter((i) => !season || season.test(i.name)).forEach((i) => read(i.courses, i.name));
+  (u.intakes || []).forEach((i) => read(i.courses, i.name));
   return out;
 }
 

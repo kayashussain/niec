@@ -28,7 +28,9 @@ test('the rules: every stage offered to the Application and Mock Teams; the Foll
     const proof = { 'UNIVERSITY NAME': 'Test University', 'COURSE NAME': 'MSc Test', 'APPLICATION SUBMISSION DATE': '2026-09-01', 'OFFER RECEIVED DATE': '2026-09-20' };
     const noPay = Teams.checkMove(who, { [S]: 'Payment Stage', ...proof }, 'CAS Stage');
     assert.strictEqual(noPay.ok, false);
-    assert.strictEqual(noPay.message, Teams.checkMove('admin', { [S]: 'Payment Stage', ...proof }, 'CAS Stage').message, 'the same words as Admin');
+    // The same words as Admin, then who saves the day the team does not change (the review of the working day, 11 Dec 2026).
+    assert.ok(noPay.message.startsWith(Teams.checkMove('admin', { [S]: 'Payment Stage', ...proof }, 'CAS Stage').message), 'the same words as Admin');
+    assert.match(noPay.message, /Your team does not change this: Admin or the Manager saves it on the student card\.$/);
     assert.match(noPay.message, /can't go to CAS Stage yet[\s\S]*Payment Date/);
     assert.strictEqual(Teams.checkMove(who, { [S]: 'Payment Stage', ...proof, 'PAYMENT DATE': '2026-10-05' }, 'CAS Stage').ok, true);
     const full = { ...proof, 'PAYMENT DATE': '2026-10-05', 'CAS RECEIVED DATE': '2026-10-20' };
