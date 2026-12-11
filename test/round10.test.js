@@ -51,7 +51,7 @@ test('round 10: the agent\'s own pages speak plainly, as to a partner', () => {
   for (const f of pages) {
     const src = read(f);
     assert.ok(!src.includes('What NIEC needs from you'), `${f}: tasks are tasks (answer 84)`);
-    assert.ok(!/[–—]/.test(src), `${f}: no long dashes`);
+    assert.ok(!/[\u2013\u2014]/.test(src), `${f}: no long dashes`);
     for (const s of sentences(src)) {
       assert.ok(!/\b(sheet|sheets|row|rows)\b/i.test(s), `${f}: "${s}" names the sheet or a row`);
       assert.ok(!/\b(you|it) must\b|\bmust be\b/i.test(s), `${f}: "${s}" gives an order`);
