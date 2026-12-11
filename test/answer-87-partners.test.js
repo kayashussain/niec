@@ -52,7 +52,7 @@ test('the code: the list rows, the page, the tabs, the address, the look; no lon
   assert.ok(!read('student-details/apply-through.html').includes('partners-overview.js'), 'Apply through keeps its own page');
   assert.match(read('student-details/server.js'), /'\/partners-overview\.js': 'text\/javascript/);
   const build = read('scripts/build-chrome.js');
-  assert.match(build, /boost\(COMMISSION\) \+ boost\(PARTNERS_AB\)/, 'the look is written after the commission look');
+  assert.match(build, /boost\(COMMISSION\) \+ boost\(APPLY_COMPARE\) \+ boost\(PARTNERS_AB\)/, "the look is written after the commission look (and Apply through compared, answer 87 C)");
   const css = read('shared/chrome.css');
   for (const part of ['.pa-season-btn[aria-pressed="true"]', '.pa-fill { background: #14532d', '.pa-missing { color: #b45309', '.bp-sheet-wrap.is-page .pa-head', '.pa-dot { background: #16a34a']) assert.ok(css.includes(part), part);
   for (const f of ['student-details/partners-list.js', 'student-details/partners-overview.js', 'student-details/partners-glance.js', 'student-details/direct-page.js', 'student-details/b2b-page.js', 'scripts/chrome-partners-ab.js', 'test/answer-87-partners.test.js']) {
