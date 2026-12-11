@@ -60,6 +60,11 @@
   let list = []; // what the server answered (every university, or those matching the search)
   let query = '';
   let loadedOnce = false;
+  // The list in hand holds each university's courses (asked with courses=1). Live check of 11 Dec 2026: switching to Courses drew the
+  // university cards again under "0 courses at 0 universities" for the 5 to 8 seconds January's 4.7 MB answer takes; until the
+  // courses arrive the bar says "Loading courses…" and the skeletons stay.
+  let listCourses = false;
+  const waitingCourses = () => S.view === 'courses' && !BACKUP && !listCourses;
   let searchTimer = null;
   let searchSeq = 0; // answers arriving out of order: only the latest search is shown
   let team = false; // whether this account shortlists for students
@@ -556,7 +561,8 @@
     const teach = S.view === 'courses' ? rows.filter(inSearch) : [];
     const nCourses = teach.reduce((n, u) => n + u.courses.length, 0);
     const plural = (n, one, many) => `${n.toLocaleString('en-GB')} ${n === 1 ? one : many}`;
-    if (S.view === 'courses') items.push(el('span', 'us-total', `${plural(nCourses, 'course', 'courses')} at ${plural(teach.length, 'university', 'universities')}${rows.length > teach.length ? ` · ${rows.length - teach.length} more without a course list` : ''}`));
+    if (waitingCourses()) items.push(el('span', 'us-total', 'Loading courses…'));
+    else if (S.view === 'courses') items.push(el('span', 'us-total', `${plural(nCourses, 'course', 'courses')} at ${plural(teach.length, 'university', 'universities')}${rows.length > teach.length ? ` · ${rows.length - teach.length} more without a course list` : ''}`));
     else items.push(el('span', 'us-total', `${rows.length} ${rows.length === 1 ? 'university' : 'universities'}`));
     const sl = el('label', 'us-sort', 'Sort:');
     const sel = el('select');
@@ -948,7 +954,7 @@
     drawChips();
     drawBar(rows);
     $('count').textContent = '';
-    drawResults(rows);
+    if (waitingCourses()) { if (!$('cards').querySelector('.skeleton')) skeletons(); } else drawResults(rows);
     if (S.modal) drawModal();
   }
 
@@ -956,11 +962,13 @@
     const seq = ++searchSeq;
     try {
       const qs = [query ? 'q=' + encodeURIComponent(query) : '', season ? 'intake=' + encodeURIComponent(season.code) : '', S.view === 'courses' && !BACKUP ? 'courses=1' : ''].filter(Boolean).join('&');
+      const withList = S.view === 'courses' && !BACKUP;
       const res = await fetch(API + (qs ? '?' + qs : ''), { cache: 'no-store' });
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const data = await res.json();
       if (seq !== searchSeq) return;
       list = data;
+      listCourses = withList;
       daysMemo = new WeakMap();
       loadedOnce = true;
       $('msg').textContent = '';
