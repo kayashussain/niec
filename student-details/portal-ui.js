@@ -1207,7 +1207,8 @@
   // Move to Withdrawn (the Application Team and the Mock Team, the owner, 7 Dec 2026), from All Students' Status (since 8 Dec 2026 not from a card button, answer 66): the
   // Follow-up Team's Withdrawn asks (why, from the fixed list, and what the student said, both required), then "Check before saving"
   // shows exactly what will be written (answer 8) and only "Yes, move to Withdrawn" sends it. Nothing else moves. Resolves true once
-  // the server has written it. o: { rowId, name, stage, reasons }.
+  // the server has written it. o: { rowId, name, stage, reasons }. Since answer 98 these two teams also move a student back from
+  // Withdrawn, so the window no longer says that only Admin brings the student back (the review of the working day, 11 Dec 2026).
   function withdrawDialog(o) {
     let saved = false;
     return dialog('Move to Withdrawn', (body, close) => {
@@ -1215,7 +1216,7 @@
       const ask = el('div', 'p-wd-step');
       const sure = el('div', 'p-wd-step');
       sure.hidden = true;
-      ask.append(el('p', 'p-muted p-small', `${niceName(o.name || 'The student')} is at ${o.stage || 'no stage'}. Withdrawn is for a student who will not go on; the Follow-up Team keeps them, and only Admin brings them back.`));
+      ask.append(el('p', 'p-muted p-small', `${niceName(o.name || 'The student')} is at ${o.stage || 'no stage'}. Withdrawn is for a student who will not go on; the Follow-up Team then keeps them and tries to win them back.`));
       const reason = field('Why is the student not going on?', { kind: 'select', choices: o.reasons || [], required: true, wide: true });
       const said = field('What did the student say?', { kind: 'area', max: 2000, wide: true, required: true, placeholder: 'Their answer, in a few words' });
       said.input.rows = 3;

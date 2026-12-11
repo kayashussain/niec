@@ -606,6 +606,16 @@
       n.missing = n.missing.filter((c) => !unseen(c));
       if (unseen('PRE CAS INTERVIEW')) { n.failed = false; n.notFail = false; }
       const said = needsMessage(n, to);
+      // The review of the working day (11 Dec 2026): "Please fill these first: Payment Date" sent the Application Team to a day it never
+      // sees nor changes. The rule and its words stay every account's; the team is told who saves what it cannot.
+      const notMine = n.missing.filter((c) => !canEdit(x, c, row));
+      if (said && notMine.length) {
+        const also = [['the Application Team', 'application'], ['the Mock Team', 'mock']].filter(([, d]) => !team.departments.includes(d)
+          && notMine.every((c) => canEdit({ role: 'staff', departments: [d] }, c, row))).map(([name]) => name);
+        const who = ['Admin', 'the Manager', ...also];
+        const one = notMine.length === 1;
+        return { ok: false, message: `${said}\n\nYour team does not change ${notMine.length < n.missing.length ? notMine.map(label).join(', ') : one ? 'this' : 'these'}: ${who.slice(0, -1).join(', ')} or ${who[who.length - 1]} saves ${one ? 'it' : 'them'} on the student card.` };
+      }
       if (said) return { ok: false, message: said };
       const own = MOVES.find((m) => team.departments.includes(m.dept) && m.from === from && m.to === to);
       const blanks = [...((own && own.warnIfBlank) || []), ...((own && own.ready) ? own.ready(row || {}).missing : [])]
@@ -847,7 +857,7 @@
             const check = checkMove(x, { ...row, [SOURCE]: before[SOURCE] }, String(row[col] ?? '').trim(), String(before[col] ?? '').trim(), { unseen: true }); // ownership is by what the server has; answer 98: the days this view lacks are checked by server.js with the stored student
             // The whole message, its list on one line: the first line alone ended "Please fill these first:" with nothing after it (the
             // workflow review of 8 Dec 2026, a page that was behind).
-            if (!check.ok) { errors.push(check.message.replace(/:\n\n• /, ': ').replace(/\n• /g, ', ')); return; }
+            if (!check.ok) { errors.push(check.message.replace(/:\n\n• /, ': ').replace(/\n• /g, ', ').replace(/\n\n/g, '. ')); return; }
           } else if (!canEdit(x, col, before)) { // `before`: what the server has, not what was sent
             errors.push(`Your team can't change ${label(col)}.`);
             return;

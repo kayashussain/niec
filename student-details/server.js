@@ -1177,7 +1177,7 @@ function teamSave(req, parsed, { checked = false, fromSheet = false, restored = 
     const to = String(c.value ?? '').trim();
     if (from === to) continue; // someone already moved them there
     const check = checkMove(req.user, { ...row, ...updates.get(key), 'STUDENT SOURCE': row['STUDENT SOURCE'] }, to, from);
-    if (!check.ok) { skip(row, STATUS, String(check.message || `the move from ${from || 'no status'} to ${to || 'no status'} is not allowed now`).replace(/:\n\n• /, ': ').replace(/\n• /g, ', ')); continue; } // the list too, on one line (the workflow review of 8 Dec 2026)
+    if (!check.ok) { skip(row, STATUS, String(check.message || `the move from ${from || 'no status'} to ${to || 'no status'} is not allowed now`).replace(/:\n\n• /, ': ').replace(/\n• /g, ', ').replace(/\n\n/g, '. ')); continue; } // the list too, on one line (the workflow review of 8 Dec 2026)
     updates.set(key, { ...(updates.get(key) || {}), [STATUS]: to });
   }
   // Version 1.6 (strict data): each student's changes together, as they will be saved: the stage's needs, the lists' choices and the
