@@ -798,3 +798,15 @@ works), `niec-release` (merge, test, upload, check), `niec-live-check` (live, re
     3. **Tasks stay closed by hand** (decision 3): no change. See `test/round14.test.js`.
 
 Code comments and test names written on the agent branch before 11 Dec 2026 say answers 80 to 87 for what are now answers 88 to 95 (renumbered twice: account A took 80 to 87 first).
+
+## The owner's answers (11 Dec 2026, answer 96: documents, capitals on registration, the Partners redesign)
+
+96. **Three answers on the agent portal** (the owner, 11 Dec 2026, multiple choice).
+    1. **An agent never removes a document, for now:** only NIEC removes documents (answer 83), so nothing an agent sent can disappear by
+       mistake; the agent replaces a wrong file by uploading the right one. The server refuses an agent's remove (403).
+    2. **An agent's registration is saved in proper capitals** (answer 86): the company legal name, the owner's name, the city, the address,
+       the account holder, the bank and the branch, on the request and on the agent made from it. Never the email, username, website,
+       phone, account number or SWIFT code.
+    3. **Account A builds the Partners redesign of answer 87** (A2 + B + C), moving into it the Agents tab (registration requests, payments
+       to the agent, the commission share, bank details, logo, certificate, Onboarding) and Business Development's limited Partners;
+       account B then checks every agent part is still there and works.
