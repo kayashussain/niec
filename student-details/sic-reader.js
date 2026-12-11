@@ -28,7 +28,6 @@ const path = require('path');
 const crypto = require('crypto');
 const { createSecretBox } = require('./secret-box');
 const { writeFileAtomic } = require('../shared/server-utils');
-const IntakeWindow = require('./intake-window');
 
 const BASE = 'https://agentsic.com';
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36';
@@ -173,31 +172,63 @@ function createSicReader({ dir, b2b, fetchImpl = (url, opts = {}) => fetch(url, 
     throw marked(`Study Info Centre asks for a new code (sent to ${s.email}). Open Partners, Study Info Centre, Contacts and login, and press Connect Study Info Centre.`, { needsCode: true });
   }
 
-  // Every UK course, page by page (one request a second). An answer that is not the data stops the reading; a session no longer
-  // accepted is renewed once.
-  // The filters as the course search takes them (confirmed by a signed-in reading, 11 Dec 2026, STUDY-INFO-CENTRE-LOGIN.md): the country,
-  // and the start months of the seasons read as month numbers in text ("1" January ... "12" December).
-  async function readCourses({ perPage = 100, maxPages = 400, filters = { location: 'United Kingdom', intakes: [...new Set(IntakeWindow.readParts().flatMap((p) => p.months.map((m) => String(m + 1))))].sort((a, b) => a - b) } } = {}) {
+  // Every UK course of every intake month, page by page (the owner, 11 Dec 2026: "make the university section more strong"): the country
+  // only, no intake filter, a hundred a page (about 115 pages), a pause between pages. Each page is tried 3 times with a growing wait;
+  // a page that still fails is noted and passed over (it never fails the reading). Five pages failing in a row stop the reading for
+  // now: what was read is kept in sic-progress.json in the data folder and the next reading (within 3 days) goes on from there. A
+  // session no longer accepted is renewed (a code asked for stops it: Admin connects again).
+  // Returns { courses, pages, lastPage, failedPages, stopped, resumedFrom }.
+  const progressFile = path.join(dir, 'sic-progress.json');
+  async function readCourses({ perPage = 100, maxPages = 400, filters = { location: 'United Kingdom' }, tries = 3, backoffMs = [2000, 5000, 10000], stopAfter = 5 } = {}) {
     let t = await token();
-    const all = [];
-    let renewed = false;
-    for (let page = 1; page <= maxPages; page += 1) {
-      if (page > 1) await wait(pauseMs);
-      let r;
-      try {
-        r = await fetchImpl(`${base}/api/sic-proxy/fetch-course/?page=${page}&per_page=${perPage}`, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'User-Agent': UA, Origin: base, Referer: `${base}/dashboard/course-search`, 'X-Client-Device-Id': deviceId(), Authorization: `JWT ${t}` }, body: JSON.stringify(filters) });
-      } catch (e) { throw marked(`Study Info Centre could not be reached (${cut(e && e.message)}).`, { network: true }); }
-      const json = await r.json().catch(() => null);
-      if ((r.status === 401 || r.status === 403 || /authenticat/i.test(String((json && (json.error || json.detail)) || ''))) && !renewed) {
-        renewed = true; t = await token({ force: true }); page -= 1; continue;
+    let prog = null;
+    try { prog = JSON.parse(fs.readFileSync(progressFile, 'utf8')); } catch (e) { prog = null; }
+    const fresh = prog && prog.perPage === perPage && JSON.stringify(prog.filters) === JSON.stringify(filters) && now().getTime() - Date.parse(prog.startedAt || '') < 3 * 86400000 && Array.isArray(prog.courses);
+    const st = fresh ? prog : { startedAt: now().toISOString(), perPage, filters, nextPage: 1, lastPage: 0, courses: [], failedPages: [] };
+    const resumedFrom = fresh ? st.nextPage : 0;
+    const save = () => { try { writeFileAtomic(progressFile, JSON.stringify(st)); } catch (e) { /* the reading goes on */ } };
+    let inRow = 0;
+    let stopped = false;
+    let first = true;
+    for (let page = st.nextPage; page <= maxPages && (!st.lastPage || page <= st.lastPage); page += 1) {
+      let got = null;
+      let lastErr = null;
+      for (let k = 0; k < tries && !got; k += 1) {
+        if (!first) await wait(k ? backoffMs[Math.min(k - 1, backoffMs.length - 1)] : pauseMs);
+        first = false;
+        try {
+          let r = await fetchImpl(`${base}/api/sic-proxy/fetch-course/?page=${page}&per_page=${perPage}`, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'User-Agent': UA, Origin: base, Referer: `${base}/dashboard/course-search`, 'X-Client-Device-Id': deviceId(), Authorization: `JWT ${t}` }, body: JSON.stringify(filters) });
+          let json = await r.json().catch(() => null);
+          if (r.status === 401 || r.status === 403 || /authenticat/i.test(String((json && (json.error || json.detail)) || ''))) {
+            t = await token({ force: true }); // a code asked for throws (needsCode) and stops the reading, progress kept
+            r = await fetchImpl(`${base}/api/sic-proxy/fetch-course/?page=${page}&per_page=${perPage}`, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'User-Agent': UA, Origin: base, Referer: `${base}/dashboard/course-search`, 'X-Client-Device-Id': deviceId(), Authorization: `JWT ${t}` }, body: JSON.stringify(filters) });
+            json = await r.json().catch(() => null);
+          }
+          if (!r.ok) throw marked(`Study Info Centre answered ${r.status} to the course search${json && (json.error || json.detail) ? ` ("${cut(json.error || json.detail)}")` : ''}.`, { site: r.status >= 500 });
+          if (!json || !Array.isArray(json.data)) throw marked('Study Info Centre sent back a page in place of the course list (its course search may have changed).', { pageChanged: true });
+          got = json;
+        } catch (e) {
+          if (e.needsCode || e.noLogin || e.loginRefused) { st.nextPage = page; save(); throw e; }
+          lastErr = e;
+        }
       }
-      if (!r.ok) throw marked(`Study Info Centre answered ${r.status} to the course search${json && (json.error || json.detail) ? ` ("${cut(json.error || json.detail)}")` : ''}.`, { site: r.status >= 500 });
-      if (!json || !Array.isArray(json.data)) throw marked('Study Info Centre sent back a page in place of the course list (its course search may have changed).', { pageChanged: true });
-      all.push(...json.data);
-      const last = Number(json.meta && (json.meta.last_pages || json.meta.last_page)) || 0;
-      if (!json.data.length || (last && page >= last)) break;
+      if (!got) {
+        st.failedPages = [...new Set([...st.failedPages, page])];
+        inRow += 1;
+        if (inRow >= stopAfter) { st.nextPage = page - inRow + 1; st.failedPages = st.failedPages.filter((x) => x < st.nextPage); st.lastError = String((lastErr && lastErr.message) || ''); save(); stopped = true; break; }
+        continue;
+      }
+      inRow = 0;
+      st.courses.push(...got.data);
+      st.lastPage = Number(got.meta && (got.meta.last_pages || got.meta.last_page)) || st.lastPage || 0;
+      st.nextPage = page + 1;
+      if (page % 10 === 0) save();
+      if (!got.data.length) break;
     }
-    return all;
+    const out = { courses: st.courses, pages: st.lastPage || st.nextPage - 1, lastPage: st.lastPage, failedPages: st.failedPages, stopped, resumedFrom, ...(stopped ? { error: st.lastError } : {}) };
+    if (!stopped) { try { fs.unlinkSync(progressFile); } catch (e) { /* none kept */ } }
+    if (stopped && !st.courses.length) throw marked(`Study Info Centre's course search could not be read (${cut(st.lastError)}).`, { site: true });
+    return out;
   }
 
   // What the page shows (never a token, a password or a code).

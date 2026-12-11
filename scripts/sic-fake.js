@@ -26,6 +26,12 @@ const COURSES = [
   course(7, 'Aarhus University', 'MSc Economics', { level: 'Postgraduate', fee: 15000, months: [['September', 'Open', 'January', '15']], city: 'Aarhus', country: 'Denmark' }),
   course(8, 'University of Hertfordshire', 'Foundation Year in Business', { level: 'Foundation', fee: 0, months: [['January', 'Open', '', '']], city: 'Hatfield' }),
   // As a signed-in reading showed the answer on 11 Dec 2026: the month as its number, the fee with fee_year, no address, a url.
+  // Universities other partners give no April/May course of (made-up courses; the names as Study Info Centre writes them).
+  course(10, 'Brunel University', 'MSc Made-up Engineering', { level: 'Postgraduate', fee: 23000, months: [['May', 'Open', 'March', '1']], city: 'Uxbridge' }),
+  course(11, 'Northumbria University London Campus', 'MSc Made-up Management', { level: 'Postgraduate', fee: 16000, months: [['May', 'Open', 'March', '15']], city: 'London' }),
+  course(12, 'Ulster University', 'MSc Made-up Computing', { level: 'Postgraduate', fee: 15500, months: [['May', 'Open', 'April', '1']], city: 'Birmingham' }),
+  course(13, 'University of Roehampton', 'MBA Made-up Leadership', { level: 'Postgraduate', fee: 0, months: [['June', 'Open', 'April', '20']], city: 'London' }),
+  { id: 14, name: 'MSc Old Fee Studies', institute: 'University of Hertfordshire', institute_id: 1026, degree_level: 'Postgraduate', duration: 1, intake: [{ month: 'May' }], fees: [{ currency: 'GBP', international: 9999, fee_year: '2021' }] },
   { id: 9, name: 'MSc Cyber Security', institute: 'York St John University', institute_id: 1020, degree_level: 'Postgraduate', duration: 1, intake: [{ month: '4' }], fees: [{ currency: 'GBP', international: 15500, fee_year: '2027' }], url: 'https://example.com/made-up-course' },
 ];
 const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
@@ -34,8 +40,8 @@ const monthNo = (m) => (/^\d+$/.test(String(m)) ? String(Number(m)) : String(MON
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
 const jwt = (email, secs) => `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ email, exp: Math.floor(Date.now() / 1000) + secs })}.${crypto.randomBytes(16).toString('base64url')}`;
 
-function startSicFake({ email = 'office@example.com', password = 'Demo-SIC-password', code = 'ABC123', courses = COURSES, tokenSeconds = 300, codeSeconds = 900, port = 0, alwaysCode = false, failSearch = 0 } = {}) {
-  const state = { verified: new Set(), pending: null, tokens: new Map(), refresh: new Map(), codesSent: 0, failSearch };
+function startSicFake({ email = 'office@example.com', password = 'Demo-SIC-password', code = 'ABC123', courses = COURSES, tokenSeconds = 300, codeSeconds = 900, port = 0, alwaysCode = false, failSearch = 0, failPages = {}, deadPages = [] } = {}) {
+  const state = { verified: new Set(), pending: null, tokens: new Map(), refresh: new Map(), codesSent: 0, failSearch, failPages: { ...failPages }, deadPages: new Set(deadPages) };
   const log = [];
   const server = http.createServer((req, res) => {
     let raw = '';
@@ -80,6 +86,8 @@ function startSicFake({ email = 'office@example.com', password = 'Demo-SIC-passw
         if (!m || !(state.tokens.get(m[1]) > Date.now())) return send(401, { error: 'Authentication required' });
         if (state.failSearch > 0) { state.failSearch -= 1; return send(500, { error: 'Server Error' }); }
         const page = Math.max(1, Number(u.searchParams.get('page')) || 1);
+        if (state.deadPages.has(page)) return send(502, { error: 'Bad gateway' });
+        if (state.failPages[page] > 0) { state.failPages[page] -= 1; return send(500, { error: 'Server Error' }); }
         const per = Math.max(1, Math.min(100, Number(u.searchParams.get('per_page')) || 10));
         const list = courses.filter((c) => (!body.course || c.name.toLowerCase().includes(String(body.course).toLowerCase())) && (!Array.isArray(body.intakes) || !body.intakes.length || (c.intake || []).some((i) => body.intakes.includes(monthNo(i.month)))));
         return send(200, { data: list.slice((page - 1) * per, page * per), meta: { total: list.length, last_pages: Math.max(1, Math.ceil(list.length / per)) } });

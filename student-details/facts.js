@@ -184,7 +184,7 @@ function cleanProfile(p) {
     ...cleanReadings(p.readings),
   };
 }
-// Study Info Centre (proposed answer 99) fills gaps as another partner and keeps its reading too; it is never a page's main partner.
+// Study Info Centre (answer 99) fills gaps as another partner and keeps its reading too; a university only it lists is read from it.
 const READING_PARTNERS = ['Real Dreams', 'Adventus', 'Apply Board', 'Study Info Centre'];
 function cleanReadings(r) {
   if (!r || typeof r !== 'object' || Array.isArray(r)) return {};
@@ -206,7 +206,7 @@ function cleanReadings(r) {
   return Object.keys(out).length ? { readings: out } : {};
 }
 function cleanSource2(v) {
-  if (!v || typeof v !== 'object' || !['Real Dreams', 'Adventus', 'Apply Board'].includes(v.partner)) return null;
+  if (!v || typeof v !== 'object' || !READING_PARTNERS.includes(v.partner)) return null; // Study Info Centre too (answer 99)
   const out = { partner: v.partner };
   if (Number.isInteger(v.r2u)) out.r2u = v.r2u;
   if (Array.isArray(v.adv)) out.adv = v.adv.slice(0, 10).filter((a) => a && Number.isInteger(a.id)).map((a) => ({ id: a.id, name: str(a.name, 200), institution_address: a.institution_address && typeof a.institution_address === 'object' ? { city: str(a.institution_address.city, 80), country_name: str(a.institution_address.country_name, 120), country_id: Number(a.institution_address.country_id) || 247 } : { country_id: 247 }, is_drive_member: Boolean(a.is_drive_member) }));
@@ -789,7 +789,7 @@ function createFacts(dir, { now = () => new Date() } = {}) {
     // everything the team wrote stay as they are.
     // `readings` (version 1.6, D3): each partner's own reading of this time, kept beside the page's figures (a partner not read this time
     // keeps its last one).
-    refreshProfile(id, fresh, readings = null) {
+    refreshProfile(id, fresh, readings = null, { keepReadAt = false } = {}) {
       const data = load();
       const i = data.universities.findIndex((u) => u.id === id);
       if (i === -1 || !data.universities[i].profile) return { error: 'No such page.' };
@@ -798,7 +798,39 @@ function createFacts(dir, { now = () => new Date() } = {}) {
       // The page's intake is the first season read that has courses ("January and February 2027"), never every season at once (version
       // 1.6: three seasons are read since 2 Dec 2026, and the page read "January, February, May and September 2027").
       const season = IntakeWindow.readParts(now()).find((p) => starts.some((x) => p.test(x)));
-      const profile = cleanProfile({ ...u.profile, ...(readings ? { readings: { ...(u.profile.readings || {}), ...readings } } : {}), levels: fresh.levels, courses: fresh.courses, deadlines: fresh.deadlines, intake: (season && FactPresent.intakeLabel(starts.filter((x) => season.test(x)))) || u.profile.intake, readAt: now().toISOString() });
+      const profile = cleanProfile({ ...u.profile, ...(readings ? { readings: { ...(u.profile.readings || {}), ...readings } } : {}), levels: fresh.levels, courses: fresh.courses, deadlines: fresh.deadlines, intake: (season && FactPresent.intakeLabel(starts.filter((x) => season.test(x)))) || u.profile.intake, readAt: keepReadAt ? u.profile.readAt : now().toISOString() });
+      const universities = [...data.universities];
+      universities[i] = { ...u, profile, updatedAt: now().toISOString() };
+      write({ ...data, universities });
+      return { university: universities[i] };
+    },
+    // Answer 99 (11 Dec 2026): a partner's page (`profile`, with its source) given to a university that has no partner page, or whose own
+    // page has no course list: only its empty places are filled (fillGaps, answer 30: nothing written is replaced; an own page with no
+    // courses takes the partner's). `readings`: that partner's reading, kept beside the others.
+    fillFromPartner(id, profile, readings = null) {
+      const data = load();
+      const i = data.universities.findIndex((u) => u.id === id);
+      if (i === -1) return { error: 'No such page.' };
+      const u = data.universities[i];
+      const filled = fillGaps(u, { profile: cleanProfile(profile) });
+      if (readings && filled.profile) filled.profile = { ...filled.profile, readings: { ...(filled.profile.readings || {}), ...readings } };
+      const cleaned = { ...u, profile: cleanProfile(filled.profile) };
+      if (JSON.stringify(cleaned.profile) === JSON.stringify(u.profile)) return { university: u, unchanged: true };
+      const universities = [...data.universities];
+      universities[i] = { ...cleaned, updatedAt: now().toISOString() };
+      write({ ...data, universities });
+      return { university: universities[i] };
+    },
+    // Answer 99: the courses a partner gives for the seasons a typed (own) page lists no course of, kept on its profile (they are shown for
+    // those seasons only, fact-present.js pageData; the page's own courses and everything typed stay). Each reading replaces the last.
+    partnerSeasons(id, { courses = [], levels = [], deadlines = [] }, readings = null) {
+      const data = load();
+      const i = data.universities.findIndex((u) => u.id === id);
+      if (i === -1 || !data.universities[i].profile || !data.universities[i].profile.own) return { error: 'No such page.' };
+      const u = data.universities[i];
+      const P = u.profile;
+      const profile = cleanProfile({ ...P, courses, levels: (P.levels || []).length ? P.levels : levels, deadlines, ...(readings ? { readings: { ...(P.readings || {}), ...readings } } : {}) });
+      if (JSON.stringify(profile) === JSON.stringify(P)) return { university: u, unchanged: true };
       const universities = [...data.universities];
       universities[i] = { ...u, profile, updatedAt: now().toISOString() };
       write({ ...data, universities });

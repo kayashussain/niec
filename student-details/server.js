@@ -73,7 +73,8 @@ const { createPush } = require('./push');
 const { createCourseSitemaps } = require('./course-sitemap');
 const { createNavitasToolkit } = require('./navitas-toolkit');
 const { createPartnerRefresh } = require('./partner-refresh');
-const { createSicReader } = require('./sic-reader'); // Study Info Centre, connected by Admin (proposed answer 99)
+const { createSicReader } = require('./sic-reader'); // Study Info Centre, connected by Admin (answer 99)
+const { createSicRefresh } = require('./sic-refresh'); // its weekly reading into Universities (answer 99)
 const Readings = require('./readings-health');
 const { studentFrom, checkLevel, rulesFromPage, ourLevel: eligLevel } = require('./eligibility');
 const FP = require('./fact-present'); // a university page's courses and requirements, as the page shows them
@@ -1809,7 +1810,7 @@ const courseSitemaps = createCourseSitemaps({ dir: DATA_DIR, facts, courseLinks 
 const SYSTEM = { id: 'system', label: 'Student Recruit 360 (automatic)' };
 const readingsHealth = Readings.createReadingsHealth({
   dir: DATA_DIR,
-  enabled: { partners: process.env.PARTNER_REFRESH !== 'off', navitas: process.env.NAVITAS_TOOLKIT !== 'off', sitemaps: process.env.COURSE_WATCH !== 'off', watch: process.env.COURSE_WATCH !== 'off' },
+  enabled: { sic: () => { try { return process.env.SIC_READING !== 'off' && sicReader.connected(); } catch (e) { return false; } }, partners: process.env.PARTNER_REFRESH !== 'off', navitas: process.env.NAVITAS_TOOLKIT !== 'off', sitemaps: process.env.COURSE_WATCH !== 'off', watch: process.env.COURSE_WATCH !== 'off' },
   mail: async ({ subject, text }) => {
     const mailer = require('../shared/mailer');
     const cfg = accounts.emailConfig();
@@ -2526,8 +2527,18 @@ const handle = async (req, res) => {
     // "Try again now" (the owner, 10 Dec 2026): Admin starts the Thursday partner refresh at once, after correcting a login on a B2B
     // card, instead of waiting for the next Thursday. One run at a time; the answer comes before the reading ends, and Data readings
     // shows the result (readings-health.js). Only on Admin's press: nothing is tried again by itself.
-    // Study Info Centre's Connect window (proposed answer 99): status, Connect (sign in from this server), the emailed code, Disconnect.
+    // Study Info Centre's Connect window (answer 99): status, Connect (sign in from this server), the emailed code, Disconnect.
     if (urlPath.startsWith('/api/sic/') && await sicReader.handle(req, res, urlPath, { allowed: hasAdminRights, sendJSON, readJSONBody, record: (rq, changes) => { try { activity.record(rq, rq.user, 'Edited partners', { app: 'Study Info Centre', changes }); } catch (e) { /* the answer is sent all the same */ } } })) return;
+    // Read now for Study Info Centre (answer 99): once Admin has connected it; one run at a time; Activity records who.
+    if (urlPath === '/api/readings/sic/run' && req.method === 'POST') {
+      if (!hasAdminRights(req.user)) return sendJSON(res, 403, { error: 'Only Admin can start a reading.' });
+      if (process.env.SIC_READING === 'off') return sendJSON(res, 409, { error: 'The Study Info Centre reading is switched off on this server.' });
+      if (!sicReader.connected()) return sendJSON(res, 409, { error: 'Connect Study Info Centre first (Partners, Study Info Centre, Contacts and login).' });
+      if (sicRefresh.isRunning()) return sendJSON(res, 202, { started: false, alreadyRunning: true });
+      sicRefresh.run('admin').catch(() => {});
+      try { activity.record(req, req.user, 'Edited universities', { app: 'Study Info Centre', changes: ['Started the Study Info Centre reading now (every UK course of its course search)'] }); } catch (e) { /* the reading goes on */ }
+      return sendJSON(res, 202, { started: true });
+    }
     if (urlPath === '/api/readings/partners/run' && req.method === 'POST') {
       if (!hasAdminRights(req.user)) return sendJSON(res, 403, { error: 'Only Admin can start a reading.' });
       if (typeof partnerRefresh === 'undefined' || !partnerRefresh.enabled()) return sendJSON(res, 409, { error: 'The partner refresh is switched off on this server.' });
@@ -2535,7 +2546,7 @@ const handle = async (req, res) => {
       if (partnerRefresh.isRunning()) return sendJSON(res, 202, { started: false, alreadyRunning: true });
       partnerRefresh.run('admin').catch(() => {});
       // Read now (11 Dec 2026): who started it is written in Activity; the reading writes its own result there when it ends.
-      try { activity.record(req, req.user, 'Edited universities', { app: 'Thursday refresh', changes: [`Started the partner reading now (Real Dreams through Route2Uni, and Adventus${sicReader.connected() ? ', and Study Info Centre' : ''}), with the logins on their B2B cards`] }); } catch (e) { /* the reading goes on */ }
+      try { activity.record(req, req.user, 'Edited universities', { app: 'Thursday refresh', changes: ['Started the partner reading now (Real Dreams through Route2Uni, and Adventus), with the logins on their B2B cards'] }); } catch (e) { /* the reading goes on */ }
       return sendJSON(res, 202, { started: true });
     }
     // Read now for the Navitas toolkit (11 Dec 2026, the April/May measure: the colleges' May/June intake comes with the toolkit's next
@@ -2870,10 +2881,18 @@ portalRef = portal;
 // minutes after the server starts (so a new installation fills in the Navitas colleges at once).
 // Every Thursday from 2 a.m. office time, the universities' courses, requirements and dates of the intake worked on are read again from Real Dreams
 // (Route2Uni) and Adventus with the logins on their B2B cards (partner-refresh.js). PARTNER_REFRESH=off switches it off.
-// Study Info Centre is read with them only once Admin has connected it (sic-reader.js); in the demo only, SIC_BASE_URL points it at a
-// made-up portal (scripts/sic-fake.js), so nothing reaches the real one.
-const sicReader = createSicReader({ dir: DATA_DIR, b2b, ...(process.env.SR360_DEMO === '1' && process.env.SIC_BASE_URL ? { base: process.env.SIC_BASE_URL, pauseMs: 50 } : {}) });
-const partnerRefresh = createPartnerRefresh({ dir: DATA_DIR, facts, b2b, sic: sicReader, enabled: process.env.PARTNER_REFRESH !== 'off',
+// Study Info Centre (answer 99): connected by Admin on its partner page (sic-reader.js), then read once a week into Universities
+// (sic-refresh.js), a page every 1.5 seconds. In the demo only, SIC_BASE_URL points it at a made-up portal (scripts/sic-fake.js), so
+// nothing reaches the real one. SIC_READING=off switches the reading off.
+const sicReader = createSicReader({ dir: DATA_DIR, b2b, pauseMs: 1500, ...(process.env.SR360_DEMO === '1' && process.env.SIC_BASE_URL ? { base: process.env.SIC_BASE_URL, pauseMs: 50 } : {}) });
+const sicRefresh = createSicRefresh({ dir: DATA_DIR, facts, sic: sicReader, enabled: process.env.SIC_READING !== 'off',
+  record: (changes) => activity.record({ headers: {}, socket: {} }, { id: 'system', label: 'Student Recruit 360 (automatic)' }, 'Edited universities', { app: 'Study Info Centre', changes }),
+  onRun: (out) => { let before = 0; try { before = (JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'sic-refresh.json'), 'utf8')).runs || []).slice(1).find((r) => r.ok)?.courses || 0; } catch (e) { before = 0; } return readingsHealth.ran('sic', Readings.fromSicRefresh(out, before)); } });
+if (process.env.SIC_READING !== 'off') {
+  setTimeout(() => sicRefresh.tick(), 20 * 60 * 1000).unref();
+  setInterval(() => sicRefresh.tick(), 30 * 60 * 1000).unref();
+}
+const partnerRefresh = createPartnerRefresh({ dir: DATA_DIR, facts, b2b, enabled: process.env.PARTNER_REFRESH !== 'off',
   record: (changes) => activity.record({ headers: {}, socket: {} }, { id: 'system', label: 'Student Recruit 360 (automatic)' }, 'Edited universities', { app: 'Thursday refresh', changes }),
   onRun: (out) => readingsHealth.ran('partners', Readings.fromPartnerRefresh(out)) });
 // The readings' last runs kept before readings-health.json existed, read once, so an upgrade does not report every reading as overdue.

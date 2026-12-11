@@ -87,11 +87,11 @@ function perPartner(universities, seasons, pageData) {
       try { n = (pageData(u, s).courses || []).length; } catch (e) { n = 0; }
       row.courses[s.code] = (row.courses[s.code] || 0) + n;
     });
-    // A partner that only fills gaps (Study Info Centre, proposed answer 99): the pages it read, and its own courses per intake.
+    // A partner that also fills other partners' pages (Study Info Centre, answer 99): those pages, and its own courses per intake there.
     FILLERS.forEach((f) => {
       const R = u.profile && u.profile.readings && u.profile.readings[f];
       if (!R || f === partner) return;
-      const r = out[f] || (out[f] = { partner: f, universities: 0, lastRead: '', courses: {}, fills: true });
+      const r = out[`${f}|fills`] || (out[`${f}|fills`] = { partner: f, universities: 0, lastRead: '', courses: {}, fills: true });
       r.universities += 1;
       if ((R.at || '') > r.lastRead) r.lastRead = R.at;
       seasons.forEach((s) => { r.courses[s.code] = (r.courses[s.code] || 0) + Object.entries(R.counts || {}).filter(([m]) => s.startsWith(m)).reduce((n, [, v]) => n + v, 0); });
@@ -145,7 +145,7 @@ function coverage({ universities, seasons, list, pageData, sinceUniversities = n
   const thenBy = sinceUniversities ? perPartner(sinceUniversities, seasons, pageData) : null;
   const partners = Object.values(nowBy).sort((a, b) => (ORDER.indexOf(a.partner) + 1 || 99) - (ORDER.indexOf(b.partner) + 1 || 99)).map((r) => ({
     ...r,
-    ...(thenBy ? { change: Object.fromEntries(seasons.map((s) => [s.code, (r.courses[s.code] || 0) - ((thenBy[r.partner] && thenBy[r.partner].courses[s.code]) || 0)])) } : {}),
+    ...(thenBy ? { change: Object.fromEntries(seasons.map((s) => [s.code, (r.courses[s.code] || 0) - ((thenBy[r.partner + (r.fills ? '|fills' : '')] && thenBy[r.partner + (r.fills ? '|fills' : '')].courses[s.code]) || 0)])) } : {}),
   }));
   const last = (runs || [])[0] || null;
   return { intakes, partners, since, duplicates, universities: universities.length, lastRun: last ? { at: last.at, by: last.by, ok: Boolean(last.ok), read: last.read || 0, kept: last.kept || 0 } : null };

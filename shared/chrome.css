@@ -18202,6 +18202,9 @@ html.app-chrome:where(:not(.app-chrome) #sheet span.sel-face[aria-disabled="true
 .app-chrome:not([data-theme="dark"]) .rd-facts dd {
   color: #1f1f1f;
 }
+.app-chrome:not([data-theme="dark"]) .rd-warning .rd-text {
+  color: #a04100;
+}
 .app-chrome .rd-text, .app-chrome .rd-todo {
   font-size: 13.5px;
 }

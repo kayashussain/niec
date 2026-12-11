@@ -186,7 +186,7 @@ test('real server: Delete is refused while students, Apply through or a commissi
   // Data readings (D4): Admin only; /healthz has names and states.
   const rd = await admin('GET', '/api/readings');
   assert.strictEqual(rd.status, 200);
-  assert.deepStrictEqual(rd.json.readings.map((r) => r.id), ['partners', 'navitas', 'sitemaps', 'watch']);
+  assert.deepStrictEqual(rd.json.readings.map((r) => r.id), ['partners', 'sic', 'navitas', 'sitemaps', 'watch']); // Study Info Centre's reading since answer 99
   assert.ok(rd.json.readings.every((r) => r.state === 'off'), 'switched off here');
   assert.strictEqual(rd.json.mail, false, 'no office mailbox in a new installation');
   assert.strictEqual((await chief('GET', '/api/readings')).status, 200, 'the Manager, as Admin (version 1.6, answer 35)');

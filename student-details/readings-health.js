@@ -26,7 +26,8 @@ const DAY = 24 * 3600 * 1000;
 // Each reading: its name as Admin reads it, what it brings, how often it runs (a good run more than a day later than this is
 // overdue) and how many minutes after the server starts it first tries (server.js: 5, 3, 15 and 10).
 const READINGS = [
-  { id: 'partners', name: 'Thursday partner refresh', what: 'Courses, fees and dates read every Thursday from Real Dreams (Route2Uni) and Adventus, with the logins on their B2B cards, and from Study Info Centre once Admin has connected it.', everyDays: 7, firstTryMin: 5 },
+  { id: 'partners', name: 'Thursday partner refresh', what: 'Courses, fees and dates read every Thursday from Real Dreams (Route2Uni) and Adventus, with the logins on their B2B cards.', everyDays: 7, firstTryMin: 5 },
+  { id: 'sic', name: 'Study Info Centre reading', what: 'Every UK course of Study Info Centre\'s course search, read once a week with the login on its B2B card, once Admin has connected it (Partners, Study Info Centre, Contacts and login).', everyDays: 7, firstTryMin: 20, optIn: true /* off unless the server says it is on: Admin connects it first */ },
   { id: 'navitas', name: 'Navitas toolkit reading', what: 'The Navitas colleges read on Monday and Thursday from the Navitas product toolkit (a shared Google Sheet).', everyDays: 4, firstTryMin: 3 },
   { id: 'sitemaps', name: 'Course page links', what: "Each course's page found on the university's own website (its sitemap), every 4 days.", everyDays: 4, firstTryMin: 15 },
   { id: 'watch', name: 'Course page check', what: 'Each saved course page opened about once a week, a slice every 6 hours, to see it is still there.', everyDays: 1, firstTryMin: 10 },
@@ -105,6 +106,24 @@ function fromPartnerRefresh(out) {
   if (!items.length && out.ok === false) items.push({ key: 'error:nothing', kind: 'error', text: `Nothing could be read: ${plain((out.failed || [])[0])}`, todo: 'Look at Activity for the Thursday refresh; it is tried again in about 3 hours.' });
   return together(items);
 }
+// Study Info Centre's weekly reading (answer 99, sic-refresh.js).
+function fromSicRefresh(out, before = 0) {
+  if (!out) return { ok: false, kind: 'error', text: 'The reading stopped without a result.', todo: 'It is tried again in about 3 hours.' };
+  const items = [];
+  if (out.needsCode) items.push({ key: 'code', kind: 'login', text: 'Study Info Centre asks for the code it emailed before it can be read again.', todo: 'Open Partners, Study Info Centre, Contacts and login, press Connect Study Info Centre and enter the code from the email. Until then Universities keeps what it read last.' });
+  else if (out.login) items.push({ key: 'login', kind: 'login', text: plain(out.error), todo: 'Check the username and password on the Study Info Centre card (Partners, B2B partners, Contacts and login), then press Read now in Universities, Data readings.' });
+  else if (!out.ok) items.push({ key: NETWORK.test(out.error || '') ? 'error:network' : 'error', kind: 'error', text: `Study Info Centre could not be read: ${plain(out.error)}`, todo: 'Usually its website had a fault for a while. It is tried again in about 3 hours; until then Universities keeps what it read last.' });
+  if (items.length) return together(items);
+  // A reading that worked in part is a warning with its numbers, not "stopped working" (the coordinator, 11 Dec 2026, as the other
+  // readings): pages passed over after 3 tries, a reading cut off (it goes on next time), far fewer courses than before. Admin sees it
+  // on Data readings; no notification or email (nothing is lost: Universities keeps what it has).
+  const warn = [];
+  const failed = (out.failedPages || []).length;
+  if (out.stopped) warn.push(`The reading stopped after ${out.pages ? `page ${out.pages - failed}` : 'some pages'} (${failed} pages failing in a row); the next reading goes on from there.`);
+  else if (failed) warn.push(`${failed} of the ${out.pages} pages of its course search could not be read after 3 tries each; they are read again next time.`);
+  if (before >= 100 && out.courses < before / 2) warn.push(`It listed ${out.courses} UK courses, ${before} at the reading before; Universities kept what it had.`);
+  return warn.length ? { ok: true, warning: { text: `Study Info Centre was read in part: ${out.courses} courses of ${out.universities || 0} universities. ${warn.join(' ')}`, todo: 'Nothing to do unless it happens every week; then check its course search in a browser.' } } : { ok: true };
+}
 function fromNavitas(r, before = 0) {
   if (!r) return { ok: false, kind: 'error', text: 'The reading stopped without a result.', todo: 'It is tried again in about 3 hours.' };
   if (r.error) {
@@ -153,7 +172,7 @@ function createReadingsHealth({ dir, now = () => new Date(), enabled = {}, mail 
     return cache;
   };
   const write = (d) => { cache = d; fs.mkdirSync(dir, { recursive: true }); writeFileAtomic(file, JSON.stringify(d, null, 1)); };
-  const isOn = (id) => enabled[id] === undefined || (typeof enabled[id] === 'function' ? Boolean(enabled[id]()) : Boolean(enabled[id]));
+  const isOn = (id) => (enabled[id] === undefined ? !(byId[id] && byId[id].optIn) : null) ?? (typeof enabled[id] === 'function' ? Boolean(enabled[id]()) : Boolean(enabled[id]));
   // "7 Dec 2026, 2:30 pm Nepal time": the server's clock is UTC, so the email and the notification say which time it is (night review 8,
   // 7 Dec 2026); a moment that is not known gives '' (never "Invalid Date").
   const when = (iso) => {
@@ -213,6 +232,7 @@ function createReadingsHealth({ dir, now = () => new Date(), enabled = {}, mail 
     st.lastRun = at;
     if (result && result.ok) {
       st.lastGood = at;
+      if (result.warning) st.warning = { ...result.warning, at }; else delete st.warning;
       delete st.lastError;
       const was = st.problem;
       delete st.problem;
@@ -286,7 +306,7 @@ function createReadingsHealth({ dir, now = () => new Date(), enabled = {}, mail 
     const d = read();
     return READINGS.map((r) => {
       const st = d.readings[r.id] || {};
-      return { id: r.id, name: r.name, what: r.what, everyDays: r.everyDays, state: stateOf(r, st), lastRun: st.lastRun || '', lastGood: st.lastGood || '', lastError: st.lastError || '', problem: st.problem || null };
+      return { id: r.id, name: r.name, what: r.what, everyDays: r.everyDays, state: stateOf(r, st), lastRun: st.lastRun || '', lastGood: st.lastGood || '', lastError: st.lastError || '', problem: st.problem || null, ...(st.warning ? { warning: st.warning } : {}) };
     });
   }
   // For /healthz (no login): names, ok or failing, and the last good run. No error text: that stays behind the login.
@@ -328,4 +348,4 @@ function createReadingsHealth({ dir, now = () => new Date(), enabled = {}, mail 
   return { ran, check, seed, list, summary, notices, unseen, markSeen, alert, READINGS };
 }
 
-module.exports = { createReadingsHealth, fromPartnerRefresh, fromNavitas, fromSitemaps, fromWatch, READINGS };
+module.exports = { createReadingsHealth, fromPartnerRefresh, fromSicRefresh, fromNavitas, fromSitemaps, fromWatch, READINGS };

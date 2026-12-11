@@ -845,15 +845,24 @@ Code comments and test names written on the agent branch before 11 Dec 2026 say 
     6-character code it emails to the login's inbox, and only from the address that asked, so the live server signs in: Admin or the
     Manager opens Partners, Study Info Centre, **Contacts and login**, presses **Connect Study Info Centre**, types the code from the email
     ("Enter the 6-character code Study Info Centre emailed to ..."), Verify; "Ask for a new code" at most once a minute; Disconnect asked
-    first. Nothing is read before that; once connected, the Thursday partner refresh and Read now read every UK course of its course
-    search (one request a second, searches only: nothing is applied for or changed there) and fill the gaps of the pages in Universities
-    as another partner does (answer 30: one name per university, nothing overwritten; never a page's main partner), with an Activity line
-    of the courses per intake and the universities not in Universities. Sources and "Partners differ" list it; Coverage counts it as
-    "fills gaps". **New stored data (approved):** `sic-connection.json` in the data folder (the device id, the token and refresh token
-    sealed with mail-key as the portal passwords, who connected and when, the last reading's counts), and `counts` (courses per start
-    month) on each partner's reading in Universities. `student-details/sic-reader.js`, `sic-connect.js`, `partner-refresh.js` (fromSic,
-    sicGroups), routes `/api/sic/status|connect|verify|disconnect` (Admin and the Manager); `scripts/sic-fake.js` (the demo's made-up
+    first. Nothing is read before that; once connected, **its own weekly reading** ("Study Info Centre reading" in Universities, Data
+    readings, with Read now for Admin; a failure is told to Admin, answer 31) reads every UK course of every intake month (location
+    only, a hundred a page, a page every 1.5 seconds, each page tried 3 times, a failed page passed over, five in a row stop it and the
+    next reading goes on from there) **into Universities** (the owner, 11 Dec 2026: "make the university section more strong"; answer
+    30: one name per university, compared, gaps filled, nothing overwritten): a page of another partner gets its empty details and a
+    season it has no course of; a page the team typed keeps its courses and shows Study Info Centre's only for a season it lists none
+    of; a university not in Universities is added, read from Study Info Centre ("Brunel University" is the page "Brunel University of
+    London", a trailing "Campus" goes). A fee of the year before last (fee_year 2021) is left out; last year's reads "(fee 2025)".
+    Activity: the courses and universities per intake, and what was added and filled. A login refused, the site not reached or no
+    course at all is "stopped working" (Admin told); a reading in part (pages passed over, cut off, far fewer courses) is a warning
+    with its numbers on Data readings. Its months carry no year: each is read as the next start among the seasons read (May and
+    September 2027 today). Sources and "Partners differ" list it; Coverage
+    counts it under its own pages and as "fills gaps" on the others'. **New stored data (approved):** `sic-connection.json` in the data folder (the device id, the token and refresh token
+    sealed with mail-key as the portal passwords, who connected and when, the last reading's counts), `sic-progress.json` (a reading cut
+    off, to go on from), `sic-refresh.json` (its runs), `counts` (courses per start month) on each partner's reading in Universities, and
+    Study Info Centre as a page's partner (`source.partner`). `student-details/sic-reader.js`, `sic-connect.js`, `sic-refresh.js`, `partner-refresh.js` (fromSic,
+    sicGroups), routes `/api/sic/status|connect|verify|disconnect` (Admin and the Manager) and `POST /api/readings/sic/run` (Admin's Read now); `scripts/sic-fake.js` (the demo's made-up
     portal); `test/sic-reader.test.js`. How the sign-in works and why the code must be sent from the same address with the same
     X-Client-Device-Id: STUDY-INFO-CENTRE-LOGIN.md (on live the server has one fixed address). The search: POST
-    /api/sic-proxy/fetch-course/?page=N&per_page=100, body { location: "United Kingdom", intakes: ["1" ... "12"] }. The first live
+    /api/sic-proxy/fetch-course/?page=N&per_page=100, body { location: "United Kingdom" } (every intake month). The first live
     Connect and reading must still be checked.

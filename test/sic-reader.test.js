@@ -114,34 +114,57 @@ test('a refused login and a card without a login are told as such', async (t) =>
   assert.strictEqual(fake.log.filter((x) => x.op === 'tokenAuth').length, 1, 'a card without a login is never tried');
 });
 
-test('reading: every page of the course search, one request a second, the token renewed with the refresh token', async (t) => {
+test('reading: every UK course, a hundred a page, no intake filter, a pause between pages, the token renewed with the refresh token', async (t) => {
   const { fake, reader, waits } = await setup(t, { tokenSeconds: 1 });
   await reader.connect('Owner Demo');
   await reader.verify('ABC123', 'Owner Demo');
   await new Promise((r) => setTimeout(r, 1100)); // the 1-second token has run out
-  const list = await reader.readCourses({ perPage: 3 });
-  assert.strictEqual(list.length, COURSES.length);
+  const got = await reader.readCourses({ perPage: 5 });
+  assert.strictEqual(got.courses.length, COURSES.length);
+  assert.deepStrictEqual([got.pages, got.failedPages, got.stopped], [3, [], false]);
   const searches = fake.log.filter((x) => x.path === '/api/sic-proxy/fetch-course/');
-  assert.strictEqual(searches.length, 3, 'three pages of three');
-  // The filters as the search takes them: the country and the start months of the seasons read as numbers in text.
-  const months = [...new Set(parts.flatMap((p) => p.months.map((m) => String(m + 1))))];
-  assert.strictEqual(searches[0].filters.location, 'United Kingdom');
-  assert.deepStrictEqual([...searches[0].filters.intakes].sort(), [...months].sort());
-  // By default a hundred a page, as the portal's own page asks.
-  await reader.readCourses();
-  assert.match(fake.log.filter((x) => x.path === '/api/sic-proxy/fetch-course/').pop().search, /per_page=100/);
+  assert.strictEqual(searches.length, 3, 'three pages of five');
+  assert.deepStrictEqual(searches[0].filters, { location: 'United Kingdom' }, 'every intake month: no intake filter');
   assert.ok(searches.every((x) => x.auth === 'JWT'), 'each with the token');
   assert.ok(fake.log.some((x) => x.op === 'RefreshToken'), 'renewed with the refresh token, no new sign-in');
   assert.strictEqual(fake.log.filter((x) => x.op === 'tokenAuth').length, 2, 'only the two sign-ins of Connect');
-  assert.deepStrictEqual(waits, [1000, 1000], 'a pause of a second between pages (the second reading had one page)');
+  assert.deepStrictEqual(waits, [1000, 1000], 'a pause between pages');
+  // By default a hundred a page, as the portal's own page asks.
+  await reader.readCourses();
+  assert.match(fake.log.filter((x) => x.path === '/api/sic-proxy/fetch-course/').pop().search, /page=1&per_page=100/);
   assert.ok(!fake.log.some((x) => x.method !== 'POST' || !['/graphql/v1/', '/api/sic-proxy/fetch-course/'].includes(x.path)), 'only the sign-in and the search are asked');
 });
 
-test('reading stops on a fault of the portal, and asks Admin to connect again when a code is wanted', async (t) => {
-  const { fake, reader } = await setup(t, { failSearch: 1 });
+test('a page that fails is tried 3 times with a growing wait; one that still fails is passed over; five in a row stop and the next reading goes on from there', async (t) => {
+  const { fake, reader, waits, dir } = await setup(t, { failPages: { 2: 2 }, deadPages: [3] });
   await reader.connect('Owner Demo');
   await reader.verify('ABC123', 'Owner Demo');
-  await assert.rejects(reader.readCourses({ perPage: 3 }), (e) => e.site && /answered 500/.test(e.message));
+  const got = await reader.readCourses({ perPage: 3, backoffMs: [10, 20, 40] });
+  assert.deepStrictEqual(got.failedPages, [3], 'page 2 read on its third try; page 3 passed over');
+  assert.strictEqual(got.courses.length, COURSES.length - 3, 'every course but those of page 3');
+  assert.ok(waits.includes(10) && waits.includes(20), 'the waits grow between tries');
+  assert.strictEqual(fake.log.filter((x) => x.search === '?page=3&per_page=3').length, 3, 'page 3 tried 3 times');
+  assert.ok(!fs.existsSync(path.join(dir, 'sic-progress.json')), 'a finished reading keeps no progress');
+  // The site goes down from page 2: the reading stops after pages failing in a row (five by default; three here), keeps what it read,
+  // and goes on from page 2.
+  fake.state.deadPages = new Set([2, 3, 4, 5, 6, 7]);
+  const cut = await reader.readCourses({ perPage: 3, backoffMs: [1, 1, 1], maxPages: 7, stopAfter: 3 });
+  assert.strictEqual(cut.stopped, true);
+  assert.strictEqual(cut.courses.length, 3, 'page 1 kept');
+  const prog = JSON.parse(fs.readFileSync(path.join(dir, 'sic-progress.json'), 'utf8'));
+  assert.strictEqual(prog.nextPage, 2);
+  fake.state.deadPages = new Set();
+  const asked = fake.log.length;
+  const rest = await reader.readCourses({ perPage: 3, backoffMs: [1, 1, 1], maxPages: 7 });
+  assert.strictEqual(rest.resumedFrom, 2);
+  assert.strictEqual(rest.courses.length, COURSES.length, 'page 1 from before, the rest now');
+  assert.ok(!fake.log.slice(asked).some((x) => x.search === '?page=1&per_page=3'), 'page 1 not asked again');
+});
+
+test('reading asks Admin to connect again when a code is wanted', async (t) => {
+  const { fake, reader } = await setup(t);
+  await reader.connect('Owner Demo');
+  await reader.verify('ABC123', 'Owner Demo');
   // The portal forgets the session and the device: the reading signs in, is asked for a code, and stops.
   fake.state.tokens.clear(); fake.state.refresh.clear(); fake.state.verified.clear();
   await assert.rejects(reader.readCourses({ perPage: 3 }), (e) => e.needsCode && /asks for a new code/.test(e.message));
@@ -149,7 +172,8 @@ test('reading stops on a fault of the portal, and asks Admin to connect again wh
 
 test('mapping: UK courses only, by university, open months as the next start among the seasons read, fees and dates', () => {
   const groups = R.sicGroups(COURSES);
-  assert.deepStrictEqual(groups.map((g) => g.name).sort(), ['Made-up University of Testshire', 'University of Hertfordshire', 'York St John University'], 'Aarhus (Denmark) left out');
+  assert.ok(!groups.some((g) => g.name === 'Aarhus University'), 'Aarhus (Denmark) left out');
+  assert.ok(groups.some((g) => g.name === 'Made-up University of Testshire'));
   const herts = R.fromSic(groups.find((g) => g.name === 'University of Hertfordshire').courses);
   const jan = seasonOf(0); const may = seasonOf(4); const sep = seasonOf(8);
   const ds = herts.courses.find((c) => c.name === 'MSc Data Science');
@@ -168,50 +192,121 @@ test('mapping: UK courses only, by university, open months as the next start amo
   const cyber = ysj.courses.find((c) => c.name === 'MSc Cyber Security');
   assert.strictEqual(cyber.start, `April ${may.year}`);
   assert.strictEqual(cyber.fee, '£15,500 a year');
+  // fee_year: a fee of the year before last is no fee (2021); last year's is shown with its year.
+  const old = herts.courses.find((c) => c.name === 'MSc Old Fee Studies');
+  assert.strictEqual(old.fee, '', 'a 2021 fee is left out');
+  const thisYear = new Date().getFullYear();
+  const last = R.fromSic([{ name: 'MSc Last Year', institute: 'X', intake: [{ month: 'May' }], fees: [{ currency: 'GBP', international: 15000, fee_year: String(thisYear - 1) }] }]);
+  assert.strictEqual(last.courses[0].fee, `£15,000 a year (fee ${thisYear - 1})`);
   // A course that gives a year is read for that year only.
   const y = R.sicStarts({ intake: [{ month: 'January', status: 'Open', year: String(jan.year + 5) }, { month: 'Jan', status: 'Open', year: String(jan.year) }] });
   assert.deepStrictEqual(y.map((x) => x.start), [`January ${jan.year}`]);
 });
 
-test('the Thursday refresh reads Study Info Centre once connected: gaps filled, its reading kept, Activity counts per intake', async (t) => {
+// The coverage of an intake (universities with courses) in a facts folder.
+const withCourses = (facts, season) => facts.list('', season).filter((u) => u.courseCount > 0).map((u) => u.name);
+
+test('the weekly reading puts Study Info Centre INTO Universities: gaps filled, new universities added, typed pages kept, Activity per intake', async (t) => {
+  const { createSicRefresh, linesOf } = require('../student-details/sic-refresh');
   const dir = tempDir('sr360-sic-refresh-', t);
   const facts = createFacts(dir);
-  const herts = facts.refreshable().find((p) => p.name === 'University of Hertfordshire');
-  assert.ok(herts, 'the starter list has the page');
-  // The page's own partners are not read in this test (no logins); Study Info Centre fills it.
-  facts.refreshable = ((orig) => () => orig().filter((p) => p.id === herts.id).map((p) => ({ ...p, others: [] })))(facts.refreshable);
+  const may = IW.choices().find((p) => p.season === 'May');
+  const before = withCourses(facts, may);
+  const herts0 = facts.all().find((u) => u.name === 'University of Hertfordshire');
+  const hertsCourses0 = herts0.profile.courses.map((c) => c.name);
   const lines = [];
   const reads = [];
-  const sic = { PARTNER: 'Study Info Centre', connected: () => true, readCourses: async () => COURSES, markRead: (x) => reads.push(x), markProblem: () => {} };
-  const notConnected = { ...sic, connected: () => false, readCourses: async () => { throw new Error('must not be read'); } };
-  const fetchImpl = async () => { throw new Error('no partner portal in this test'); };
-  const pr0 = R.createPartnerRefresh({ dir, facts, b2b: { all: () => [] }, fetchImpl, record: () => {}, sic: notConnected });
-  await pr0.run('test');
-  const pr = R.createPartnerRefresh({ dir, facts, b2b: { all: () => [] }, fetchImpl, record: (l) => lines.push(...l), sic });
-  const out = await pr.run('test');
-  assert.ok(out.sic && out.sic.courses > 0);
-  assert.strictEqual(out.sic.matched, 2 - 1, 'Hertfordshire is a page here; York St John is not in this test list');
-  const P = facts.get(herts.id).profile;
-  assert.ok(P.readings['Study Info Centre'], 'its reading is kept beside the others');
-  assert.ok(P.readings['Study Info Centre'].counts && Object.keys(P.readings['Study Info Centre'].counts).length > 0);
-  const line = lines.find((l) => /^Study Info Centre: \d+ UK courses of 3 universities read; courses by intake:/.test(l));
-  assert.ok(line, 'Activity says what was read');
-  parts.forEach((p) => assert.match(line, new RegExp(`${(p.title || p.label).replace('/', '\\/')} \\d+`)));
-  assert.match(line, /Made-up University of Testshire/, 'a university not in Universities is named');
+  const ran = [];
+  const sic = { connected: () => true, readCourses: async () => ({ courses: COURSES, pages: 2, failedPages: [], stopped: false }), markRead: (x) => reads.push(x), markProblem: () => {} };
+  // Not connected: nothing read, nothing due.
+  const off = createSicRefresh({ dir, facts, sic: { ...sic, connected: () => false } });
+  assert.strictEqual(off.due(), false);
+  const sr = createSicRefresh({ dir, facts, sic, record: (l) => lines.push(...l), onRun: (o) => ran.push(o) });
+  assert.strictEqual(sr.due(), true, 'connected and never read: due');
+  const out = await sr.run('test');
+  assert.strictEqual(out.ok, true);
+  assert.strictEqual(sr.due(), false, 'read: not due for a week');
+  // A page of another partner: filled, its own courses kept, Study Info Centre's reading beside them.
+  const herts = facts.all().find((u) => u.name === 'University of Hertfordshire');
+  hertsCourses0.forEach((n) => assert.ok(herts.profile.courses.some((c) => c.name === n), `kept: ${n}`));
+  assert.strictEqual(herts.profile.source.partner, herts0.profile.source.partner, 'its main partner unchanged');
+  assert.ok(herts.profile.readings['Study Info Centre']);
+  assert.ok(out.filled.includes('University of Hertfordshire') || out.same > 0);
+  // A university not in Universities: added, read from Study Info Centre.
+  const added = facts.all().find((u) => u.name === 'Made-up University of Testshire');
+  assert.ok(added && added.profile && added.profile.source.partner === 'Study Info Centre');
+  assert.ok(out.added.includes('Made-up University of Testshire'));
+  // "Brunel University" is the page of that university (a new one here: the starter list has none), never a second page later.
+  const brunel = facts.all().filter((u) => /brunel/i.test(u.name));
+  assert.strictEqual(brunel.length, 1);
+  // "Northumbria University London Campus" is read as "Northumbria University London" (one name rule; the starter list's nearest page).
+  assert.ok(!facts.all().some((u) => /campus$/i.test(u.name)), 'no page named "... Campus"');
+  // A page the team typed (own) keeps its own courses and stays its own; a season it lists no course of shows Study Info Centre's.
+  const ulster0 = createFacts(tempDir('sr360-sic-own-', t)).all().find((u) => u.name === 'Ulster University');
+  const ulster = facts.all().find((u) => u.name === 'Ulster University');
+  assert.strictEqual(ulster.profile.own, true, 'still the team\'s own page');
+  const jan = IW.choices()[0];
+  assert.deepStrictEqual(FP.pageData(ulster, jan).courses.map((c) => c.name), FP.pageData(ulster0, jan).courses.map((c) => c.name), 'its January courses as typed');
+  assert.deepStrictEqual(FP.pageData(ulster, may).courses.map((c) => c.name), ['MSc Made-up Computing'], 'April/May from Study Info Centre');
+  assert.ok(out.filled.includes('Ulster University') && out.filled.includes('University of Roehampton'));
+  // April/May: the universities with courses now, and the ones Study Info Centre added.
+  const after = withCourses(facts, may);
+  const gained = after.filter((n) => !before.includes(n)).sort();
+  assert.ok(gained.length >= 3, `April/May gained ${gained.join(', ')}`);
+  assert.ok(gained.some((n) => /brunel/i.test(n)), 'Brunel, added with its April/May course');
+  // Activity: courses and universities per intake, and what was done in Universities.
+  assert.match(lines[0], /^Study Info Centre read: \d+ UK courses of \d+ universities\. /);
+  IW.readParts().forEach((p) => assert.match(lines[0], new RegExp(`${(p.title || p.label).replace('/', '\\/')}: \\d+ courses at \\d+ universities`)));
+  assert.match(lines[1], /^In Universities: \d+ added \(.*Made-up University of Testshire.*\), \d+ filled in/);
   assert.strictEqual(reads.length, 1);
-  // Sources lists it on the page (Admin, the Manager and the teams that see partners), and Coverage counts it as a partner that fills gaps.
-  const u = facts.get(herts.id);
-  assert.ok(FP.sources(u).some((s) => s.partner === 'Study Info Centre' && !s.main));
-  const cov = CL.coverage({ universities: [u], seasons: IW.choices(), list: () => [], pageData: (x, s) => FP.pageData(x, s) });
-  const row = cov.partners.find((p) => p.partner === 'Study Info Centre');
-  assert.ok(row && row.fills && row.universities === 1);
+  assert.strictEqual(ran.length, 1);
+  assert.strictEqual(Readings.fromSicRefresh(out).ok, true);
+  // Read again: nothing doubled (the same pages found again by name).
+  const n1 = facts.all().length;
+  await sr.run('test');
+  assert.strictEqual(facts.all().length, n1, 'no university added twice');
+  // Sources lists it on a filled page; Coverage counts it as the main partner of its own pages and as "fills gaps" on others'.
+  assert.ok(FP.sources(facts.get(herts.id)).some((s) => s.partner === 'Study Info Centre' && !s.main));
+  const cov = CL.coverage({ universities: facts.all(), seasons: IW.choices(), list: (s) => facts.list('', s), pageData: (x, s) => FP.pageData(x, s) });
+  assert.ok(cov.partners.some((p) => p.partner === 'Study Info Centre' && !p.fills && p.universities >= 1));
+  assert.ok(cov.partners.some((p) => p.partner === 'Study Info Centre' && p.fills && p.universities >= 1));
+  // The numbers this fixture adds per intake (for the report): universities with courses before and after.
+  const report = IW.choices().map((s) => `${s.title}: ${withCourses(createFacts(tempDir('sr360-sic-base-', t)), s).length} -> ${withCourses(facts, s).length}`);
+  console.log(`# fixture coverage (universities with courses) ${report.join('; ')}; added ${out.added.join(', ')}`);
+  assert.strictEqual(typeof linesOf, 'function');
 });
 
-test('a reading that needs the code is told to Admin with what to do', () => {
-  const r = Readings.fromPartnerRefresh({ ok: true, sessionFailed: [{ partner: 'Study Info Centre', message: 'Study Info Centre asks for a new code', login: true, code: true }], reads: {}, noLogin: [], shrunk: [] });
-  assert.strictEqual(r.ok, false);
-  assert.strictEqual(r.items[0].key, 'code:Study Info Centre');
-  assert.match(r.todo, /Contacts and login, press Connect Study Info Centre/);
+test('a reading that fails is told to Admin with what to do (answer 31)', async (t) => {
+  const code = Readings.fromSicRefresh({ ok: false, needsCode: true, error: 'asks for a new code' });
+  assert.strictEqual(code.ok, false);
+  assert.match(code.todo, /Contacts and login, press Connect Study Info Centre/);
+  const down = Readings.fromSicRefresh({ ok: false, error: 'Study Info Centre could not be reached (fetch failed).' });
+  assert.strictEqual(down.kind, 'error');
+  // Read in part: a warning with the numbers, not a failure (no notification).
+  const pages = Readings.fromSicRefresh({ ok: true, courses: 500, universities: 40, pages: 10, failedPages: [1, 2, 3], stopped: false });
+  assert.strictEqual(pages.ok, true);
+  assert.match(pages.warning.text, /read in part: 500 courses of 40 universities\. 3 of the 10 pages/);
+  assert.match(Readings.fromSicRefresh({ ok: true, courses: 40, universities: 3, pages: 1, failedPages: [] }, 1000).warning.text, /40 UK courses, 1000 at the reading before/);
+  assert.match(Readings.fromSicRefresh({ ok: true, courses: 40, universities: 3, pages: 6, failedPages: [5, 6], stopped: true }).warning.text, /stopped/);
+  assert.strictEqual(Readings.fromSicRefresh({ ok: false, error: 'Study Info Centre listed no UK course.' }).ok, false, 'no course at all is a failure');
+  assert.strictEqual(Readings.fromSicRefresh({ ok: false, login: true, error: 'Study Info Centre did not accept the login' }).kind, 'login');
+  // The reading line is there for Admin (off until connected), and its Read now is Admin's only.
+  const dir = tempDir('sr360-sic-health-', t);
+  let on = false;
+  const h = Readings.createReadingsHealth({ dir, enabled: { sic: () => on }, mail: async () => 'not-configured' });
+  assert.strictEqual(h.list().find((r) => r.id === 'sic').state, 'off');
+  on = true;
+  assert.strictEqual(h.list().find((r) => r.id === 'sic').state, 'waiting');
+  await h.ran('sic', pages);
+  const row = h.list().find((r) => r.id === 'sic');
+  assert.strictEqual(row.state, 'ok', 'worked in part: not failing');
+  assert.match(row.warning.text, /read in part/);
+  assert.deepStrictEqual(h.notices('owner'), [], 'no notification for a warning');
+  await h.ran('sic', Readings.fromSicRefresh({ ok: false, error: 'Study Info Centre could not be reached (fetch failed).' }));
+  assert.strictEqual(h.list().find((r) => r.id === 'sic').state, 'failing');
+  assert.strictEqual(h.notices('owner').length, 1, 'a real failure tells Admin');
+  const server = fs.readFileSync(path.join(__dirname, '..', 'student-details', 'server.js'), 'utf8');
+  assert.match(server, /urlPath === '\/api\/readings\/sic\/run'[\s\S]{0,120}if \(!hasAdminRights\(req\.user\)\) return sendJSON\(res, 403/);
 });
 
 test('rights: only Admin and the Manager reach the Connect routes', async (t) => {

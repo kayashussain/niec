@@ -648,6 +648,14 @@
       const starts = courses.flatMap((c) => String(c.start || '').split(/,\s*/)).filter((x) => live.part.test(x));
       return { intake: intakeLabel(starts) || (live.index === 0 && P.intake) || live.part.label || w.label, levels: P.levels || [], courses, deadlines: live.lines, season: live.part.label, ...(shut ? { casClosed: shut } : {}) };
     }
+    // A page the team typed (own) that lists no course of the season chosen: the courses a partner gave for that season (answer 99,
+    // Study Info Centre; kept on the page's profile beside its own, sic-refresh.js) are shown for that season only, read as a partner's.
+    // The page's own courses always come first: a season it lists is never replaced.
+    if (P && P.own && season && (P.courses || []).some((c) => season.test(c.start))) {
+      const mine = pageData({ ...u, profile: { ...P, courses: [] } }, season);
+      if (!mine.courses.length) return { ...pageData({ ...u, profile: { ...P, own: false } }, season), fromPartner: true };
+      return mine;
+    }
     const view = present(u);
     const levels = view.programs.map((p) => ({ level: p.name, academic: p.academic, english: p.english, tuition: p.tuition, scholarship: p.scholarship, extra: [p.duration && `Duration: ${p.duration}`, p.deposit && `Deposit: ${p.deposit}`].filter(Boolean).join('\n') }));
     // A course with no intake written beside it belongs to the page's intakes: kept when the page has an intake of the season worked

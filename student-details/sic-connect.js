@@ -4,7 +4,7 @@
 //   Not connected   "Connect Study Info Centre": the server signs in with the login on the card.
 //   Code            "Enter the 6-character code Study Info Centre emailed to <email>", Verify; "Ask for a new code" (at most once a minute).
 //   Connected       since when and by whom, the last reading (courses per intake), Disconnect (asked first).
-// Nothing is read before it is connected; once it is, the Thursday partner refresh and Read now (Universities, Data readings) read it.
+// Nothing is read before it is connected; once it is, its weekly reading and Read now (Universities, Data readings) read it (sic-refresh.js).
 (function () {
   const { el, api, field } = window.Portal;
   const isSic = (p) => Boolean(p && (/study\s*info\s*cent(re|er)/i.test(String(p.name || '')) || /(^|\/\/|\.)agentsic\.com/i.test(String(p.applyPortal || ''))));
@@ -31,12 +31,12 @@
       const pill = el('span', `sic-pill is-${st.state}`, st.state === 'connected' ? 'Connected' : st.state === 'code' ? 'Waiting for the code' : 'Not connected');
       body.append(pill);
       if (st.state === 'connected') {
-        body.append(el('p', 'sic-line', `Connected${st.connectedAt ? ` on ${when(st.connectedAt)}` : ''}${st.connectedBy ? ` by ${st.connectedBy}` : ''}. Read every Thursday with the partner refresh, and at once with Read now (Universities, Data readings). Only the course search is read; nothing is applied for or changed at Study Info Centre.`));
+        body.append(el('p', 'sic-line', `Connected${st.connectedAt ? ` on ${when(st.connectedAt)}` : ''}${st.connectedBy ? ` by ${st.connectedBy}` : ''}. Read once a week into Universities, and at once with Read now (Universities, Data readings, Study Info Centre reading). Only the course search is read; nothing is applied for or changed at Study Info Centre.`));
         const r = st.lastRead;
         if (r && r.at) {
           const per = Object.entries(r.byIntake || {}).map(([k, v]) => `${k} ${Number(v).toLocaleString('en-GB')}`).join(', ');
           body.append(el('p', 'sic-line', `Last read ${when(r.at)}: ${Number(r.courses || 0).toLocaleString('en-GB')} UK courses of ${r.universities || 0} universities${per ? ` (${per})` : ''}; ${r.matched || 0} ${r.matched === 1 ? 'is' : 'are'} in Universities, ${r.unmatched || 0} ${r.unmatched === 1 ? 'is' : 'are'} not.`));
-        } else body.append(el('p', 'sic-line sic-muted', 'Not read yet: it is read with the next partner reading.'));
+        } else body.append(el('p', 'sic-line sic-muted', 'Not read yet: it is read within half an hour, or press Read now in Universities, Data readings.'));
         if (st.problem) body.append(el('p', 'sic-line sic-warn', st.problem));
         const off = btn('btn', 'Disconnect', async () => {
           const yes = window.NiecUI ? await window.NiecUI.confirm('Disconnect Study Info Centre? Its courses are no longer read until you connect it again (Study Info Centre may then email a new code). Nothing in Universities is removed.', { title: 'Disconnect Study Info Centre', confirmText: 'Disconnect', danger: true }) : true;
@@ -58,7 +58,7 @@
           const code = f.input.value.replace(/[\s-]/g, '').toUpperCase();
           if (!/^[A-Z0-9]{6}$/.test(code)) { say('The code is 6 letters or numbers, as in the email from Study Info Centre.'); f.input.focus(); return; }
           busy(verify, true, 'Verifying...');
-          try { const s2 = await api('/api/sic/verify', { code }); draw(s2); say('Connected. Study Info Centre is read with the next partner reading, or press Read now in Universities, Data readings.', false); } catch (e) { busy(verify, false, 'Verify'); say(e.message); }
+          try { const s2 = await api('/api/sic/verify', { code }); draw(s2); say('Connected. Study Info Centre is read within half an hour, or press Read now in Universities, Data readings.', false); } catch (e) { busy(verify, false, 'Verify'); say(e.message); }
         });
         f.input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); verify.click(); } });
         const again = btn('btn', 'Ask for a new code', () => ask(again));
@@ -94,7 +94,7 @@
       try {
         const st = await api('/api/sic/connect', {});
         await draw(st);
-        if (st.state === 'connected') say('Connected. Study Info Centre is read with the next partner reading, or press Read now in Universities, Data readings.', false);
+        if (st.state === 'connected') say('Connected. Study Info Centre is read within half an hour, or press Read now in Universities, Data readings.', false);
         else say(`Study Info Centre emailed a code to ${st.codeEmail || st.email}.`, false);
       } catch (e) {
         busy(b, false, words);

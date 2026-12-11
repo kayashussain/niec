@@ -49,6 +49,8 @@
             row.append(p);
           });
         } else if (r.lastError && r.state !== 'ok') row.append(el('p', 'rd-text', `Last try: ${r.lastError}`));
+        // A reading that worked in part (Study Info Centre, answer 99): its numbers, as a warning, not a fault.
+        if (!r.problem && r.warning) { const p = el('div', 'rd-problem rd-warning'); p.append(el('p', 'rd-text', r.warning.text)); if (r.warning.todo) { const t = el('p', 'rd-todo'); t.append(el('b', '', 'What to do: '), document.createTextNode(r.warning.todo)); p.append(t); } row.append(p); }
         // "Try again now" (the owner, 10 Dec 2026): after a login was corrected on its B2B card, Admin reads the partners at once
         // instead of waiting for the next Thursday. Asked first; the result shows here when the reading ends.
         // Read now (11 Dec 2026, the owner: "make it strong"): the same button when the reading works, so Admin can read the partners at
@@ -57,6 +59,7 @@
         // reading, Monday or Thursday): Read now reads the sheet at once. Asked first; Activity says who started it.
         const RUN = {
           partners: { path: '/api/readings/partners/run', title: 'Read the partners now?', text: 'Read the partners now (Real Dreams through Route2Uni, and Adventus), with the logins saved on their B2B cards? It takes about 20 minutes; Universities keeps what it has until the reading ends, and Activity records that you started it.', going: 'Reading the partners… this can take a few minutes.', already: 'A reading of the partners was already going (started before your press); its result shows here when it ends.', done: 'Done: the partners were read and the reading works again.' },
+          sic: { path: '/api/readings/sic/run', title: 'Read Study Info Centre now?', text: 'Read every UK course of Study Info Centre now, with the connection made on its partner page? It takes a few minutes (a page every second or two); Universities keeps what it has until the reading ends, only empty places are filled and universities it alone lists are added. Activity records that you started it.', going: 'Reading Study Info Centre… this takes a few minutes.', already: 'A reading of Study Info Centre was already going; its result shows here when it ends.', done: 'Done: Study Info Centre was read.' },
           navitas: { path: '/api/readings/navitas/run', title: 'Read the Navitas toolkit now?', text: 'Read the Navitas product toolkit now (the shared Google Sheet), as on Monday and Thursday? It takes under a minute; the Navitas colleges keep what they have until the reading ends, and Activity records that you started it.', going: 'Reading the Navitas toolkit…', already: 'A reading of the Navitas toolkit was already going; its result shows here when it ends.', done: 'Done: the Navitas toolkit was read.' },
         }[r.id];
         if (RUN && r.state !== 'off') {
@@ -261,7 +264,7 @@
     const notes = [];
     if (c.lastRun) notes.push(`Last partner reading: ${dayOf(c.lastRun.at)}${c.lastRun.by === 'admin' ? ' (started by Admin)' : ''}, ${c.lastRun.ok ? 'worked' : 'did not work'}: ${fmt(c.lastRun.read)} universities updated, ${fmt(c.lastRun.kept)} kept as they were.`);
     if (c.since) notes.push(`In brackets: the change since the daily backup of ${dayOf(c.since)}, taken before that reading.`);
-    notes.push('A page is counted under the partner it is read from first; the others only fill its gaps. A partner marked "fills gaps" (Study Info Centre) is counted on the pages it read, with its own courses.');
+    notes.push('A page is counted under the partner it is read from first; the others only fill its gaps. A partner marked "fills gaps" (Study Info Centre) is counted again on the pages of other partners it filled, with its own courses there.');
     out.push(el('p', 'cv-note', notes.join(' ')));
     out.push(el('p', 'cv-note', c.duplicates ? `Possible duplicates: ${fmt(c.duplicates)} pairs of pages look like one university (see "Possible duplicates" beside Coverage).` : 'Possible duplicates: none.'));
     return out;
