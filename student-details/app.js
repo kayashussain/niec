@@ -2241,7 +2241,7 @@
     const idxTd = document.createElement('td');
     idxTd.className = 'col-idx';
     idxTd.append(document.createTextNode(String(displayIdx + 1)));
-    idxTd.title = 'Select this row (drag or Shift+Click for a range, Ctrl+Click for more). Delete clears it.';
+    idxTd.title = agentOwn() ? 'Select this student (drag or Shift+Click for a range, Ctrl+Click for more).' : 'Select this row (drag or Shift+Click for a range, Ctrl+Click for more). Delete clears it.';
     tr.appendChild(idxTd);
 
     columns.forEach((col, colIndex) => {
@@ -2527,7 +2527,7 @@
     tds.forEach((td) => td.classList.add('in-range'));
     marked = { trs, tds };
 
-    let text = `${indices.length} of ${rows.length} rows`;
+    let text = `${indices.length} of ${rows.length} ${agentOwn() ? 'students' : 'rows'}`; // an agent reads students, not rows
     if (selectedRows.size) text += ` · ${selectedRows.size} selected`;
     if (multi) {
       const cells = selectedCells(indices);
@@ -3169,7 +3169,7 @@
       const line = el('button', 'as-num-line');
       line.type = 'button';
       line.setAttribute('aria-pressed', String(officeFilter === o && !chosen));
-      line.title = `Show only the ${of[o].length} student${of[o].length === 1 ? '' : 's'} from ${OFFICE_NAMES[o] === 'Head office' ? 'the head office' : 'the ' + OFFICE_NAMES[o].toLowerCase()}`;
+      line.title = `Show only the ${of[o].length} student${of[o].length === 1 ? '' : 's'} from ${OFFICE_NAMES[o] === 'Head office' ? 'the head office' : (/^Your /.test(OFFICE_NAMES[o]) ? '' : 'the ') + OFFICE_NAMES[o].toLowerCase()}`; // an agent: "from your students"
       line.append(el('span', '', OFFICE_NAMES[o]), el('b', '', String(of[o].length)));
       line.addEventListener('click', () => pick(o, ''));
       split.appendChild(line);

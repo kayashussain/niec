@@ -464,7 +464,7 @@ function createAgentShared({ agentPortal: A, portal, cards, activity, b2b, stude
     const shared = urlPath === '/api/today' || urlPath === '/api/tasks' || urlPath === '/api/tasks/unread' || urlPath === '/api/tasks/seen' || urlPath === '/api/my-dashboard'
       || /^\/api\/cards\//.test(urlPath) || /^\/api\/agent\/students\/[\w-]{1,64}\/apply$/.test(urlPath);
     if (!shared) return false;
-    if (!card) { sendJSON(res, 403, { error: 'Your agent is not set up. Please contact NIEC.' }); return true; }
+    if (!card) { sendJSON(res, 403, { error: 'Your company is not set up yet. Please contact your account manager at NIEC.' }); return true; }
     if (req.method === 'GET') {
       if (urlPath === '/api/today') { sendJSON(res, 200, todayAnswer(u, card)); return true; }
       if (urlPath === '/api/tasks') { sendJSON(res, 200, tasksAnswer(u, card)); return true; }
@@ -475,7 +475,7 @@ function createAgentShared({ agentPortal: A, portal, cards, activity, b2b, stude
       const m = urlPath.match(/^\/api\/cards\/([\w-]{1,64})$/);
       if (m) {
         const found = A.ownRow(card, m[1]);
-        if (!found) { sendJSON(res, 404, { error: 'No such student, or the student is not in your list.' }); return true; }
+        if (!found) { sendJSON(res, 404, { error: 'This student is not in your list.' }); return true; }
         sendJSON(res, 200, cardAnswer(u, card, found));
         return true;
       }
@@ -497,7 +497,7 @@ function createAgentShared({ agentPortal: A, portal, cards, activity, b2b, stude
     const ap = urlPath.match(/^\/api\/agent\/students\/([\w-]{1,64})\/apply$/);
     if (ap) {
       const found = A.ownRow(card, ap[1]);
-      if (!found) { sendJSON(res, 404, { error: 'No such student, or the student is not yours.' }); return true; }
+      if (!found) { sendJSON(res, 404, { error: 'This student is not in your list.' }); return true; }
       return applyRequest(req, res, u, card, found);
     }
     const f = urlPath.match(/^\/api\/cards\/([\w-]{1,64})\/files\/([a-z0-9-]{2,48})$/);
@@ -505,7 +505,7 @@ function createAgentShared({ agentPortal: A, portal, cards, activity, b2b, stude
     const m = /^\/api\/cards\/([\w-]{1,64})\/(notes|tasks|options)(?:\/([a-z0-9]{6,32}))?(\/delete)?$/.exec(urlPath);
     if (!m) { sendJSON(res, 403, { error: 'NIEC changes this. Ask NIEC with a task.' }); return true; }
     const found = A.ownRow(card, m[1]);
-    if (!found) { sendJSON(res, 404, { error: 'No such student, or the student is not in your list.' }); return true; }
+    if (!found) { sendJSON(res, 404, { error: 'This student is not in your list.' }); return true; }
     return cardWrite(req, res, u, card, found, m[2], m[3], m[4]);
   }
 

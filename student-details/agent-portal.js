@@ -430,7 +430,7 @@ function createAgentPortal({ accounts, agents, b2b, direct, applyThrough, facts,
   function docTypeFor(key) { const t = Fields.documentType(key); return t && t.key === key && AGENT_DOC_TABS.includes(t.tab) ? t : null; }
   function documentFile(req, res, card, rowId, key) {
     const f = ownRow(card, rowId);
-    if (!f) { sendJSON(res, 404, { error: 'No such student, or the student is not yours.' }); return true; }
+    if (!f) { sendJSON(res, 404, { error: 'This student is not in your list.' }); return true; }
     const t = docTypeFor(key);
     if (!t) { sendJSON(res, 404, { error: 'No such document type.' }); return true; }
     if (!studentFiles) { sendJSON(res, 503, { error: 'Documents are not kept on this server.' }); return true; }
@@ -449,7 +449,7 @@ function createAgentPortal({ accounts, agents, b2b, direct, applyThrough, facts,
   async function documentUpload(req, res, card, rowId, key) {
     const u = req.user;
     const f = ownRow(card, rowId);
-    if (!f) { sendJSON(res, 404, { error: 'No such student, or the student is not yours.' }); return true; }
+    if (!f) { sendJSON(res, 404, { error: 'This student is not in your list.' }); return true; }
     const t = docTypeFor(key);
     if (!t) { sendJSON(res, 403, { error: 'This document is not open to your account.' }); return true; }
     if (!studentFiles) { sendJSON(res, 503, { error: 'Documents are not kept on this server.' }); return true; }
@@ -468,8 +468,8 @@ function createAgentPortal({ accounts, agents, b2b, direct, applyThrough, facts,
     // Review 8 (11 Dec 2026): checked again once the file has arrived. An upload takes seconds; a file NIEC added meanwhile to the same
     // place was replaced (and deleted) by the agent's, and a student moved away from the agent meanwhile still took the agent's file.
     const fresh = agents.get(card.id);
-    if (!fresh || fresh.status === 'Ended') { sendJSON(res, 403, { error: 'Your agent is not set up. Please contact NIEC.' }); return true; }
-    if (!ownRow(fresh, rowId)) { sendJSON(res, 404, { error: 'No such student, or the student is not yours.' }); return true; }
+    if (!fresh || fresh.status === 'Ended') { sendJSON(res, 403, { error: 'Your company is not set up yet. Please contact your account manager at NIEC.' }); return true; }
+    if (!ownRow(fresh, rowId)) { sendJSON(res, 404, { error: 'This student is not in your list.' }); return true; }
     const heldNow = studentFiles.index(f.row._id)[slot > 1 ? `${key}#${slot}` : key];
     if (heldNow && !uploadedByAgent(heldNow.uploadedBy, card)) { sendJSON(res, 409, { error: 'NIEC has just added this document. Add it as another file or ask NIEC.' }); return true; }
     const who = portal.nameOf(f.row) || 'Student';
@@ -615,7 +615,7 @@ function createAgentPortal({ accounts, agents, b2b, direct, applyThrough, facts,
     // ---- the agent's own login ----
     if (!isAgentUser(u)) { sendJSON(res, 403, { error: "This is for an agent's own login." }); return true; }
     const card = cardOf(u);
-    if (!card || card.status === 'Ended') { sendJSON(res, 403, { error: 'Your agent is not set up. Please contact NIEC.' }); return true; }
+    if (!card || card.status === 'Ended') { sendJSON(res, 403, { error: 'Your company is not set up yet. Please contact your account manager at NIEC.' }); return true; }
     const owner = u.agentOwner === true;
     if (urlPath === '/api/agent/team' || urlPath.startsWith('/api/agent/team/')) return accounts.handleAgentTeam(req, res, urlPath);
     // Answer 83: "Your company" on My team, the owner's only and read only: its bank details (the account number masked but for its last

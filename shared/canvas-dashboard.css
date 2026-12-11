@@ -119,6 +119,7 @@
 #cvDash#cvDash#cvDash#cvDash#cvDash#cvDash .tr-key.line small { padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; font-size: 13px !important; font-weight: 500 !important; color: #16181d !important; opacity: .7 !important; }
 #cvDash#cvDash#cvDash#cvDash#cvDash#cvDash .tr-key.off, #cvDash#cvDash#cvDash#cvDash#cvDash#cvDash .tr-key.line.off { border: 1px dashed #c4c9d2 !important; color: #69707c !important; }
 #cvDash#cvDash#cvDash#cvDash#cvDash#cvDash .tr-key.off span, #cvDash#cvDash#cvDash#cvDash#cvDash#cvDash .tr-key.off small { color: #69707c !important; }
+#cvDash#cvDash#cvDash#cvDash#cvDash#cvDash .tr-key.off small, #cvDash#cvDash#cvDash#cvDash#cvDash#cvDash .tr-key.line.off small { color: #71767e !important; opacity: 1 !important; } /* round 10: a hidden line's count was #69707c at .7 (#969ba3, 2.8 to 1); now the nearest darker grey to that, 4.6 to 1 */
 #cvDash#cvDash#cvDash#cvDash#cvDash#cvDash .tr-key.off i { display: none !important; }
 #cvDash#cvDash#cvDash#cvDash#cvDash#cvDash .tr-source select { appearance: none !important; -webkit-appearance: none !important; height: 30px !important; min-height: 30px !important; padding: 0 34px 0 12px !important; border: 1px solid #e7e9ee !important; border-radius: 10px !important; background: #ffffff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2316181d' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center / 16px 16px !important; box-shadow: none !important; color: #16181d !important; font-size: 13px !important; font-weight: 400 !important; max-width: 100% !important; }
 #cvDash#cvDash#cvDash#cvDash#cvDash#cvDash .tr-source { flex: none !important; width: auto !important; max-width: 100% !important; }
@@ -308,6 +309,7 @@
 #cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash .bd-mini .bd-mb { fill: #cfd4db !important; }
 #cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash .bd-mini .bd-mb.is-now { fill: #166534 !important; }
 #cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash .bd-mini em, #cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash .bd-mini em span { font-size: 10px !important; font-style: normal !important; font-weight: 400 !important; color: #69707c !important; }
+.bd-mini em span[data-glyph]::before { content: attr(data-glyph); } /* round 10: the intake names under the bars, drawn, not read */
 
 /* cards */
 #cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash#cvMyDash .md-card { padding: 18px 20px !important; border: 1px solid #e7e9ee !important; border-radius: 12px !important; background: #ffffff !important; box-shadow: none !important; color: #16181d !important; }

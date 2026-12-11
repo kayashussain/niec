@@ -193,7 +193,7 @@ function createAgentSic({ agents, activity, portal, cards, agentPortal, dataDir,
     // The security review (10 Dec 2026, second round): the agent's card is read again once the invoice has arrived. An upload takes
     // seconds; a payment Admin saved meanwhile was lost when the card read before it was written back.
     card = agents.get(card.id);
-    if (!card || card.status === 'Ended') { sendJSON(res, 403, { error: 'Your agent is not set up. Please contact NIEC.' }); return true; }
+    if (!card || card.status === 'Ended') { sendJSON(res, 403, { error: 'Your company is not set up yet. Please contact your account manager at NIEC.' }); return true; }
     const amount = amountOf(q.get('amount'));
     if (amount === null) { sendJSON(res, 400, { error: 'Write the amount as a number above 0, for example 1250 or 1250.50.' }); return true; }
     const currency = text(q.get('currency')).toUpperCase();
@@ -201,12 +201,12 @@ function createAgentSic({ agents, activity, portal, cards, agentPortal, dataDir,
     const studentId = text(q.get('student'));
     const f = studentId && ROW.test(studentId) ? visaRows(card).find((x) => x.row._id === studentId) : null;
     // Round 5: one of the agent's own students without a saved Visa Received Date is told why (answer 9: a student earns with the visa).
-    if (!f && studentId && ownRows(card).some((x) => x.row._id === studentId)) { sendJSON(res, 400, { error: 'This student has no Visa Received Date saved yet. A payment can be asked for once NIEC saves the visa.' }); return true; }
+    if (!f && studentId && ownRows(card).some((x) => x.row._id === studentId)) { sendJSON(res, 400, { error: 'NIEC has not saved this student\'s visa yet. You can ask for a payment once it is saved.' }); return true; }
     if (!f) { sendJSON(res, 400, { error: 'Choose the student the payment is for (one of your students with the visa).' }); return true; }
     const note = str(q.get('note') || '', 500);
     let invoice = null;
     if (bytes && bytes.length) {
-      if (!looksLike('.pdf', bytes)) { sendJSON(res, 400, { error: 'The invoice must be a PDF.' }); return true; }
+      if (!looksLike('.pdf', bytes)) { sendJSON(res, 400, { error: 'The invoice needs to be a PDF.' }); return true; }
       invoice = { name: (str(q.get('name') || '', 160).replace(/[\\/]+/g, ' ') || 'Invoice.pdf').replace(/(\.pdf)?$/i, '.pdf'), size: bytes.length };
     }
     const pay = paymentsOf(card);
@@ -324,7 +324,7 @@ function createAgentSic({ agents, activity, portal, cards, agentPortal, dataDir,
     if (!mine) return false;
     if (!isAgentUser(u)) { sendJSON(res, 403, { error: "This is for an agent's own login." }); return true; }
     const card = cardOf(u);
-    if (!card || card.status === 'Ended') { sendJSON(res, 403, { error: 'Your agent is not set up. Please contact NIEC.' }); return true; }
+    if (!card || card.status === 'Ended') { sendJSON(res, 403, { error: 'Your company is not set up yet. Please contact your account manager at NIEC.' }); return true; }
     const owner = u.agentOwner === true;
     // Everything about money is the owner's (members 403).
     if (!owner) { sendJSON(res, 403, { error: "Your earnings and payments are for your agent's owner." }); return true; }

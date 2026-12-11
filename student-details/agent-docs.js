@@ -54,7 +54,7 @@ function checkBytes(kind, bytes, name) {
   if (!bytes || !bytes.length) return { error: `The ${k.word.toLowerCase()} is empty. Please choose it again.` };
   if (bytes.length > k.max) return { error: `The ${k.word.toLowerCase()} is larger than ${k.limit}. Please choose a smaller file.` };
   const ext = sniff(bytes);
-  if (!k.exts.includes(ext)) return { error: `The ${k.word.toLowerCase()} must be a ${k.types} file. The file chosen is not one (whatever its name says).` };
+  if (!k.exts.includes(ext)) return { error: `The ${k.word.toLowerCase()} needs to be a ${k.types} file. This file is not one, whatever its name says.` };
   return { bytes, ext, name: shownName(name) || `${kind}${ext}`, size: bytes.length };
 }
 

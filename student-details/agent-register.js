@@ -10,8 +10,8 @@
   // and the kind first; the server checks both again by what each file really is.
   const MB = 1024 * 1024;
   const FILES = {
-    logo: { input: document.getElementById('arLogo'), name: document.getElementById('arLogoName'), max: 2 * MB, types: ['image/png', 'image/jpeg', 'image/webp'], words: 'The company logo must be a PNG, JPG or WEBP picture of at most 2 MB.' },
-    certificate: { input: document.getElementById('arCert'), name: document.getElementById('arCertName'), max: 5 * MB, types: ['application/pdf', 'image/png', 'image/jpeg'], words: 'The business registration certificate must be a PDF, JPG or PNG file of at most 5 MB.' },
+    logo: { input: document.getElementById('arLogo'), name: document.getElementById('arLogoName'), max: 2 * MB, types: ['image/png', 'image/jpeg', 'image/webp'], words: 'The company logo needs to be a PNG, JPG or WEBP picture of at most 2 MB.' },
+    certificate: { input: document.getElementById('arCert'), name: document.getElementById('arCertName'), max: 5 * MB, types: ['application/pdf', 'image/png', 'image/jpeg'], words: 'The business registration certificate needs to be a PDF, JPG or PNG file of at most 5 MB.' },
   };
   const preview = document.getElementById('arLogoPreview');
   const sizeWords = (n) => (n >= MB ? `${(n / MB).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);

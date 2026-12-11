@@ -70,17 +70,21 @@
       tiles.setAttribute('role', 'group');
       tiles.setAttribute('aria-label', 'Intakes');
       const byCode = new Map();
+      // The tile's name holds every word drawn on it, in order ("Suggested now. January 2027. Courses starting ..."), so a
+      // voice user who reads the tile aloud reaches it (round 10, axe label-content-name-mismatch).
+      const tileName = (b) => [...b.querySelectorAll('.ic-tag, .ic-tile-name, .ic-tile-range, .ic-tile-note')].map((e) => e.textContent.trim()).filter(Boolean).join('. ');
       seasons.forEach((s) => {
         const b = el('button', 'ic-tile' + (s.code === pick ? ' is-pick' : ''));
         b.type = 'button';
         b.dataset.code = s.code;
         const top = el('span', 'ic-tile-top');
         top.append(icon());
-        if (s.code === auto) top.append(el('span', 'ic-tag', 'Suggested now'));
-        if (student && theirs && s.code === theirs) top.append(el('span', 'ic-tag is-student', 'Their intake'));
+        // A space between the words (the tile and its top are flex boxes, so nothing on screen moves), so the words read apart.
+        if (s.code === auto) top.append(' ', el('span', 'ic-tag', 'Suggested now'));
+        if (student && theirs && s.code === theirs) top.append(' ', el('span', 'ic-tag is-student', 'Their intake'));
         const note = el('span', 'ic-tile-note', ' ');
-        b.append(top, el('span', 'ic-tile-name', s.title), el('span', 'ic-tile-range', s.range), note);
-        b.setAttribute('aria-label', `${s.title}. ${s.range}`);
+        b.append(top, ' ', el('span', 'ic-tile-name', s.title), ' ', el('span', 'ic-tile-range', s.range), ' ', note);
+        b.setAttribute('aria-label', tileName(b));
         b.addEventListener('click', () => { remember(s.code); resolve(s.code); });
         byCode.set(s.code, note);
         tiles.append(b);
@@ -105,7 +109,7 @@
             : x.closedEverywhere ? 'Closed everywhere'
               : `${x.universities} ${x.universities === 1 ? 'university' : 'universities'} with courses${x.open < x.universities ? `, ${x.open} still open` : ', all open'}`;
           const tile = note.closest('.ic-tile');
-          if (tile) tile.setAttribute('aria-label', `${tile.querySelector('.ic-tile-name').textContent}. ${tile.querySelector('.ic-tile-range').textContent}. ${note.textContent}`);
+          if (tile) tile.setAttribute('aria-label', tileName(tile));
         });
       });
     });

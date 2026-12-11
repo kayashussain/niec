@@ -1034,7 +1034,7 @@ function createAccounts({
     const me = req.user && users().find((u) => u.id === req.user.id);
     if (!me || me.role !== 'agent' || me.agentOwner !== true || !me.agent) { bad(res, 403, "Only the agent's owner manages its team."); return true; }
     const card = agentCard(me.agent);
-    if (!card) { bad(res, 403, 'Your agent is not set up.'); return true; }
+    if (!card) { bad(res, 403, 'Your company is not set up yet. Please contact your account manager at NIEC.'); return true; }
     if (req.method === 'GET' && urlPath === '/api/agent/team') { sendJSON(res, 200, { team: agentLogins(me.agent), me: me.id, agent: card.name }); return true; }
     if (req.method !== 'POST') { bad(res, 405, 'Method not allowed'); return true; }
     let raw = {};

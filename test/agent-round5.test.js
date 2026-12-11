@@ -253,7 +253,7 @@ test('round 5, 6: a payment request without the visa, with 0 or letters, or a no
   const ask = (q, body) => ag('POST', `/api/agent/payment-requests?${new URLSearchParams(q)}`, undefined, body || Buffer.alloc(0));
   const noVisa = await ask({ amount: '100', currency: 'GBP', student: working._id });
   assert.strictEqual(noVisa.status, 400);
-  assert.strictEqual(noVisa.json.error, 'This student has no Visa Received Date saved yet. A payment can be asked for once NIEC saves the visa.');
+  assert.strictEqual(noVisa.json.error, "NIEC has not saved this student's visa yet. You can ask for a payment once it is saved.");
   for (const amount of ['0', '12a', '', '-5']) {
     const r = await ask({ amount, currency: 'GBP', student: working._id });
     assert.strictEqual(r.status, 400, amount);
@@ -261,7 +261,7 @@ test('round 5, 6: a payment request without the visa, with 0 or letters, or a no
   }
   const notPdf = await ask({ amount: '100', currency: 'GBP', student: 'row-r5-visa', name: 'invoice.pdf' }, Buffer.from('just words, not a PDF'));
   assert.strictEqual(notPdf.status, 400);
-  assert.strictEqual(notPdf.json.error, 'The invoice must be a PDF.');
+  assert.strictEqual(notPdf.json.error, 'The invoice needs to be a PDF.');
   const notMine = await ask({ amount: '100', currency: 'GBP', student: 'row-not-mine' });
   assert.match(notMine.json.error, /^Choose the student the payment is for/);
 });

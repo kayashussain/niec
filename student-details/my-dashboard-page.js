@@ -251,7 +251,9 @@
     const box = el('span', 'bd-mini');
     box.setAttribute('aria-hidden', 'true');
     const words = el('em');
-    labels.forEach((l) => words.append(el('span', '', l)));
+    // The intake names are drawn from data-glyph (canvas-dashboard.css), so they stay out of the figure's name: the bars are a
+    // picture beside the figure (aria-hidden), and their words are not part of what a voice user says (round 10, label in name).
+    labels.forEach((l) => { const w = el('span', ''); w.dataset.glyph = l; words.append(w); });
     box.append(svg, words);
     return box;
   }
@@ -267,17 +269,18 @@
       ['offers', m.offers, 'Offers', `${count(m.offered, 'student')} with an offer`],
       ['mocks', m.mocked, 'Mock interviews', 'Students prepared'],
       ['passed', m.passed, 'Interviews passed', `Of ${count(m.fin, 'final interview')}`],
-      ['payments', m.paid, 'Deposits paid', 'Payment Date saved'], // decision 2: the saved date is the event, as on board B2
+      ['payments', m.paid, 'Deposits paid', 'Payment date saved'], // decision 2: the saved date is the event, as on board B2
       ['cas', m.cas, 'CAS received', m.students ? `${P(pctOf(m.cas, m.students))} of students` : 'No students yet'], // never "- of students" (full check, branches 9)
       ['visas', m.visas, 'Visas received', m.visaNo ? `${num(m.visaNo)} refused` : 'None refused'],
     ];
     const KEY = { students: 'students', applications: 'applications', offers: 'offers', mocks: 'mocked', passed: 'passed', payments: 'paid', cas: 'cas', visas: 'visas' };
     const strip = el('div', 'bd-strip');
     list.forEach(([key, value, label, note]) => {
-      const inner = [el('span', 'bd-fig-label', label), el('b', '', num(value)), el('small', '', note)];
-      if (trend.length > 1) inner.push(miniBars(trend.map((i) => i.m[KEY[key]] || 0), trend.map((i) => shortLabel(i.label))));
+      // Spaces between the words (the figure is a flex box, so nothing on screen moves): "Students 3 In this intake".
+      const inner = [el('span', 'bd-fig-label', label), ' ', el('b', '', num(value)), ' ', el('small', '', note)];
+      if (trend.length > 1) inner.push(' ', miniBars(trend.map((i) => i.m[KEY[key]] || 0), trend.map((i) => shortLabel(i.label))));
       if (!it.people) { const box = el('div', `bd-fig bd-fig-${key}`); box.append(...inner); strip.append(box); return; }
-      const box = h('button', { type: 'button', class: `bd-fig bd-fig-${key}`, title: `${label}: who`, 'aria-label': `${label}: ${value}. Show who` });
+      const box = h('button', { type: 'button', class: `bd-fig bd-fig-${key}`, title: `${label}: who`, 'aria-label': `${label}: ${num(value)}. ${note}. Show who` }); // every word drawn on it (round 10, label in name)
       box.append(...inner);
       box.addEventListener('click', () => sheet(label, (body, kept) => listBody(body, kept, BEHIND[key](it.people))));
       strip.append(box);
@@ -398,7 +401,7 @@
   // One line for each university the branch applied to, ending with the intake's own total.
   function universitiesCard(it) {
     const m = it.m;
-    const c = card(`Universities · ${intakeName(it.label)}`, 'One line for each university the branch applied to. A student who applies to three universities is three applications, one at each, however many courses they chose there. Offer rate: offers divided by applications. Pass rate: passed divided by final interviews. Visa rate: received divided by visas decided.', 'bd-card');
+    const c = card(`Universities · ${intakeName(it.label)}`, 'One line for each university applied to. A student who applies to three universities is three applications, one at each, however many courses they chose there. Offer rate: offers divided by applications. Pass rate: passed divided by final interviews. Visa rate: received divided by visas decided.', 'bd-card');
     const rows = it.universities.map((u) => ({ cells: [cell(el('b', '', u.name)), cell(String(u.applications)), cell(String(u.offers)), cell(ratePill(u.offerRate)), cell(String(u.fin)), cell(String(u.passed)), cell(ratePill(u.passRate)), cell(String(u.lodged)), cell(String(u.visas)), cell(ratePill(u.visaRate))] }));
     if (!rows.length) { c.append(el('p', 'md-quiet', 'No application has been made yet.')); return c; }
     rows.push({ cls: 'is-total', cells: [cell(el('b', '', 'All universities')), cell(String(m.applications)), cell(String(m.offers)), cell(ratePill(m.offerRate)), cell(String(m.fin)), cell(String(m.passed)), cell(ratePill(m.passRate)), cell(String(m.lodged)), cell(String(m.visas)), cell(ratePill(m.visaRate))] });

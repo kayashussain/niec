@@ -3588,7 +3588,7 @@ function createPortalApi({
     const wb = getWorkbook();
     if (!wb) return { status: 500, json: { error: 'Could not read the data file' } };
     const name = text(agentName).slice(0, 120);
-    if (!name) return { status: 403, json: { error: 'Your agent is not set up.' } };
+    if (!name) return { status: 403, json: { error: 'Your company is not set up yet. Please contact your account manager at NIEC.' } };
     const given = body && body.fields && typeof body.fields === 'object' ? body.fields : {};
     const fields = {};
     // The student's details only (answer 84: step by step, Add student first; the course is found and shortlisted on the card after).

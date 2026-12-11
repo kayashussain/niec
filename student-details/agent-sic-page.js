@@ -90,7 +90,7 @@
     const tot = cur.length ? `<dl class="ag-st-totals">${cur.map((c) => { const t = totals[c]; return `<div class="ag-st-cur"><dt>${esc(c)}</dt><dd><span>Confirmed</span><b>${esc(money(t.confirmed, c))}</b></dd><dd><span>Requested</span><b>${esc(money(t.requested, c))}</b></dd><dd><span>Paid</span><b>${esc(money(t.paid, c))}</b></dd><dd class="is-bal"><span>Balance</span><b>${esc(money(t.balance, c))}</b></dd></div>`; }).join('')}</dl>` : '';
     const canAsk = (s) => !s.gone && s.id && s.status !== 'Paid' && s.status !== 'Requested';
     const stu = e.students.length ? `<div class="ag-frame ag-st-frame"><table class="ag-table ag-st-table"><thead><tr><th>Student</th><th>University</th><th>Intake</th><th>Your rate</th><th class="num">Amount</th><th>Status</th><th>Payment request</th></tr></thead><tbody>${e.students.map((s) => `<tr data-id="${esc(s.id)}"><td>${s.gone || !s.id ? esc(s.name) : `<a href="/student?id=${encodeURIComponent(s.id)}">${esc(s.name)}</a>`}</td><td>${esc(s.university) || dash}</td><td>${esc(s.intake) || dash}</td><td>${esc(s.rate) || '<span class="ag-no">Ask NIEC</span>'}</td><td class="num">${s.amount != null ? esc(money(s.amount, s.currency)) : '<span class="ag-no">Not entered yet</span>'}</td><td>${statusCell(s)}</td><td>${requestCell(s.request)}${canAsk(s) ? `<button type="button" class="ag-btn ag-plain ag-st-ask" data-student="${esc(s.id)}">${s.status === 'Refused' ? 'Ask again' : 'Request'}</button>` : ''}</td></tr>`).join('')}</tbody></table></div>`
-      : '<p class="ag-empty">None yet. A student earns once NIEC saves the Visa Received Date.</p>';
+      : '<p class="ag-empty">None yet. A student shows here once NIEC saves the visa.</p>';
     const paid = e.paid.length ? `<div class="ag-frame"><table class="ag-table"><thead><tr><th>Day</th><th class="num">Amount</th><th>Student</th><th>Note</th></tr></thead><tbody>${e.paid.map((p) => `<tr><td>${esc(day(p.date))}</td><td class="num">${esc(money(p.amount, p.currency))}</td><td>${esc(p.student) || dash}</td><td>${esc(p.note) || dash}</td></tr>`).join('')}</tbody></table></div>`
       : '<p class="ag-empty">No payment from NIEC yet.</p>';
     const reqs = e.requests.length ? `<div class="ag-frame"><table class="ag-table"><thead><tr><th>Sent</th><th class="num">Amount</th><th>Student</th><th>Your note</th><th>Invoice</th><th>Status</th></tr></thead><tbody>${e.requests.map((r) => `<tr><td>${esc(day(r.at))}</td><td class="num">${esc(money(r.amount, r.currency))}</td><td>${esc(r.student) || dash}</td><td>${esc(r.note) || dash}</td><td>${r.invoice ? `<a class="ag-link" href="/api/agent/payment-requests/${encodeURIComponent(r.id)}/invoice">Download</a>` : dash}</td><td><span class="ag-pill ${STATUS_PILL[r.status] || ''}">${esc(r.status)}</span>${replyWords(r) ? `<span class="ag-dim ag-reply">${esc(replyWords(r))}</span>` : ''}${r.decidedAt ? `<span class="ag-dim">${esc(day(r.decidedAt))}</span>` : ''}${r.answer ? `<span class="ag-dim">NIEC: ${esc(r.answer)}</span>` : ''}</td></tr>`).join('')}</tbody></table></div>`
@@ -119,7 +119,7 @@
       <label>Currency<select class="ag-input" name="currency"><option value="GBP">GBP (£)</option><option value="NPR">NPR (Rs)</option></select></label>
       <label class="ag-wide">Note (optional)<textarea class="ag-input" name="note" maxlength="500" placeholder="For example: the commission for the January intake"></textarea></label>
       <label class="ag-wide">Invoice (optional, a PDF of 5 MB or smaller)<input class="ag-input ag-file" name="invoice" type="file" accept=".pdf,application/pdf" /></label>
-    </form><p class="ag-hint">Nothing is sent until you check it and press Send.</p>`;
+    </form><p class="ag-hint">Nothing is sent until you check it and confirm.</p>`;
     const f = body.querySelector('form');
     const pick = choices.find((s) => s.id === studentId) || choices.find((s) => s.amount != null);
     if (pick) { f.student.value = pick.id; if (pick.currency) f.currency.value = pick.currency; if (pick.amount != null && pick.id === studentId) f.amount.value = String(pick.amount); }
@@ -133,7 +133,7 @@
       const amount = f.amount.value.replace(/,/g, '').trim();
       if (!/^\d{1,9}(\.\d{1,2})?$/.test(amount) || !(Number(amount) > 0)) { msg.textContent = 'Write the amount as a number above 0, for example 1250 or 1250.50.'; f.amount.focus(); return; }
       const file = f.invoice.files && f.invoice.files[0];
-      if (file && !/\.pdf$/i.test(file.name)) { msg.textContent = 'The invoice must be a PDF.'; f.invoice.focus(); return; }
+      if (file && !/\.pdf$/i.test(file.name)) { msg.textContent = 'The invoice needs to be a PDF.'; f.invoice.focus(); return; }
       if (file && file.size > 5 * 1024 * 1024) { msg.textContent = 'The invoice is bigger than 5 MB. Save it as a smaller PDF and choose it again.'; f.invoice.focus(); return; }
       const s = choices.find((x) => x.id === f.student.value);
       // Answer 8: what will be sent is shown, and sent only once confirmed.
