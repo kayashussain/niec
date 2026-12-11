@@ -27,7 +27,9 @@ ${L} ${X} ${M} .pa-eyebrow { color: #6b717c; }
 ${A} ${X} ${M} .p-head.pa-titlebar h1 { margin: 0; font: 600 30px/1.2 ${PLEX}; letter-spacing: -.01em; }
 ${L} ${X} ${M} .p-head.pa-titlebar h1 { color: #16181d; }
 ${A} ${X}:not(#pa2):not(#pa3) ${M} .p-head :is(.pa-line-hidden, #intro.pa-line-hidden, .pu-intro.pa-line-hidden) { display: none; }
-${A} ${X} ${M} .pa-season { order: 1; display: flex; flex-wrap: wrap; padding: 3px; border-radius: 11px; }
+/* Any other button of the title row (Agents' Agent health) first, then the switch, then Add, as board A2 draws the switch beside Add. */
+${A} ${X}:not(#pa2) ${M} .p-head.pa-titlebar > :is(#addBtn, .bp-add) { order: 3; }
+${A} ${X} ${M} .pa-season { order: 2; display: flex; flex-wrap: wrap; padding: 3px; border-radius: 11px; }
 ${L} ${X} ${M} .pa-season { border: 1px solid #e3e6ea; background: #fff; }
 ${A} ${X} ${M} .pa-season-btn { height: 34px; min-height: 34px; padding: 0 12px; border: 0; border-radius: 8px; font: 400 14px ${PLEX}; white-space: nowrap; box-shadow: none; cursor: pointer; }
 ${L} ${X} ${M} .pa-season-btn { background: transparent; color: #5b616b; }

@@ -284,7 +284,8 @@ test('answer 85: the pages are wired (BD Dashboard, Today, Partners > Agents) an
   assert.match(read('student-details/bd.html'), /href="bd\.css"/);
   assert.match(read('student-details/today.html'), /bd-today\.js/);
   assert.match(read('student-details/agents.html'), /bd-agent-panel\.js/);
-  assert.match(read('student-details/b2b-page.js'), /window\.BdAgentPanel\.mount\(page, p\)/);
+  // Answer 87 (design B): the agent's own page mounts it on its Overview tab.
+  assert.match(read('student-details/b2b-page.js'), /window\.BdAgentPanel\.mount\(agentOnboard, p\)/);
   assert.match(read('student-details/bd-today.js'), /!\(me\.departments \|\| \[\]\)\.includes\('bd'\)/, 'Today\'s lines for a BD login only');
   assert.ok(require('../student-details/base-path').ROUTES ? require('../student-details/base-path').ROUTES.has('bd') : /'bd'/.test(read('student-details/base-path.js')));
   assert.doesNotMatch(read('shared/accounts.js'), /SR360_BD !== 'off'/, 'switched on only by SR360_BD=on');
