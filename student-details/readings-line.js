@@ -20,7 +20,7 @@
   if (!P) return;
   const { el } = P;
   const when = (iso) => (iso ? new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(/\bSept\b/, 'Sep') : 'Never');
-  const WORD = { ok: 'Working', failing: 'Needs attention', waiting: 'Not run yet', off: 'Switched off' };
+  const WORD = { ok: 'Working', check: 'Working, to check', failing: 'Needs attention', waiting: 'Not run yet', off: 'Switched off' };
 
   function details(data) {
     P.dialog('Data readings', (body, close) => {
@@ -48,7 +48,17 @@
             if (x.todo) { const t = el('p', 'rd-todo'); t.append(el('b', '', 'What to do: '), document.createTextNode(x.todo)); p.append(t); }
             row.append(p);
           });
-        } else if (r.lastError && r.state !== 'ok') row.append(el('p', 'rd-text', `Last try: ${r.lastError}`));
+        } else if (r.lastError && r.state !== 'ok' && r.state !== 'check') row.append(el('p', 'rd-text', `Last try: ${r.lastError}`));
+        // A reading that worked but left something to check (11 Dec 2026: a partner listing far fewer courses for a university, merged
+        // course by course): each on its own line, never as "stopped working".
+        if (r.warning && Array.isArray(r.warning.items)) {
+          r.warning.items.forEach((x) => {
+            const p = el('div', 'rd-problem rd-check');
+            p.append(el('p', 'rd-text', x.text));
+            if (x.todo) { const t = el('p', 'rd-todo'); t.append(el('b', '', 'To check: '), document.createTextNode(x.todo)); p.append(t); }
+            row.append(p);
+          });
+        }
         // "Try again now" (the owner, 10 Dec 2026): after a login was corrected on its B2B card, Admin reads the partners at once
         // instead of waiting for the next Thursday. Asked first; the result shows here when the reading ends.
         // Read now (11 Dec 2026, the owner: "make it strong"): the same button when the reading works, so Admin can read the partners at
@@ -88,8 +98,8 @@
               try { const d = await (await fetch('/api/readings', { cache: 'no-store' })).json(); now = (d.readings || []).find((x) => x.id === r.id); } catch (e) { /* asked again */ }
               if (now && now.lastRun && now.lastRun !== before) {
                 again.disabled = false;
-                said.textContent = now.state === 'ok' ? RUN.done : `It did not work: ${(now.problem && now.problem.text) || now.lastError || 'see Activity.'}`;
-                if (now.state === 'ok') again.hidden = true;
+                said.textContent = (now.state === 'ok' || now.state === 'check') ? RUN.done : `It did not work: ${(now.problem && now.problem.text) || now.lastError || 'see Activity.'}`;
+                if (now.state === 'ok' || now.state === 'check') again.hidden = true;
                 return;
               }
               if (Date.now() - t0 > 15 * 60000) { again.disabled = false; said.textContent = 'Still reading; open Data readings again later to see the result.'; return; }
@@ -244,9 +254,9 @@
       const sum = el('summary', '', `${i.title}: what to fill`);
       d.append(sum);
       if (i.gaps.length) {
-        d.append(el('p', 'cv-sub', 'Courses without a fee or an entry requirement, most first'));
+        d.append(el('p', 'cv-sub', `Still missing after every partner was read, per university (${fmt(i.gaps.length)}), most first`));
         const ul = el('ul', 'cv-list');
-        i.gaps.forEach((g) => { const li = el('li'); const a = el('a', '', g.name); a.href = '/universities?u=' + encodeURIComponent(g.id) + '&intake=' + encodeURIComponent(i.code); a.target = '_blank'; a.rel = 'noopener'; li.append(a, el('span', 'cv-muted', ` · ${[g.noFee ? `${fmt(g.noFee)} without a fee` : '', g.noEntry ? `${fmt(g.noEntry)} without an entry requirement` : ''].filter(Boolean).join(', ')} (of ${fmt(g.courses)})`)); ul.append(li); });
+        i.gaps.forEach((g) => { const li = el('li'); const a = el('a', '', g.name); a.href = '/universities?u=' + encodeURIComponent(g.id) + '&intake=' + encodeURIComponent(i.code); a.target = '_blank'; a.rel = 'noopener'; li.append(a, el('span', 'cv-muted', ` · ${[g.noFee ? `${fmt(g.noFee)} without a fee` : '', g.noEntry ? `${fmt(g.noEntry)} without an entry requirement` : '', g.noDate ? `${fmt(g.noDate)} without an apply-by date` : ''].filter(Boolean).join(', ')} (of ${fmt(g.courses)}${g.from ? `; read from ${g.from}` : ''})`)); ul.append(li); });
         d.append(ul);
       }
       if (i.namedList.length) { d.append(el('p', 'cv-sub', `Naming ${i.title} with no course list (${fmt(i.namedList.length)}): ask the partner or check the university's page`)); d.append(askList(i)); }
@@ -257,7 +267,7 @@
     const codes = c.intakes.map((i) => i.code);
     const change = (p, code) => { const n = p.change ? p.change[code] : null; return n ? ` (${n > 0 ? '+' : ''}${fmt(n)})` : ''; };
     out.push(table('Courses by partner reading and intake', ['Read from', 'Universities', 'Last read', ...c.intakes.map((i) => i.title)],
-      c.partners.map((p) => ({ cells: [p.partner, fmt(p.universities), p.lastRead ? dayOf(p.lastRead) : (p.partner === 'Own page' ? 'Typed or from its website' : 'Not read'), ...codes.map((k) => fmt(p.courses[k]) + change(p, k))], warn: codes.map((k, n) => (p.partner !== 'Own page' && !p.courses[k] ? 3 + n : -1)) }))));
+      c.partners.map((p) => ({ cells: [p.partner, fmt(p.universities), p.lastRead ? `${dayOf(p.lastRead)}${p.partner === 'Apply Board' ? ' (cannot be read now: robot check)' : ''}` : (p.partner === 'Own page' ? 'Typed or from its website' : 'Not read'), ...codes.map((k) => fmt(p.courses[k]) + change(p, k))], warn: codes.map((k, n) => (p.partner !== 'Own page' && !p.courses[k] ? 3 + n : -1)) }))));
     const notes = [];
     if (c.lastRun) notes.push(`Last partner reading: ${dayOf(c.lastRun.at)}${c.lastRun.by === 'admin' ? ' (started by Admin)' : ''}, ${c.lastRun.ok ? 'worked' : 'did not work'}: ${fmt(c.lastRun.read)} universities updated, ${fmt(c.lastRun.kept)} kept as they were.`);
     if (c.since) notes.push(`In brackets: the change since the daily backup of ${dayOf(c.since)}, taken before that reading.`);
@@ -273,12 +283,13 @@
     const head = document.querySelector('.page-head > div') || document.querySelector('.page-head');
     if (!head) return;
     const bad = data.readings.filter((r) => r.state === 'failing').length;
+    const toCheck = data.readings.filter((r) => r.state === 'check').length;
     // All fine: a quiet "Data readings" (no dot, no figures; the owner, 6 Dec 2026: behind-the-scenes information is not shown), only so
     // Admin can open the window and press Read now (11 Dec 2026).
     const line = el('button', `rd-line${bad ? ' is-bad' : ' is-quiet'}`);
     line.type = 'button';
     if (bad) line.append(el('span', 'rd-dot'));
-    line.append(el('span', '', bad ? `Data readings: ${bad} need${bad === 1 ? 's' : ''} attention` : 'Data readings'));
+    line.append(el('span', '', bad ? `Data readings: ${bad} need${bad === 1 ? 's' : ''} attention` : toCheck ? `Data readings: read, ${toCheck} to check` : 'Data readings'));
     line.title = 'The live readings that bring data into Universities';
     line.addEventListener('click', () => details(data));
     head.append(line);

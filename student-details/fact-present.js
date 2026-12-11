@@ -474,7 +474,26 @@
       return { level: L().EITHER, academic: '', english: '', tuition: a.tuition || b.tuition || '', scholarship: [named('scholarship', a), named('scholarship', b)].filter(Boolean).join('\n'), extra: '' };
     }
     return list.find((l) => l.level === want) || list.find((l) => (levelOf(l.level) || '') === want)
-      || list.find((l) => levelOf(l.level) && levelOf(l.level) === levelOf(want)) || null;
+      || list.find((l) => levelOf(l.level) && levelOf(l.level) === levelOf(want)) || routeCard(list, want);
+  }
+  // A pathway route's card where the page has none under the route's own name (11 Dec 2026, the coverage measure: 478 courses of
+  // pathway colleges' own pages showed no fee and no entry requirement although the page gives them). Bradford's college writes its
+  // Year Zero and Year One under "Undergraduate" ("Grade 12th 50% overall (IYZ)", "Pathway: £15,955 - £16,475"), Dundee's under
+  // "Undergraduate - International Year Zero/One", Edinburgh Napier's as "International Stage 1/2". Only a card that names the route
+  // itself (its short name or its words) is taken, and only of the same family (a foundation or year one route from an undergraduate
+  // card, a pre-master's route from a postgraduate one): nothing is guessed for a page that does not say it.
+  const ROUTE_WORDS = {
+    'International Foundation Year': /\b(?:iyz|iy0|ifp|ify|is1)\b|year zero|foundation|international stage 1\b/i,
+    'International Year One': /\b(?:iy1|is2)\b|year one|zero\s*\/\s*one|international stage 2\b/i,
+    'Pre-Masters': /\b(?:iim|pre-?masters?)\b|incorporated master|pre-?master/i,
+  };
+  function routeCard(list, want) {
+    const words = ROUTE_WORDS[want];
+    if (!words) return null;
+    const family = want === 'Pre-Masters' ? ['Pre-Masters', 'Postgraduate'] : ['International Foundation Year', 'International Year One', 'Foundation or Year One', 'Undergraduate'];
+    const text = (l) => [l.level, l.academic, l.english, l.tuition, l.scholarship, l.extra].map((x) => String(x || '')).join('\n');
+    return list.find((l) => family.includes(levelOf(l.level) || '') && words.test(String(l.level || '')))
+      || list.find((l) => family.includes(levelOf(l.level) || '') && words.test(text(l))) || null;
   }
   // A direct route's "apply by" for an intake, from its own page's dates (present(u).deadlines), the same on its page, in its rows and
   // in Share (version 1.6, fix round 2: Share read a partner's dates, which a direct route has none of, and said "Not given").

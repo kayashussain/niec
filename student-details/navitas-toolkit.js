@@ -22,6 +22,7 @@ const { rulesFrom } = require('./eligibility');
 const { mergeIntakeDates, fillGaps } = require('./facts');
 const Levels = require('./levels'); // the course levels, one vocabulary (version 1.6, D1)
 const Names = require('./uni-names'); // one name per university (version 1.6, D2)
+const { retrying } = require('./fetch-retry');
 
 const DEFAULT_SHEET_ID = '1P6XGHSG5svD-WG0CowbwoXlcF_-PrxFw';
 const BY = 'Navitas toolkit (automatic)';
@@ -511,8 +512,10 @@ function createNavitasToolkit({ dir, facts, sheetId = DEFAULT_SHEET_ID, fetchImp
   const read = () => { if (!cache) { try { cache = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { cache = {}; } } return cache; };
   const write = (d) => { cache = d; fs.mkdirSync(dir, { recursive: true }); writeFileAtomic(file, JSON.stringify(d, null, 2)); };
   const base = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId)}`;
+  // 11 Dec 2026 (the readers made strong): each tab asked up to 3 times (no answer, busy or a fault of Google) before the reading fails.
+  const asked = retrying(fetchImpl, { tries: 3, timeoutMs: 60000 });
   async function get(url) {
-    const res = await fetchImpl(url, { headers: { 'User-Agent': 'Student Recruit 360 Universities' }, signal: AbortSignal.timeout(60000) });
+    const res = await asked(url, { headers: { 'User-Agent': 'Student Recruit 360 Universities' } });
     if (!res.ok) throw new Error(`The toolkit sheet answered ${res.status}${res.status === 401 || res.status === 403 ? ': it must be shared as "Anyone with the link can view".' : '.'}`);
     return res.text();
   }
