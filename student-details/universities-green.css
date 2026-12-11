@@ -694,3 +694,13 @@ html[data-theme="dark"] #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-ic-lang::
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .cv-list { margin: 0 !important; padding-left: 18px !important; font-size: 12.5px !important; line-height: 1.6 !important; }
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .cv-list a { color: var(--uv-green-t) !important; }
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .cv-muted, #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .cv-names { color: var(--uv-muted) !important; font-size: 12.5px !important; line-height: 1.5 !important; }
+/* Coverage, a page naming the intake with no course list (11 Dec 2026): one row per university, its actions as small outlined links on
+   the right (Check the university's page, Ask the partner, Copy the question); the row wraps under the name when narrow. */
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .cv-ask { list-style: none !important; padding-left: 0 !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .cv-ask-row { display: flex !important; flex-wrap: wrap !important; align-items: center !important; gap: 4px 8px !important; padding: 6px 0 !important; border-top: 1px solid var(--uv-hair) !important; min-width: 0 !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .cv-ask-row:first-child { border-top: 0 !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .cv-ask-name { font-weight: 500 !important; overflow-wrap: anywhere !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .cv-ask-acts { display: inline-flex !important; flex-wrap: wrap !important; gap: 6px !important; margin-left: auto !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .cv-act { display: inline-flex !important; align-items: center !important; height: 26px !important; padding: 0 10px !important; border: 1px solid var(--uv-line) !important; border-radius: 13px !important; background: var(--uv-card) !important; color: var(--uv-green-t) !important; font: 500 12px/1 var(--uv-font) !important; text-decoration: none !important; cursor: pointer !important; white-space: nowrap !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .cv-act:hover { background: var(--uv-soft) !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .cv-act:focus-visible { outline: 2px solid var(--uv-green-t) !important; outline-offset: 2px !important; }

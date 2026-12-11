@@ -1510,6 +1510,26 @@ function partnerFreeFacts(user, uni) {
   if (out.source && typeof out.source === 'object') { const { route2uni, ...keep } = out.source; out.source = Object.keys(keep).length ? keep : null; } // eslint-disable-line no-unused-vars
   return out;
 }
+// Who to ask about a university's intake and where to look (Coverage, Admin and the Manager; 11 Dec 2026): the partner NIEC applies
+// through (Apply through), else the partner its page is read from; that partner's first contact email on its B2B card; the
+// university's own website. Read only; nothing is sent.
+function askPartnerOf(u) {
+  if (!u) return null;
+  let partner = '';
+  try { const e = applyThrough.find(u.name); partner = (e && e.partner) || ''; } catch (err) { partner = ''; }
+  const P = u.profile && typeof u.profile === 'object' ? u.profile : null;
+  if (!partner && P && !P.own && P.source && P.source.partner) partner = P.source.partner;
+  let email = '';
+  if (partner) {
+    try {
+      const { samePartner } = require('./partner-names');
+      const card = b2b.all().find((c) => samePartner(c.name, partner));
+      email = ((card && card.contacts) || []).map((c) => String(c.email || '').trim()).find((x) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x)) || '';
+    } catch (err) { email = ''; }
+  }
+  const site = String(u.website || (P && P.website) || '').trim();
+  return { partner, email, website: /^https?:\/\//i.test(site) ? site : '' };
+}
 // The coverage, worked out once per version of Universities, day and backup compared with (each backup is read once and its counts kept).
 const CourseList = require('./course-list');
 let coverageMemo = null;
@@ -1529,7 +1549,7 @@ function coverageNow() {
   let runs = [];
   try { runs = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'partner-refresh.json'), 'utf8')).runs || []; } catch (e) { runs = last ? [last] : []; }
   const value = CourseList.coverage({ universities, seasons: IntakeWindow.choices(), list: (s) => facts.list('', s), pageData: pageDataOf,
-    sinceUniversities: then, since: then && pick ? pick.createdAt : null, runs, duplicates: facts.duplicates().length });
+    sinceUniversities: then, since: then && pick ? pick.createdAt : null, runs, duplicates: facts.duplicates().length, askOf: askPartnerOf });
   coverageMemo = { universities, key, value };
   return value;
 }
@@ -2512,6 +2532,16 @@ const handle = async (req, res) => {
       partnerRefresh.run('admin').catch(() => {});
       // Read now (11 Dec 2026): who started it is written in Activity; the reading writes its own result there when it ends.
       try { activity.record(req, req.user, 'Edited universities', { app: 'Thursday refresh', changes: ['Started the partner reading now (Real Dreams through Route2Uni, and Adventus), with the logins on their B2B cards'] }); } catch (e) { /* the reading goes on */ }
+      return sendJSON(res, 202, { started: true });
+    }
+    // Read now for the Navitas toolkit (11 Dec 2026, the April/May measure: the colleges' May/June intake comes with the toolkit's next
+    // reading): Admin reads the sheet at once instead of waiting for Monday or Thursday. One run at a time; Activity records who.
+    if (urlPath === '/api/readings/navitas/run' && req.method === 'POST') {
+      if (!hasAdminRights(req.user)) return sendJSON(res, 403, { error: 'Only Admin can start a reading.' });
+      if (!navitas.enabled()) return sendJSON(res, 409, { error: 'The Navitas toolkit reading is switched off on this server.' });
+      if (navitas.isRunning()) return sendJSON(res, 202, { started: false, alreadyRunning: true });
+      navitas.run('admin').catch(() => {}); // its result goes to Data readings and Activity as on Monday and Thursday (onRun, record)
+      try { activity.record(req, req.user, 'Edited universities', { app: 'Navitas toolkit', changes: ['Started the Navitas toolkit reading now (the shared Google Sheet)'] }); } catch (e) { /* the reading goes on */ }
       return sendJSON(res, 202, { started: true });
     }
     // A course page that is gone or no longer matches (11 Dec 2026, "7 course pages need a look"): Admin's "Find the new page" reads the

@@ -159,9 +159,11 @@ test('the Universities page shows the pages that name the intake, and "Open" whe
 
 test('Read now on Data readings for Admin, asked first, and Activity says who started it', () => {
   const line = read('student-details/readings-line.js');
-  assert.match(line, /r\.id === 'partners' && r\.state !== 'off'/);
+  // One button for each reading that can be read at once (the partners, and the Navitas toolkit since the intake work of 11 Dec 2026).
+  assert.match(line, /partners: \{ path: '\/api\/readings\/partners\/run'/);
+  assert.match(line, /if \(RUN && r\.state !== 'off'\)/);
   assert.match(line, /failing \? 'Try again now' : 'Read now'/);
-  assert.match(line, /confirmText: 'Read now'/);
+  assert.match(line, /confirmText: failing \? 'Try again now' : 'Read now'/);
   const server = read('student-details/server.js');
   assert.match(server, /Started the partner reading now/);
 });
