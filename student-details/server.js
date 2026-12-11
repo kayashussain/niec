@@ -324,6 +324,9 @@ const media = createMediaCache({ dir: DATA_DIR, allowed: () => { const set = pic
 // Security review 9 (answer 71): the teams that do not see the University Partner get each picture of Universities as the server's own copy
 // under a key (media-cache.js hide), never its address, which named the partner portal it was read from ("photos.applyboard.com").
 const pictureFree = (user, value) => (require('../shared/teams').seesPartner(user) ? value : media.hide(value));
+// Whether this server can make the Universities list's small pictures (ImageMagick's convert; media-cache.js thumb), said by /healthz.
+let smallPictures = null;
+media.thumbsReady().then((x) => { smallPictures = x; }, () => { smallPictures = false; });
 setTimeout(() => { try { media.prune(); } catch (e) { /* tried again tomorrow */ } }, 60000).unref();
 setInterval(() => { try { media.prune(); } catch (e) { /* tried again tomorrow */ } }, 24 * 3600 * 1000).unref();
 const sourceOptions = createSourceOptions(DATA_DIR);
@@ -2247,6 +2250,7 @@ const handle = async (req, res) => {
         lastDailyBackup: lastDailyBackupAt(), eventLoopP99Ms: loopP99Ms(),
         // Version 1.6 (D4): each live reading by name, ok or failing, and its last good run (no error text: that is behind the login).
         readings: (() => { try { return readingsHealth.summary(); } catch (e) { return []; } })(),
+        smallPictures,
       };
       return current ? sendJSON(res, 200, { ok: true, ...info }) : sendJSON(res, 503, { ok: false, reason: NOT_LOADED, ...info });
     }

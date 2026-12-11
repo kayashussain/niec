@@ -95,7 +95,7 @@ test('the media cache gives a key in place of a picture address, and answers a k
   assert.strictEqual(r.status, 404, 'a key of an address on no page is refused');
   r = await answer('/api/media?k=../../users');
   assert.strictEqual(r.status, 404, 'only a key, never a path');
-  assert.ok(fetched <= 1, 'nothing else is fetched');
+  assert.ok(fetched <= 2, 'nothing else is fetched (the one picture is tried twice: a dropped line is asked once more, 11 Dec 2026)');
 });
 
 test('answer 71: Universities never names a partner portal in a picture address to the teams that do not see the partner', { timeout: 240000 }, async (t) => {
