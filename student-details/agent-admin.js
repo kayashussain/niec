@@ -54,6 +54,8 @@
         editBtn.disabled = true;
         try { await api(`/api/agents/${agent.id}/commission-share`, { share: v === '' ? null : Number(v) }); if (window.NiecUI) window.NiecUI.toast('Commission share saved.', { type: 'success' }); reopen(); } catch (e) { msg.textContent = e.message; editBtn.disabled = false; }
       });
+      // Round 15 (keyboard): Escape in the open box closes it (not the whole panel) and gives the keyboard back to Edit.
+      escCloses(s, s.querySelector('[data-role="form"]'), () => { editBtn.textContent = 'Edit'; editBtn.focus(); });
       bar.append(editBtn);
       s.append(bar);
     } else {
@@ -103,6 +105,7 @@
         if (window.NiecUI && !(await window.NiecUI.confirm(`${agent.name} will no longer see an account manager on its Today.`, { title: 'Clear the account manager?', confirmText: 'Clear', danger: true }))) return;
         send(null);
       });
+      escCloses(contact, form, () => { editBtn.textContent = c ? 'Edit' : 'Set the account manager'; editBtn.focus(); }); // round 15, as above
       bar.append(clearBtn, editBtn);
       contact.append(bar);
     }
@@ -119,6 +122,16 @@
   // Answer 83: "Bank details" and "Registration documents" of the agent, for Admin and the Manager (the server sends them to no one
   // else). The bank details have their own small Edit (answer 75); a new logo or certificate is uploaded beside the old one, which is
   // kept with its date. Each change is written in Activity by the server, never the account number.
+  // Round 15 (keyboard): Escape inside a part's open Edit box closes that box only (the panel's own Escape would close the whole agent
+  // and lose what was typed), then `after` puts the button back and gives it the keyboard.
+  function escCloses(part, form, after) {
+    part.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || form.hidden || !form.contains(e.target)) return;
+      e.preventDefault(); e.stopPropagation();
+      form.hidden = true;
+      after();
+    });
+  }
   async function papersParts(agent, reopen) {
     const P = window.AgentPapers;
     if (!P) return [];
@@ -146,7 +159,8 @@
     const bar = P.el('div', 'ag-actions');
     const cancel = P.el('button', 'btn btn-sm', 'Cancel'); cancel.type = 'button'; cancel.hidden = true;
     const edit = P.el('button', 'btn btn-sm', d.bank ? 'Edit' : 'Add bank details'); edit.type = 'button';
-    cancel.addEventListener('click', () => { form.hidden = true; cancel.hidden = true; edit.textContent = d.bank ? 'Edit' : 'Add bank details'; msg.textContent = ''; });
+    cancel.addEventListener('click', () => { form.hidden = true; cancel.hidden = true; edit.textContent = d.bank ? 'Edit' : 'Add bank details'; msg.textContent = ''; edit.focus(); });
+    escCloses(bank, form, () => { cancel.hidden = true; edit.textContent = d.bank ? 'Edit' : 'Add bank details'; msg.textContent = ''; edit.focus(); }); // round 15
     edit.addEventListener('click', async () => {
       if (form.hidden) { form.hidden = false; cancel.hidden = false; edit.textContent = 'Save'; form.querySelector('input').focus(); return; }
       const v = (k) => form.querySelector(`[data-role="${k}"]`).value.trim();

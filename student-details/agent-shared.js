@@ -143,6 +143,10 @@ function createAgentShared({ agentPortal: A, portal, cards, activity, b2b, stude
   // The intakes still being worked (IntakeWindow.openSheets): the Application documents are asked for only there, and only while the
   // application is being made (DOC_STAGES). Review 8 (11 Dec 2026): the card's steps ask by the same rule as "Waiting on you".
   const openSheetIds = () => { const wb = getWorkbook(); return new Set(wb ? IntakeWindow.openSheets(wb.sheets.filter((sh) => !sh.hidden), now()).map((sh) => sh.id) : []); };
+  // Round 15 (answer 84 on an agent's student): a student deferred with its application kept (`_deferredFrom`) stands at Application Stage
+  // only because the deferral keeps it there: its application was made already, so its documents are not asked of the agent again (a
+  // student at CAS Stage or with the visa, deferred, was suddenly asked for 7 documents). The card's steps and "Waiting on you" alike.
+  const docsAskedOf = (sheet, row, open) => DOC_STAGES.has(text(row[STATUS])) && open.has(sheet.id) && !Fields.deferredOf(row);
   function waitingOnYou(card) {
     const open = openSheetIds();
     const out = [];
@@ -150,7 +154,7 @@ function createAgentShared({ agentPortal: A, portal, cards, activity, b2b, stude
       const stage = text(row[STATUS]);
       const tasks = agentTasks(card, row).filter((t) => isFor(t, card) && !t.done).length;
       let docs = [];
-      if (studentFiles && DOC_STAGES.has(stage) && open.has(sheet.id)) {
+      if (studentFiles && docsAskedOf(sheet, row, open)) {
         const have = new Set(studentFiles.listFor(row._id, ['application']).map((d) => d.key));
         docs = AGENT_DOC_TYPES.filter((t) => !have.has(t.key)).map((t) => t.name.replace(/ Of /g, ' of '));
       }
@@ -241,7 +245,9 @@ function createAgentShared({ agentPortal: A, portal, cards, activity, b2b, stude
     const wb = getWorkbook();
     const all = cards.all();
     const sheets = wb ? wb.sheets.filter((s) => !s.hidden) : [];
-    const list = A.ownRows(card).map(({ sheet, row }) => { const c = all[row._id] || {}; return { id: row._id, name: nameOf(row), row, card: c, apps: portal.applicationsOf(row, c), intake: text(sheet.name), moved: null }; });
+    // Round 15 (answer 84): a deferred student's work is split between its two intakes by the day it moved, as on a branch's Dashboard
+    // (portal-api.js movedOf); with `moved: null` the old intake's offer and visa were counted in the new one and the old lost them.
+    const list = A.ownRows(card).map(({ sheet, row }) => { const c = all[row._id] || {}; return { id: row._id, name: nameOf(row), row, card: c, apps: portal.applicationsOf(row, c), intake: text(sheet.name), moved: portal.movedOf(c) }; });
     let cur = portal.workedIntake();
     if (cur && !list.some((s) => s.intake === text(cur.name))) { const held = sheets.filter((sh) => list.some((s) => s.intake === text(sh.name))); if (held.length) cur = Teams.newestSheet(held); }
     const made = branchInsights(list, today(), [...new Set(sheets.map((sh) => text(sh.name)))], cur ? text(cur.name) : undefined, { agent: true }); // answer 87.2: a mock counts only when saved
@@ -291,12 +297,15 @@ function createAgentShared({ agentPortal: A, portal, cards, activity, b2b, stude
       // only that they happened, never their days (as the agent's Dashboard, answer 38's rule).
       saved: { paid: Boolean(d.paid), cas: Boolean(d.cas), visa: Boolean(d.visa), refused: !d.visa && Boolean(text(row['VISA REFUSED DATE']) || text(row[STATUS]) === 'Visa Rejected') },
       tabs: Teams.cardTabs(u, row, false),
+      // Round 15 (answer 84): where a deferred student came from and when, for the card's line on top ("Deferred from ... to ... on ..."),
+      // as every team's card shows it; null for every other student. Only the intakes and the day: no Defer Offer day.
+      deferral: (() => { const d = Fields.deferredOf(row); return d ? { from: text(d.from), to: text(d.to), on: text(d.on) } : null; })(),
       documents: docs,
       can: { edit: false, agent: true, owner: u.agentOwner === true, note: true, removeAnyNote: false, source: false, cols: [], assign: true, sendCourses: true, withdraw: false, reasons: [], removeAnyTask: false, myTeams: ['agent'], readOnly: false, intake: false },
       // The agent's steps (answer 84): each ticked only by what is saved (decision 2): the student added, a course shortlisted, every required document
       // type of the Application tab sent (docsSent of docsNeeded), the application submission asked for.
       // A student NIEC has already applied for (a saved submission day, on the card or on All Students) has had both steps done.
-      agentSteps: { added: true, shortlisted: (c.options || []).length > 0 || applied, documents: docsHave === AGENT_DOC_TYPES.length, docsSent: docsHave, docsNeeded: AGENT_DOC_TYPES.length, docsAsked: DOC_STAGES.has(text(row[STATUS])) && openSheetIds().has(sheet.id), requested: requests.length > 0 || applied, applied, ended: ENDED_WORDS[text(row[STATUS])] || '', waiting: waiting.map((o) => ({ id: o.id, line: courseLine(o), asked: asked.has(courseLine(o)) })) },
+      agentSteps: { added: true, shortlisted: (c.options || []).length > 0 || applied, documents: docsHave === AGENT_DOC_TYPES.length, docsSent: docsHave, docsNeeded: AGENT_DOC_TYPES.length, docsAsked: docsAskedOf(sheet, row, openSheetIds()), requested: requests.length > 0 || applied, applied, ended: ENDED_WORDS[text(row[STATUS])] || '', waiting: waiting.map((o) => ({ id: o.id, line: courseLine(o), asked: asked.has(courseLine(o)) })) },
       taskTeams: teamsFor(card), handTeams: [], assignTeams: [niecTeam(card)],
       taskUnread: Object.fromEntries(tasks.filter((t) => t.unread > 0).map((t) => [t.id, t.unread])),
       me: { name: u.name, role: 'agent', branches: [] }, event: null, mail: null, today: today(), contact: A.contactFor(card),

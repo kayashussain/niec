@@ -26,6 +26,7 @@ const Teams = require('../shared/teams');
 const { sendJSON, readJSONBody, writeFileAtomic, snapshotDaily, localDate } = require('../shared/server-utils');
 const { progressOf, visaRefused, isoDate } = require('./dashboard-stats');
 const IntakeWindow = require('./intake-window');
+const TextCase = require('../shared/text-case'); // answer 86 (round 15): what was said and the next step written as a team's notes
 
 const text = (v) => (v == null ? '' : String(v)).trim();
 const STATUS = Teams.STATUS;
@@ -556,7 +557,7 @@ function createBdApi({ accounts, agents, portal, cards, getWorkbook, agentPortal
     if (nextDate && !realDay(nextDate)) return { error: 'The day of the next step does not look right.' };
     if (nextDate && !next) return { error: 'Write the next step for that day, or clear the day.' };
     if (nextDate && nextDate < date) return { error: 'The next step cannot be before the contact.' };
-    return { contact: { type, date, said, next, nextDate } };
+    return { contact: { type, date, said: TextCase.note(said), next: next ? TextCase.note(next) : '', nextDate } };
   }
 
   async function handle(req, res, urlPath) {

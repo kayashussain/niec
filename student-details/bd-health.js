@@ -141,17 +141,21 @@
       + (d.contacts.length ? `<ul class="ag-list bd-clist">${d.contacts.map(item).join('')}</ul>` : '<p class="ag-empty">No contact written yet.</p>');
   }
   function wireContacts(box, d, redraw) {
-    const open = (where, c) => { box.querySelectorAll('form.bd-cform').forEach((f) => f.remove()); where.insertAdjacentHTML('beforeend', contactForm(d(), c)); const f = where.querySelector('form.bd-cform'); f.querySelector('select, textarea').focus(); };
-    box.addEventListener('keydown', (e) => { const f = e.target.closest && e.target.closest('form.bd-cform'); if (f && e.key === 'Escape') { e.preventDefault(); f.remove(); } });
+    // Round 15 (keyboard): Escape or Cancel closes the form and gives the keyboard back to the button that opened it ("Add a contact" or
+    // the entry's Edit); it fell to the page before.
+    let opener = null;
+    const shut = (f) => { f.remove(); if (opener && opener.isConnected) opener.focus(); else { const add = box.querySelector('button[data-act="add"]'); if (add) add.focus(); } opener = null; };
+    const open = (where, c, by) => { box.querySelectorAll('form.bd-cform').forEach((f) => f.remove()); opener = by || null; where.insertAdjacentHTML('beforeend', contactForm(d(), c)); const f = where.querySelector('form.bd-cform'); f.querySelector('select, textarea').focus(); };
+    box.addEventListener('keydown', (e) => { const f = e.target.closest && e.target.closest('form.bd-cform'); if (f && e.key === 'Escape') { e.preventDefault(); shut(f); } });
     box.addEventListener('click', async (e) => {
       const b = e.target.closest('button[data-act]');
       if (!b) return;
       const act = b.dataset.act;
       const li = b.closest('li[data-contact]');
       const c = li ? d().contacts.find((x) => x.id === li.dataset.contact) : null;
-      if (act === 'add') { open(box.querySelector('.bd-cnew')); return; }
-      if (act === 'edit') { open(li, c); return; }
-      if (act === 'cancel') { b.closest('form').remove(); return; }
+      if (act === 'add') { open(box.querySelector('.bd-cnew'), null, b); return; }
+      if (act === 'edit') { open(li, c, b); return; }
+      if (act === 'cancel') { shut(b.closest('form')); return; }
       if (act === 'remove') {
         if (!(await confirmAsk(`Remove the ${c.type.toLowerCase()} of ${day(c.date)} written by ${c.by}?`, { title: 'Remove this entry?', confirmText: 'Remove', danger: true }))) return;
         try { await api(`/api/bd/agents/${d().agent.id}/contacts/${c.id}/delete`, {}); toast('Entry removed.'); redraw(); } catch (err) { toast(err.message, 'error'); }
