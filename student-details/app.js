@@ -3559,6 +3559,10 @@
       sortDir,
       filters: columnFilters,
       search: searchEl.value,
+      // Flaky tests, 11 Dec 2026: the search box is emptied and filled again below, which used to drop a selection in it. Someone who
+      // had selected the words (to type over them) when another desk's save arrived then typed after them: "Prakash" + "Hari" searched
+      // for "PrakashHari". The selection (and the caret) is put back as it was.
+      searchSel: document.activeElement === searchEl ? [searchEl.selectionStart, searchEl.selectionEnd, searchEl.selectionDirection] : null,
       rowSelectMode,
       active: activeCell ? { id: rowId(activeCell.rowIdx), col: activeCell.col } : null,
       ranges: selRanges.map((r) => ({
@@ -3582,6 +3586,7 @@
       sortDir = keep.sortDir;
       columnFilters = keep.filters;
       searchEl.value = keep.search;
+      if (keep.searchSel) { try { searchEl.setSelectionRange(...keep.searchSel); } catch (e) { /* the box cannot hold a selection */ } }
       const toCell = (c) => {
         const idx = rows.findIndex((r) => r._id === c.id);
         return idx !== -1 && columns.includes(c.col) ? { rowIdx: idx, col: c.col } : null;

@@ -367,3 +367,30 @@ test('in the browser: a double click on Mark as done leaves its window open (the
   assert.deepStrictEqual(errors, []);
   await ctx.close(); await admin.close();
 });
+
+test('in the browser: a save from another desk keeps the words selected in All Students\' search box, so typing replaces them', { timeout: 120000, skip: !playwright && 'Playwright is not installed' }, async (t) => {
+  // Flaky tests, 11 Dec 2026 (answer-84's browser test): the sheet empties and refills the search box when it takes another desk's
+  // save, which dropped the selection in it. Playwright's fill (select all, then type) then typed after the old words: "PrakashHari".
+  let browser;
+  try { browser = await launchOffline(playwright); } catch (e) { t.skip('no Chromium browser available'); return; }
+  t.after(() => browser.close());
+  const base = await startServer(t, ROWS);
+  const ctx = await browser.newContext({ baseURL: base, viewport: { width: 1366, height: 768 } });
+  assert.ok((await ctx.request.post('/api/login', { data: { username: 'owner', password: PASSWORD } })).ok());
+  const other = await browser.newContext({ baseURL: base });
+  assert.ok((await other.request.post('/api/login', { data: { username: 'chief', password: PASSWORD } })).ok());
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/students');
+  await page.locator('#body tr[data-row-idx]').first().waitFor({ timeout: 20000 });
+  await page.fill('#search', 'Focus');
+  await page.evaluate(() => { const s = document.querySelector('#search'); s.focus(); s.select(); });
+  assert.ok((await other.request.post('/api/cards/fa1/sheet', { data: { fields: { 'COURSE NAME': 'MSc Two' } } })).ok());
+  await page.waitForFunction(() => [...document.querySelectorAll('#body td[data-col="COURSE NAME"]')].some((td) => /MSc Two/.test(td.textContent)), null, { timeout: 30000 });
+  assert.deepStrictEqual(await page.evaluate(() => { const s = document.querySelector('#search'); return [document.activeElement === s, s.value, s.selectionStart, s.selectionEnd]; }), [true, 'Focus', 0, 5], 'the words still selected');
+  await page.keyboard.type('Bina');
+  assert.strictEqual(await page.inputValue('#search'), 'Bina', 'typing replaced them');
+  assert.deepStrictEqual(errors, []);
+  await ctx.close(); await other.close();
+});
