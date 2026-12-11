@@ -836,3 +836,11 @@ Code comments and test names written on the agent branch before 11 Dec 2026 say 
     question, not a refusal; a Pre-CAS Fail is still refused (for everyone). The days these teams cannot see are checked by the server with
     the student as stored. The Follow-up Team (answers 40 and 41), Business Development, agents and read-only accounts are unchanged.
     `movesEveryStage`, `statusChoices`, `checkMove` in shared/teams.js; see `test/answer-98.test.js`.
+
+## The owner's answer (11 Dec 2026, answer 100: everyone changes the intake)
+
+100. **Everyone changes a student's intake** ("everyone can change it"; widens answer 97): every account that may edit the student's
+    profile has the Intake in Edit profile: Admin and the Manager on every student, a branch on its own students, the Application Team
+    and the Mock Team on every student they may change (answer 98), the Follow-up Team on its own students (Inquiry, Defer, Hold,
+    Withdrawn). Never an agent, Business Development or a read-only account (no Edit profile). The move is answer 78's (everything kept,
+    the stage unchanged, a history line and an Activity line). `intakeRight` in portal-api.js; `test/answer-97.test.js`.
