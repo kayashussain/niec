@@ -5,7 +5,7 @@
   "description": "Student Recruit 360: the student sheet, tasks, Dashboard, Universities and the Admin-only Incentive page, one app behind a login.",
   "scripts": {
     "start": "node gateway/server.js",
-    "test": "node --test"
+    "test": "node --test --require ./test/helpers/setup.js"
   },
   "engines": {
     "node": ">=18"

@@ -2736,6 +2736,10 @@ server.headersTimeout = 15000;
 // The whole request may take up to 5 minutes, so a 10 MB agreement file still goes through on a slow connection (the headers
 // must still come within 15 seconds).
 server.requestTimeout = 5 * 60 * 1000;
+// The tests keep a connection open longer between requests (SR360_KEEP_ALIVE_MS, set by test/helpers/setup.js; flaky tests, 11 Dec
+// 2026): a test process the machine left waiting for a few seconds could send its next request on a connection this server had just
+// closed after Node's 5 idle seconds, and the request failed ("fetch failed", ECONNRESET). Unset on the live server: Node's own 5 s.
+if (Number(process.env.SR360_KEEP_ALIVE_MS) > 0) server.keepAliveTimeout = Number(process.env.SR360_KEEP_ALIVE_MS);
 
 // HOST=127.0.0.1 keeps a copy on the owner's own computer (scripts/start-local.js, scripts/local-live.js) closed to the office
 // network. Unset on the live server, which answers on every address as before.
