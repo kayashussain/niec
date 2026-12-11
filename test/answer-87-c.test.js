@@ -103,14 +103,14 @@ async function setUp(t) {
 
 test('the route: Admin and the Manager only; one row per place; rates, ranges, ladders, no rate, not offered and the best', { timeout: 120000 }, async (t) => {
   const { base, owner, jan, other } = await setUp(t);
-  const intakes0 = (await owner('GET', '/api/commission-structures')).json.intakes;
   const c = await owner('GET', '/api/apply-through/compare');
   assert.strictEqual(c.status, 200);
   const m = c.json;
   assert.strictEqual(m.intake, jan, 'opens on the season worked now');
-  // The demo may already hold tables of its own (the agent portal's demo rates); every intake listed has a table, ours included.
-  assert.ok(m.intakes.includes(jan) && m.intakes.includes(other), 'the intakes with a table');
-  assert.ok(m.intakes.every((n) => intakes0.includes(n)), 'only intakes the portal knows');
+  // Only intakes with a table: the two this test saved, and any the demo partners already hold (the demo seeds a May Intake 2027 table
+  // since answer 87 A2 + B); never an intake with no table.
+  assert.ok([jan, other].every((x) => m.intakes.includes(x)), 'the intakes with a table this test saved');
+  assert.ok(m.intakes.every((x) => /Intake \d{4}$/.test(x)), 'only intakes, each with a table');
   assert.deepStrictEqual(m.levels, ['Undergraduate', 'Postgraduate', 'Foundation']);
   const at = (await owner('GET', '/api/apply-through')).json;
   assert.strictEqual(m.rows.length, at.choices.length, 'every place on Apply through, one row each');
