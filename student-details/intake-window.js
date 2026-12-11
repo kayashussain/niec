@@ -105,7 +105,11 @@
     const alt = `(?:${months.map((m) => WORDS[m]).join('|')})`;
     const iso = `${year}-(?:${months.map((m) => String(m + 1).padStart(2, '0')).join('|')})`;
     const anywhere = new RegExp(`\\b${alt}\\.?\\s*${year}\\b|\\b${iso}\\b`, 'i');
-    const atStart = new RegExp(`^(?:${alt}\\.?\\s*${year}\\b|${iso}\\b)`, 'i');
+    // 11 Dec 2026 (the owner: "make it strong"): a partner may write a start month as "Apr-27", "May-2027", "May '27" or "2027/05"; each
+    // is read as the month of that year, so no course is lost for the way its month is written.
+    const yy = String(year).slice(2);
+    const isoAlt = `${year}[-/](?:${months.map((m) => String(m + 1).padStart(2, '0')).join('|')})`;
+    const atStart = new RegExp(`^(?:${alt}\\.?[\\s\\-/,']*(?:${year}|${yy})(?!\\d)|${isoAlt}\\b)`, 'i');
     const quarters = [...new Set(months.map((m) => Math.floor(m / 3) + 1))];
     const starts = months.map((m) => `${NAMES[m]} ${year}`); // "April 2027" ... "August 2027"
     const indexOf = (text) => {
@@ -114,8 +118,9 @@
       const i = m ? WORDS.findIndex((w) => new RegExp(`^${w}$`, 'i').test(m[1])) : -1;
       // A text that names another year is not this season ("January 2027" in the window "September 2027 and January 2028" is not
       // January 2028; the live check of answer 59, 7 Dec 2026). A month written with no year still counts.
-      const y = /\b(\d{4})\b/.exec(t);
-      if (y && Number(y[1]) !== year) return -1;
+      const y = /\b(\d{4})\b/.exec(t) || /^[a-z]+\.?[\s\-/,']+'?(\d{2})(?!\d)/i.exec(t);
+      if (y && (y[1].length === 2 ? 2000 + Number(y[1]) : Number(y[1])) !== year) return -1;
+      if (i < 0) { const iso = /^(\d{4})[-/](\d{2})\b/.exec(t); if (iso && Number(iso[1]) === year) return months.indexOf(Number(iso[2]) - 1); }
       return months.indexOf(i);
     };
     return {
@@ -213,5 +218,13 @@
     return (sheets || []).filter((s) => { const k = s ? seasonKey(s.name) : null; return k !== null && k >= key; });
   }
 
-  return { of, readParts, label, short, choices, byCode, suggested, fromSheet, seasonKey, workedSheet, openSheets, NAMES, SEASONS, TIME_ZONE };
+  // A start month as every page writes it ("Apr-27", "2027-04" or "April 2027" -> "April 2027") when it is a month of a season read;
+  // anything else as it was written (11 Dec 2026: the partners' readings are kept in one spelling, so a page finds every course).
+  function startName(text, date) {
+    const t = String(text == null ? '' : text).trim();
+    for (const p of readParts(date)) { if (p.startsWith(t)) { const n = p.nameOf(t); if (n) return n; } }
+    return t;
+  }
+
+  return { startName, of, readParts, label, short, choices, byCode, suggested, fromSheet, seasonKey, workedSheet, openSheets, NAMES, SEASONS, TIME_ZONE };
 }));

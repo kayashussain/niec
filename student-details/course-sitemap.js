@@ -171,7 +171,18 @@ function createCourseSitemaps({ dir, facts, courseLinks, fetchImpl = (...a) => f
   const missingFor = (universityId) => { const u = read().universities[universityId]; return u ? { courses: new Set((u.missing || []).map((c) => c.toLowerCase())), error: u.error || '', at: u.at } : null; };
   const lastRun = () => (read().runs || [])[0] || null;
   const due = () => { const l = lastRun(); return !running && (!l || Date.now() - Date.parse(l.at) > 4 * 86400000); };
-  return { run, due, lastRun, missingFor, moveUniversity, status: () => read(), isRunning: () => Boolean(running) };
+  // A course page that is gone (11 Dec 2026, "7 course pages need a look"): the university's sitemap is read now and the course matched
+  // again, leaving out the address that no longer works. { link, pages, error }; nothing is written here (Admin chooses the address).
+  async function findFor(u, course, exclude = '') {
+    const same = (a, b) => String(a || '').replace(/[#?].*$/, '').replace(/\/+$/, '').toLowerCase() === String(b || '').replace(/[#?].*$/, '').replace(/\/+$/, '').toLowerCase();
+    let site = { pages: [], error: '' };
+    for (const h of hostsOf(u || {})) { site = await pagesOf(h); if (site.pages.length) break; }
+    if (!hostsOf(u || {}).length) site.error = "the university's website is not known";
+    const pages = site.pages.filter((p) => COURSE_PATH.test(p) && !NOT_COURSE.test(p) && !same(p, exclude)).map((url) => ({ url, key: urlKey(url) })).filter((p) => p.key);
+    const link = pages.length ? (matchCourse(course, pages) || matchCourse(bareCourse(course), pages)) : '';
+    return { link, pages: pages.length, error: site.error };
+  }
+  return { run, due, lastRun, missingFor, moveUniversity, findFor, status: () => read(), isRunning: () => Boolean(running) };
 }
 
 module.exports = { createCourseSitemaps, matchCourse, courseKey, urlKey };

@@ -344,6 +344,22 @@ function courseList(sections, part) {
   return [...by].sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0])).map(([lvl, set]) => `## ${PROGRAMME_HEADS[lvl] || lvl}\n${[...set].map((x) => `- ${x}`).join('\n')}`).join('\n');
 }
 
+// The college's April/May intake (11 Dec 2026, the owner: "we have to go very aggressive onto the April May intake"). The sheet's
+// Intake column says which months a college takes students ("Jan/May/Sept", "Jan/June/Oct"); its course lists are for January and
+// September only. A month of April to August named there becomes an intake of the page (the year of the sheet's January, else the
+// April/May season read), with no course list and no date of its own, so Universities shows the college for April/May and says the
+// course list is not given (nothing is guessed). An intake the sheet does not name is never added.
+const MONTH_WORDS = [['April', /\bapr(il)?\b/i], ['May', /\bmay\b/i], ['June', /\bjune?\b/i], ['July', /\bjuly?\b/i], ['August', /\baug(ust)?\b/i]];
+function laterIntakes(intakeText, janName) {
+  const text = String(intakeText || '');
+  if (!text.trim()) return [];
+  const janYear = Number((/(\d{4})/.exec(janName || '') || [])[1]);
+  const season = require('./intake-window').readParts().find((p) => p.season === 'May');
+  const year = janYear || (season ? season.year : 0);
+  if (!year) return [];
+  return MONTH_WORDS.filter(([, re]) => re.test(text)).map(([m]) => ({ name: `${m} ${year}`, deadline: '', deadlines: '', courses: '' }));
+}
+
 function pageFrom(c, kit) {
   const programs = c.levels.map((L) => {
     const { name, duration } = levelName(L.level);
@@ -365,6 +381,7 @@ function pageFrom(c, kit) {
   const intakes = [
     ...(c.janName && janOpen ? [{ name: c.janName, deadline: firstDate(deadlines), deadlines: deadlines.join('\n'), courses: jan }] : []),
     ...(c.septName && sept ? [{ name: c.septName, deadline: '', deadlines: '', courses: sept }] : []),
+    ...laterIntakes(c.intake, c.janName),
   ];
   const coursesText = c.septName ? '' : sept;
   // A scholarship line about a degree only ("Masters progression: ...") is on no programme: kept in the notes, never lost.
@@ -546,4 +563,4 @@ function createNavitasToolkit({ dir, facts, sheetId = DEFAULT_SHEET_ID, fetchImp
   };
 }
 
-module.exports = { createNavitasToolkit, gridFromHtml, tabsFromHtml, readToolkit, pageFrom, syncToolkit, sameCollege, scholarshipFor, DEFAULT_SHEET_ID };
+module.exports = { laterIntakes, createNavitasToolkit, gridFromHtml, tabsFromHtml, readToolkit, pageFrom, syncToolkit, sameCollege, scholarshipFor, DEFAULT_SHEET_ID };

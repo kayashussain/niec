@@ -35,6 +35,8 @@ const IntakeWindow = require('./intake-window');
 // Version 1.3 (the owner, 2 Dec 2026): the seasons READ are the one worked on and the two after it (January, May and September 2027 from
 // 28 Nov 2026), so a university whose deadline has passed can show the next intake. Which one a page shows is decided on the page (fact-present.js liveSeason).
 const isJan = (s) => IntakeWindow.readParts().some((p) => p.startsWith(s));
+// A start month in the one spelling every page reads ("Apr-27" -> "April 2027"; 11 Dec 2026).
+const startName = (s) => IntakeWindow.startName(tidy(s));
 // Adventus filters its intakes by calendar quarter ("2027 Q1: Jan, Feb, Mar"): the quarters of the intake worked on.
 const QUARTER_MONTHS = ['Jan, Feb, Mar', 'Apr, May, Jun', 'Jul, Aug, Sep', 'Oct, Nov, Dec'];
 const adventusIntakes = (w = IntakeWindow.readParts()) => {
@@ -63,7 +65,8 @@ const finish = (levels, courses, deadlines) => {
     .map((x) => ({ level: x.level, academic: x.academic || '', english: x.english || '', tuition: x.tuition || '', scholarship: x.scholarship || '', extra: x.extra || '' }));
   return { levels: lv, courses: list, deadlines: deadlines.slice(0, 12) };
 };
-const sortStarts = (s) => String(s || '').split(/,\s*/).filter(Boolean).sort((a, b) => FULL.indexOf(a.split(' ')[0]) - FULL.indexOf(b.split(' ')[0])).join(', ');
+const monthKey = (x) => { const m = /^([A-Za-z]+)\s+(\d{4})/.exec(String(x).trim()); return m ? Number(m[2]) * 12 + FULL.indexOf(m[1]) : FULL.indexOf(String(x).split(' ')[0]); };
+const sortStarts = (s) => String(s || '').split(/,\s*/).filter(Boolean).sort((a, b) => monthKey(a) - monthKey(b)).join(', ');
 
 // ---- filling in from another partner (the owner, 20 Nov 2026) ----
 // What a counsellor needs to decide must never be missing: where the partner a university is read from does not give an entry
@@ -101,10 +104,62 @@ function fillIn(base, extra) {
     return out;
   });
   const deadlines = (base.deadlines || []).length ? base.deadlines : (extra.deadlines || []);
-  return { ...base, levels, courses, deadlines };
+  return addSeasons({ ...base, levels, courses, deadlines }, extra);
+}
+// A season the page lists no course for, filled from another partner (11 Dec 2026, the owner: "I cannot see any university for April
+// May"; answer 30: gaps filled, nothing overwritten). Route2Uni listed only January for a university whose Adventus reading had May
+// 2027 courses, and the page showed none for April/May. Where the page has no course starting in a season read (January, April/May,
+// September) and the other partner has some, the other partner's courses of that season are added: a course the page already has
+// (by its name, however each partner writes it) gains that season's start months; any other comes in with only those months. Its
+// dates for that season come with them ("May 2027: Apply by ..."), as that partner gives them. Nothing the page has is changed.
+function addSeasons(base, extra) {
+  if (!extra || !(extra.courses || []).length) return base;
+  const parts = IntakeWindow.readParts();
+  const has = (list, p) => (list || []).some((c) => String(c.start || '').split(/,\s*/).some((x) => p.startsWith(x.trim())));
+  const missing = parts.filter((p) => !has(base.courses, p) && has(extra.courses, p));
+  if (!missing.length) return base;
+  const inMissing = (x) => missing.some((p) => p.startsWith(x.trim()));
+  const courses = (base.courses || []).map((c) => ({ ...c }));
+  const byKey = new Map(courses.map((c) => [courseKey(c.name), c]));
+  (extra.courses || []).forEach((e) => {
+    const add = String(e.start || '').split(/,\s*/).filter((x) => x.trim() && inMissing(x));
+    if (!add.length) return;
+    const mine = byKey.get(courseKey(e.name));
+    if (mine) { mine.start = sortStarts([...new Set([...String(mine.start || '').split(/,\s*/).filter(Boolean), ...add])].join(', ')); return; }
+    const c = { ...e, start: sortStarts(add.join(', ')) };
+    // The other partner's date is of the first intake it lists: kept only when that intake is one of the seasons added.
+    if (c.deadline && !String(e.start || '').split(/,\s*/).slice(0, 1).some((x) => inMissing(x))) delete c.deadline;
+    courses.push(c);
+    byKey.set(courseKey(e.name), c);
+  });
+  const HEAD = /^([A-Za-z]+\.?\s+\d{4})\s*:/;
+  const headed = (l, p) => { const h = HEAD.exec(String(l).trim()); return Boolean(h && p.startsWith(h[1])); };
+  const lines = (base.deadlines || []).slice();
+  missing.forEach((p) => {
+    if (lines.some((l) => headed(l, p))) return;
+    // A line with no heading belongs to the first season read; written with its season when it comes from another partner.
+    (extra.deadlines || []).forEach((l) => {
+      if (headed(l, p)) lines.push(l);
+      else if (!HEAD.test(String(l).trim()) && p === parts[0] && !lines.length) lines.push(`${p.label}: ${l}`);
+    });
+  });
+  courses.sort((x, y) => order(x.level) - order(y.level) || x.name.localeCompare(y.name));
+  return { ...base, courses, deadlines: lines.slice(0, 12) };
 }
 
 // ---- Route2Uni (Real Dreams): one university's page, as the portal gives it ----
+// Two answers for one university (the open intake, then every intake) as one: the first answer's details, the courses and intake
+// periods of both, each once (a course by its name, level, intake and city; a period by its intake).
+function joinRoute2Uni(a, b) {
+  if (!a || typeof a !== 'object') return b && typeof b === 'object' ? b : a;
+  if (!b || typeof b !== 'object') return a;
+  const once = (list, key) => { const seen = new Set(); return list.filter((x) => { const k = key(x); if (seen.has(k)) return false; seen.add(k); return true; }); };
+  const courses = once([...(a.courses || []), ...(b.courses || [])], (c) => [c.name, c.courseLevelName, startName(c.intakeName), c.cityName || c.campusLocation || ''].map((x) => String(x || '').toLowerCase()).join('|'));
+  const intakePeriods = once([...(a.intakePeriods || []), ...(b.intakePeriods || [])], (p) => startName(p.intakeName).toLowerCase());
+  const out = { ...a, courses, intakePeriods };
+  ['entryRequirements', 'languageTests', 'englishProficiency', 'feeStructures', 'scholarships'].forEach((k) => { if (!(a[k] || []).length && (b[k] || []).length) out[k] = b[k]; });
+  return out;
+}
 const r2uLevel = (n) => ({ "Enhanced Extended Master's": 'Extended Masters', 'Doctor of Business Administration (DBA)': 'PhD', Nursing: 'Undergraduate' }[n] || (LEVELS.includes(n) ? n : levelOf(n)));
 function fromRoute2Uni(u) {
   const per = {};
@@ -118,8 +173,8 @@ function fromRoute2Uni(u) {
   // line headed by its intake when there is more than one.
   const periods = (u.intakePeriods || []).filter((i) => isJan(i.intakeName) && i.deadlineInfo);
   const deadlines = periods.flatMap((p) => tidy(p.deadlineInfo).split('\n').map((l) => l.replace(/^[•\-\s]+/, '').trim()).filter(Boolean)
-    .map((l) => (periods.length > 1 || !IntakeWindow.readParts()[0].startsWith(p.intakeName) ? `${tidy(p.intakeName)}: ${l}` : l)));
-  const courses = (u.courses || []).filter((c) => isJan(c.intakeName)).map((c) => ({ name: tidy(c.name), level: r2uLevel(c.courseLevelName), start: tidy(c.intakeName), campus: tidy(c.cityName || c.campusLocation || '') }));
+    .map((l) => (periods.length > 1 || !IntakeWindow.readParts()[0].startsWith(p.intakeName) ? `${startName(p.intakeName)}: ${l}` : l)));
+  const courses = (u.courses || []).filter((c) => isJan(c.intakeName)).map((c) => ({ name: tidy(c.name), level: r2uLevel(c.courseLevelName), start: startName(c.intakeName), campus: tidy(c.cityName || c.campusLocation || '') }));
   return finish(per, courses, deadlines);
 }
 
@@ -157,7 +212,7 @@ function fromAdventus(list) {
   const seasons = IntakeWindow.readParts();
   const closes = seasons.map((p, k) => ({ p, k, close: mode(rows.map(({ iks }) => (iks.find((i) => p.startsWith(i.name)) || {}).application_close).filter(Boolean)) })).filter((x) => x.close);
   const deadlines = closes.map(({ p, k, close }) => `${k === 0 && closes.length === 1 ? '' : p.label + ': '}Apply by ${day(close)} (most courses)`);
-  const courses = rows.map(({ c, lvl, ik, iks }) => ({ name: tidy(c.course_name), level: lvl, start: sortStarts([...new Set(iks.map((i) => month(i.term_start) || tidy(String(i.name || '').replace(/ - .*$/, ''))))].join(', ')), deadline: day(ik.application_close), fee: c.cost_amount ? `${money(c.cost_amount, c.course_cost_currency)} a ${c.course_cost_unit || 'year'}` : '', duration: c.course_duration ? `${c.course_duration} ${c.course_duration_unit}` : '', campus: tidy((c.campuses || []).map((x) => x.name).join(', ')),
+  const courses = rows.map(({ c, lvl, ik, iks }) => ({ name: tidy(c.course_name), level: lvl, start: sortStarts([...new Set(iks.map((i) => month(i.term_start) || startName(String(i.name || '').replace(/ - .*$/, ''))))].join(', ')), deadline: day(ik.application_close), fee: c.cost_amount ? `${money(c.cost_amount, c.course_cost_currency)} a ${c.course_cost_unit || 'year'}` : '', duration: c.course_duration ? `${c.course_duration} ${c.course_duration_unit}` : '', campus: tidy((c.campuses || []).map((x) => x.name).join(', ')),
     scholarship: tidy(typeof c.scholarship === 'string' ? strip(c.scholarship) : ''), english: advEnglish(c.entry_requirement), academic: advAcademic(c.entry_requirement) }));
   return finish(per, courses, deadlines);
 }
@@ -183,10 +238,20 @@ async function route2uniSession(fetchImpl, user, pass) {
   // Taken (200) but with neither a token nor a session cookie: the sign-in changed again; the login on the card is not the cause.
   if (!token && !jar) throw Object.assign(new Error('Route2Uni took the login but gave no session (its sign-in has changed).'), { pageChanged: true });
   const headers = { Accept: 'application/json', 'User-Agent': UA, ...(token ? { Authorization: `${j.type || 'Bearer'} ${token}` } : {}), ...(jar ? { Cookie: jar } : {}) };
+  // 11 Dec 2026 (the owner: "I cannot see any university for April May"): `activeIntake=true` gives the intake Route2Uni has open now
+  // only (January 2027: every Real Dreams page had January courses and nothing else). The university is read as before, then once more
+  // with every intake (`activeIntake=false`); the courses and dates of both are put together, each once. When the second answer fails
+  // or adds nothing, the reading is exactly what it was.
   return async (id) => {
     const res = await fetchImpl(`https://portal.route2unigroup.com/api/universities/${id}?activeIntake=true`, { headers });
     if (!res.ok) throw new Error(`Route2Uni answered ${res.status}`);
-    return (await res.json()).data;
+    const first = (await res.json()).data;
+    let more = null;
+    try {
+      const r2 = await fetchImpl(`https://portal.route2unigroup.com/api/universities/${id}?activeIntake=false`, { headers });
+      if (r2.ok) more = (await r2.json()).data;
+    } catch (e) { /* the active intake alone, as before */ }
+    return joinRoute2Uni(first, more);
   };
 }
 // Adventus signs in with its own form; the session is kept in a small cookie jar (only the app.adventus.io cookies: the same login
@@ -391,4 +456,4 @@ function createPartnerRefresh({ dir, facts, b2b, record = () => {}, onRun = () =
   return { run, due, tick, interrupted, isRunning: () => Boolean(running), enabled: () => enabled, lastRun: () => (read().runs || [])[0] || null, lastGood: () => (((read().runs || []).find((r) => r.ok)) || {}).at || '' };
 }
 
-module.exports = { adventusIntakes, createPartnerRefresh, fromRoute2Uni, fromAdventus, thursdayDue, levelOf, fillIn, courseKey };
+module.exports = { adventusIntakes, createPartnerRefresh, fromRoute2Uni, fromAdventus, thursdayDue, levelOf, fillIn, addSeasons, joinRoute2Uni, courseKey, sortStarts };

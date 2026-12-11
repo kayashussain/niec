@@ -2472,7 +2472,42 @@ const handle = async (req, res) => {
       // A reading already going (the Thursday one) is not started twice; the window says so and shows that reading's result.
       if (partnerRefresh.isRunning()) return sendJSON(res, 202, { started: false, alreadyRunning: true });
       partnerRefresh.run('admin').catch(() => {});
+      // Read now (11 Dec 2026): who started it is written in Activity; the reading writes its own result there when it ends.
+      try { activity.record(req, req.user, 'Edited universities', { app: 'Thursday refresh', changes: ['Started the partner reading now (Real Dreams through Route2Uni, and Adventus), with the logins on their B2B cards'] }); } catch (e) { /* the reading goes on */ }
       return sendJSON(res, 202, { started: true });
+    }
+    // A course page that is gone or no longer matches (11 Dec 2026, "7 course pages need a look"): Admin's "Find the new page" reads the
+    // university's sitemap now and offers the address found (nothing is written); "Use this address" (asked first) keeps it for the
+    // course, the warning goes and the page is checked again in the next round. Activity records it.
+    if (urlPath === '/api/course-watch/find' && req.method === 'POST') {
+      if (!hasAdminRights(req.user)) return sendJSON(res, 403, { error: 'Only Admin looks for a new course page.' });
+      let body;
+      try { body = await readJSONBody(req, 4 * 1024); } catch (e) { return sendJSON(res, e.statusCode || 400, { error: e.message }); }
+      const key = String((body && body.key) || '');
+      const w = courseWatch.warnings().find((x) => x.key === key);
+      if (!w) return sendJSON(res, 404, { error: 'That warning is not there any more.' });
+      const u = facts.get(key.split('|')[0]);
+      if (!u) return sendJSON(res, 404, { error: 'That university is not in Universities any more.' });
+      let found;
+      try { found = await courseSitemaps.findFor(u, w.course, w.link); } catch (e) { found = { link: '', error: e.message }; }
+      return sendJSON(res, 200, { key, course: w.course, old: w.link || '', link: found.link || '', pages: found.pages || 0, error: found.link ? '' : (found.error ? `The sitemap could not be read (${found.error}).` : `No page for this course was found among the ${found.pages || 0} course pages of the university's sitemap.`) });
+    }
+    if (urlPath === '/api/course-watch/relink' && req.method === 'POST') {
+      if (!hasAdminRights(req.user)) return sendJSON(res, 403, { error: 'Only Admin changes a course page.' });
+      let body;
+      try { body = await readJSONBody(req, 4 * 1024); } catch (e) { return sendJSON(res, e.statusCode || 400, { error: e.message }); }
+      const key = String((body && body.key) || ''); const link = String((body && body.link) || '').trim();
+      if (body.confirmed !== true) return sendJSON(res, 400, { error: 'Confirm the new address first.' });
+      const w = courseWatch.warnings().find((x) => x.key === key);
+      if (!w) return sendJSON(res, 404, { error: 'That warning is not there any more.' });
+      const uid = key.split('|')[0];
+      const u = facts.get(uid);
+      const { hostsOf, onHosts } = require('./university-websites');
+      if (!u || !/^https?:\/\/[^\s<>"']+$/i.test(link) || (hostsOf(u).length && !onHosts(link, hostsOf(u)))) return sendJSON(res, 400, { error: "The address must be a page of the university's own website." });
+      courseLinks.remember(uid, w.course, link);
+      courseWatch.relink(key, link);
+      try { activity.record(req, req.user, 'Edited universities', { app: 'Course pages', changes: [`${w.university}, ${w.course}: course page changed from ${w.link || 'none'} to ${link}`] }); } catch (e) { /* the link is kept */ }
+      return sendJSON(res, 200, { ok: true, link });
     }
     // A partner's own page in Partners (answer 72, 10 Dec 2026): logo, Website, About, Campuses or offices, Current intakes and the
     // agreements, for Admin and the Manager only (partner-profile.js). Read only: nothing is written here.

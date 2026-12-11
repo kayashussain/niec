@@ -23,6 +23,29 @@
   let me = {};
   let courseData = null;
   let watch = { warnings: [], admin: false };
+  // "Find the new page" (11 Dec 2026, "7 course pages need a look"): for a course page that is gone or no longer about the course, Admin
+  // asks the server to read the university's sitemap now. An address found is shown with "Use this address" (asked first); it is then
+  // kept for the course and the warning goes. Nothing is written without that press.
+  function findNewButton(w, done) {
+    const b = el('button', 'p-link no-print', 'Find the new page');
+    b.type = 'button';
+    b.title = "Reads the university's own sitemap now for this course's page";
+    b.addEventListener('click', async () => {
+      b.disabled = true; const was = b.textContent; b.textContent = 'Looking…';
+      let a = null;
+      try { const r = await fetch('/api/course-watch/find', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key: w.key }) }); a = await r.json().catch(() => null); if (!r.ok) throw new Error((a && a.error) || 'The server did not answer. Try again in a moment.'); } catch (e) { b.disabled = false; b.textContent = was; window.NiecUI.toast(e.message, { type: 'error' }); return; }
+      b.disabled = false; b.textContent = was;
+      if (!a.link) { window.NiecUI.toast(a.error || 'No new page was found for this course.', { type: 'error' }); return; }
+      const ok = await window.NiecUI.confirm(`Use ${a.link} as the page of ${w.course}? It was found in the university's own sitemap${a.old ? `; the old address (${a.old}) no longer works` : ''}. Open it first to check it is the right course.`, { title: 'Use the new course page?', confirmText: 'Use this address' });
+      if (!ok) return;
+      let saved = false;
+      try { saved = (await fetch('/api/course-watch/relink', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key: w.key, link: a.link, confirmed: true }) })).ok; } catch (e) { /* offline */ }
+      if (!saved) { window.NiecUI.toast('The new address could not be kept: the server did not answer. Try again in a moment.', { type: 'error' }); return; }
+      window.NiecUI.toast('The new course page is kept.');
+      done(a.link);
+    });
+    return b;
+  }
   // Which partner this university is applied through (Apply through, the owner, 20 Nov 2026): only Admin and the Application Team
   // are told; for everyone else the server answers 403 and nothing is shown.
   let applyVia = null;
@@ -229,6 +252,7 @@
               ok.type = 'button';
               ok.addEventListener('click', async () => { let done = false; try { done = (await fetch('/api/course-watch/confirm', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key: w.key }) })).ok; } catch (e) { /* offline */ } if (!done) { window.NiecUI.toast('The course could not be marked as checked: the server did not answer. Try again in a moment.', { type: 'error' }); return; } watch.warnings = watch.warnings.filter((x) => x !== w); render(); });
               li.append(ok);
+              if (w.status !== 'changed') li.append(findNewButton(w, () => { watch.warnings = watch.warnings.filter((x) => x !== w); location.reload(); }));
             }
           }
           const intake = c.intakes[0] || (view.intakeNames.length === 1 ? view.intakeNames[0] : '');
@@ -868,6 +892,7 @@
           ok.type = 'button';
           ok.addEventListener('click', async () => { let done = false; try { done = (await fetch('/api/course-watch/confirm', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key: w.key }) })).ok; } catch (e) { /* offline */ } if (!done) { window.NiecUI.toast('The course could not be marked as checked: the server did not answer. Try again in a moment.', { type: 'error' }); return; } watch.warnings = watch.warnings.filter((x) => x !== w); render(); });
           (r.querySelector('.cr-sub') || r.querySelector('.cr-words')).append(ok);
+          if (w.status !== 'changed') (r.querySelector('.cr-sub') || r.querySelector('.cr-words')).append(findNewButton(w, () => { watch.warnings = watch.warnings.filter((x) => x !== w); location.reload(); }));
         }
         rows.push(r);
         return r;

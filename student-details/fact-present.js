@@ -605,6 +605,11 @@
       .map((m) => Date.UTC(+m[2], MONTHS.indexOf(m[1].toLowerCase()), 1));
     if (!starts.length) return c.deadline;
     const t = due.date.getTime();
+    // 11 Dec 2026: a course that starts in January and in April showed January's date ("3 Nov 2026", closed) on the April/May page. A
+    // date no later than 40 days after an earlier start of the same course is that earlier intake's: the row shows the season's own.
+    const earlier = String(c.start).split(/,\s*/).map((x) => /^([a-z]+)\s+(\d{4})$/i.exec(x.trim())).filter((m) => m && MONTHS.includes(m[1].toLowerCase()))
+      .map((m) => Date.UTC(+m[2], MONTHS.indexOf(m[1].toLowerCase()), 1)).filter((d) => d < Math.min(...starts));
+    if (earlier.some((d) => t <= d + 40 * 86400000)) return '';
     return t < Math.min(...starts) - 305 * 86400000 || t > Math.max(...starts) + 40 * 86400000 ? '' : c.deadline;
   }
   const withSeasonDeadline = (courses, parts) => courses.map((c) => { const d = deadlineFor(c, parts); return d === (c.deadline || '') ? c : { ...c, deadline: d }; });

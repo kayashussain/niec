@@ -122,7 +122,11 @@
   const awayOf = (u) => { const c = campusesOf(u); return S.here && c.length ? Math.min(...c.map((t) => Places.miles(S.here, t))) : null; };
   const anyOf = (picked, f) => !picked.length || picked.some(f);
   // A university with no course for the intake chosen is left out until "Show them" (a search by its name still finds it).
-  const hasCourses = (u) => !season || u.courseCount > 0 || Boolean(query && u.nameHit);
+  // 11 Dec 2026 (the owner: "I cannot see any university for April May"): a university whose own page names a start month of the intake
+  // (BPP "April 2027", a Navitas college "May 2027") is an option for it even when no course list was read: it is shown, after the
+  // universities with courses, and its card says the course list is not given.
+  const namesIntake = (u) => Boolean(season && !(u.courseCount > 0) && (u.intakes || []).length);
+  const hasCourses = (u) => !season || u.courseCount > 0 || namesIntake(u) || Boolean(query && u.nameHit);
   // A course search (the owner, 5 Dec 2026: Postgraduate and "engineering" listed a Foundation course): the level, subject, study mode
   // and start month are each course's own (the server says them in `f`), and a university is shown when one of its courses meets every
   // filter chosen; only those courses are listed. Without a search the university's own levels, subjects, modes and months count.
@@ -191,7 +195,7 @@
   const order = () => (S.sort === 'match' ? (query ? 'match' : 'deadline') : (query && !S.sortPicked && S.sort === 'deadline' ? 'match' : S.sort));
   function shown() {
     const out = list.filter(passes('')).map((u) => (inSearch(u) ? { ...u, courses: u.courses.filter((co) => courseOk('')(u, co)) } : u));
-    const byDeadline = (a, b) => (a.next ? a.next.days : 1e6) - (b.next ? b.next.days : 1e6) || a.name.localeCompare(b.name);
+    const byDeadline = (a, b) => (a.next ? a.next.days : 1e6) - (b.next ? b.next.days : 1e6) || (namesIntake(a) - namesIntake(b)) || a.name.localeCompare(b.name);
     const by = order();
     if (by === 'near' && S.here) return out.sort((a, b) => (awayOf(a) ?? 1e6) - (awayOf(b) ?? 1e6) || byDeadline(a, b));
     if (by === 'az') return out.sort((a, b) => a.name.localeCompare(b.name));
@@ -463,7 +467,8 @@
       const t = el('span', 'us-by');
       t.append('Apply by ', el('b', '', u.next.when));
       n.append(t, el('span', `us-days ${urgency(u.next.days)}`.trim(), left(u.next.days)));
-    } else n.append(el('span', 'us-none', u.closed ? `Applications closed${season ? ` for ${season.title}` : ''}` : 'No open deadline'));
+      // 11 Dec 2026: a place with no deadline given is open (the owner: "courses with no deadline shown as open"), not "No open deadline".
+    } else n.append(el('span', u.closed ? 'us-none' : 'us-none is-open', u.closed ? `Applications closed${season ? ` for ${season.title}` : ''}` : 'Open · no deadline given'));
     return n;
   }
   const firstName = (name) => String(name || '').split(/\s+/)[0] || 'the student';
@@ -507,7 +512,8 @@
     body.append(mono(u), el('h2', 'us-name', u.name));
     const where = (campusesOf(u)[0] || {}).name;
     body.append(el('div', 'us-meta', [u.city || u.profileCity || where || 'Place not given', u.courseCount ? `${u.courseCount} course${u.courseCount === 1 ? '' : 's'}` : ''].filter(Boolean).join(' · ')));
-    if (season && !u.courseCount) body.append(el('div', 'us-meta us-nocourse', `No courses listed for ${season.title} yet`));
+    if (namesIntake(u)) body.append(el('div', 'us-meta us-nocourse', `Starts ${u.intakes.join(' and ')} · course list not given: see the university's website`));
+    else if (season && !u.courseCount) body.append(el('div', 'us-meta us-nocourse', `No courses listed for ${season.title} yet`));
     else if (u.intakes && u.intakes.length) body.append(el('div', 'us-meta', 'Starts ' + u.intakes.join(' and ')));
     const t = tags(u);
     if (t) body.append(t);

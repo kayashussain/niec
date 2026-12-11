@@ -119,7 +119,8 @@ test('each UK college gets its own university page, the closed and non-UK ones n
   // Version 1.6 (D1): a college's degrees are headed by the programme they are reached through (its Bachelor list does not say IFP or
   // IY1; its Masters list is reached through the Pre-Masters). A September column without a year stays the page's general list.
   assert.match(t.courses, /## IFP or IY1\n- BSc \(Hons\) Made-up Studies\n- BA \(Hons\) Pretend Business\n## Pre-Masters\n- MSc Sample Science/);
-  assert.strictEqual(t.intakes.length, 1);
+  // 11 Dec 2026: the sheet's Intake column names May too, so the college has its April/May intake (no course list, no date guessed).
+  assert.deepStrictEqual(t.intakes.map((i) => [i.name, i.courses]).slice(1), [['May 2027', '']]);
   assert.strictEqual(t.intakes[0].name, 'January 2027');
   assert.strictEqual(t.intakes[0].deadline, '20th Nov 2026');
   assert.match(t.intakes[0].deadlines, /CAS deadline: 1st Dec/);
