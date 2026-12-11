@@ -114,9 +114,10 @@
           if (!note) return;
           note.classList.toggle('is-closed', x.closedEverywhere);
           note.classList.toggle('is-none', !x.universities);
-          note.textContent = !x.universities ? 'No courses listed yet'
+          const more = x.named ? ` · ${x.named} more take${x.named === 1 ? 's' : ''} students (no course list)` : '';
+          note.textContent = (!x.universities ? 'No courses listed yet'
             : x.closedEverywhere ? 'Closed everywhere'
-              : `${x.universities} ${x.universities === 1 ? 'university' : 'universities'} with courses${x.open < x.universities ? `, ${x.open} still open` : ', all open'}`;
+              : `${x.universities} ${x.universities === 1 ? 'university' : 'universities'} with courses${x.open < x.universities ? `, ${x.open} still open` : ', all open'}`) + more;
           const tile = note.closest('.ic-tile');
           if (tile) tile.setAttribute('aria-label', tileName(tile));
         });

@@ -204,6 +204,16 @@ function createCourseWatch({ dir, getIndex, facts, finder, courseLinks, fetchFn 
       const all = Object.values(d.checks);
       return { lastRun: d.lastRun, checked: all.length, active: all.filter((c) => c.status === 'active').length, noLink: all.filter((c) => c.status === 'nolink').length, warnings: all.filter((c) => WARN.has(c.status) && !c.confirmed && stillChanged(c, new Date(now()))).length };
     },
+    // Admin chose a new address for a course whose page is gone (11 Dec 2026): the check keeps the new address and is looked at again
+    // in the next round (its warning goes; the old address and what was found are kept in `was`).
+    relink(key, link) {
+      const d = read();
+      const c = d.checks[key];
+      if (!c || !/^https?:\/\/[^\s<>"']+$/i.test(String(link || ''))) return false;
+      d.checks[key] = { university: c.university, course: c.course, link: String(link).slice(0, 500), status: 'relinked', confirmed: false, checkedAt: new Date(0).toISOString(), note: '', was: { link: c.link || '', status: c.status, note: c.note || '', at: c.checkedAt || '' } };
+      write(d);
+      return true;
+    },
     // A person has looked at the warning and accepted what the page says now.
     confirm(key) {
       const d = read();

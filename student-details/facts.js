@@ -174,7 +174,7 @@ function cleanProfile(p) {
       academic: t(L && L.academic, 2000), english: t(L && L.english, 2000), tuition: t(L && L.tuition, 1000), scholarship: t(L && L.scholarship, 1000), extra: t(L && L.extra, 1000),
     })),
     courses: (Array.isArray(p.courses) ? p.courses : []).slice(0, 1200).map((c) => ({
-      name: t(c && c.name, 300), level: LEVEL_ORDER.includes(c && c.level) ? c.level : 'Other courses', start: fullStarts(t(c && c.start, 80)), deadline: t(c && c.deadline, 40),
+      name: t(c && c.name, 300), level: LEVEL_ORDER.includes(c && c.level) ? c.level : 'Other courses', start: fullStarts(t(c && c.start, 240)), /* every start month of three seasons (80 cut a course's later months, 11 Dec 2026) */ deadline: t(c && c.deadline, 40),
       fee: t(c && c.fee, 80), duration: t(c && c.duration, 60), campus: t(c && c.campus, 200),
       // the course's own scholarship and requirements, when a partner gives them course by course
       scholarship: t(c && c.scholarship, 600), english: t(c && c.english, 600), academic: t(c && c.academic, 600),
@@ -652,9 +652,13 @@ function createFacts(dir, { now = () => new Date() } = {}) {
     // courses for it, how many of those are still open, and whether it is closed everywhere. One request, from the lists kept above.
     intakes() {
       return IntakeWindow.choices().map((season) => {
-        const list = this.list('', season).filter((u) => u.courseCount > 0);
+        const all = this.list('', season);
+        const list = all.filter((u) => u.courseCount > 0);
         const open = list.filter((u) => !u.closed).length;
-        return { code: season.code, label: season.label, title: season.title, range: season.range, universities: list.length, open, closedEverywhere: list.length > 0 && open === 0 };
+        // 11 Dec 2026: the universities whose own page names a start month of this intake but lists no course for it (shown on the page
+        // with "course list not given"), counted apart so the tile's number stays "with courses".
+        const named = all.filter((u) => !(u.courseCount > 0) && (u.intakes || []).length).length;
+        return { code: season.code, label: season.label, title: season.title, range: season.range, universities: list.length, open, named, closedEverywhere: list.length > 0 && open === 0 };
       });
     },
     // Pages saved before the overview and fees table existed come back with those empty.

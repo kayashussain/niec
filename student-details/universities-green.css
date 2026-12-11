@@ -658,3 +658,8 @@ html[data-theme="dark"] #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .up-ic-lang::
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .sl-tray-next { flex: none !important; display: inline-flex !important; align-items: center !important; min-height: 36px !important; max-width: 320px !important; padding: 6px 14px !important; border-radius: 10px !important; background: #14532d !important; color: #fff !important; font-size: 13.5px !important; font-weight: 600 !important; line-height: 1.3 !important; text-decoration: none !important; }
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .sl-tray-next:hover { background: #166534 !important; }
 #uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .sl-tray-next:focus-visible { outline: 2px solid #14532d !important; outline-offset: 2px !important; }
+
+/* 11 Dec 2026 (the April/May intake): a place with no deadline given is open, in the canvas green; the quiet "Data readings" line
+   (Admin, all fine) is grey. */
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .us-none.is-open { background: var(--uv-green-s) !important; color: var(--uv-green-t) !important; }
+#uvBody#uvBody#uvBody#uvBody#uvBody#uvBody .rd-line.is-quiet { color: var(--uv-muted) !important; font-weight: 400 !important; }
