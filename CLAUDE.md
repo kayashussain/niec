@@ -685,3 +685,17 @@ works), `niec-release` (merge, test, upload, check), `niec-live-check` (live, re
        task to sort it out goes to Admin while Business Development is off, then to Business Development.
     3. **The agent sees no Payment, CAS or Visa tab** on the card: only the steps (Payment made, CAS issued, Visa received), never
        their dates, amounts or details.
+
+## The owner's answers (11 Dec 2026, answer 87: the agent and the Mock Team's bookings)
+
+87. **Three decisions on an agent's student and the mock** (the owner, 11 Dec 2026).
+    1. **The agent sees its student's mock booking on the card's Mock tab:** the day, the time and with whom (the Mock Team person), as
+       the booking saved them, and its state when the Mock Team (or the student) cancels it or the student moves it to another time
+       ("Cancelled by the Mock Team", "Cancelled by the student", "Moved to another time"; a mock answered reads Held or Did not join).
+       Read only. Never the Mock Team's feedback, the result (Ready / Needs another mock) or who answered it. The server sends it only
+       for the agent's own students (`forAgentRow` in mock-team-api.js, `mockInfo` in agent-shared.js cardAnswer, A.ownRow): another
+       agent, and a member of another agency, get nothing; NIEC's teams read the bookings as before. Nothing stored changes shape.
+    2. **The agent's Dashboard counts a mock, and the final interview after it, only when a mock is saved** (its day come and its
+       feedback written, or a Mock 5 to 7 on the card; decision 2), never because a payment, a CAS or a later step is saved. Branches
+       keep their count (`branchInsights(..., { agent: true })`, `reachedOf` in branch-insights.js).
+    3. **Tasks stay closed by hand** (decision 3): no change. See `test/round14.test.js`.

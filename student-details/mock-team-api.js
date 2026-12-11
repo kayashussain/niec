@@ -625,10 +625,36 @@ function createMockTeamApi({ bookings, guidelines, portal, cards, facts, account
   const forRow = (rowId) => { const all = bookings.all().bookings; const nums = renumber(all); return all.filter((b) => b.rowId === rowId && b.status !== 'cancelled')
     .sort((a, b) => `${a.day} ${a.time}`.localeCompare(`${b.day} ${b.time}`))
     .map((b) => ({ mock: nums.get(b.id) || Number(b.mock) || 0, day: text(b.day), time: text(b.time), minutes: Number(b.minutes) || 0, by: text(bookings.person(b.owner).shown), answer: b.answer ? { joined: Boolean(b.answer.joined), result: text(b.answer.result), by: text(b.answer.by) } : null })); };
+  // An agent's own student's bookings (the owner, 11 Dec 2026, answer 87.1): the day, the time, how long and with whom, as the booking saved
+  // them, and its state (booked, held, did not join, cancelled by the Mock Team or the student, moved to another time). Never the
+  // feedback, the result or who answered it. Bookings tied to the student's row, and those not tied yet that were made with the
+  // student's own email (a student booked before reaching Mock Stage is tied later, as Bookings does). The caller sends it only for
+  // the agent's own student (agent-shared.js cardAnswer, A.ownRow). The newest 12, by their day and time.
+  const forAgentRow = (row) => {
+    if (!row || !row._id) return [];
+    const mail = text(row.EMAIL).toLowerCase();
+    const all = bookings.all().bookings;
+    const nums = renumber(all);
+    const state = (b) => {
+      if (b.status === 'cancelled') {
+        const by = text(b.cancelledBy);
+        if (/\(moved to another time\)$/.test(by)) return 'moved';
+        if (/\(the student\)$/.test(by)) return 'cancelled-student';
+        return 'cancelled-team';
+      }
+      if (b.answer) return b.answer.joined ? 'held' : 'missed';
+      return 'booked';
+    };
+    return all.filter((b) => b.rowId === row._id || (!b.rowId && mail && text(b.email).toLowerCase() === mail))
+      .sort((a, b) => `${b.day} ${b.time}`.localeCompare(`${a.day} ${a.time}`)).slice(0, 12)
+      .map((b) => ({ mock: b.status === 'cancelled' ? 0 : (nums.get(b.id) || Number(b.mock) || 0), day: text(b.day), time: text(b.time), minutes: Number(b.minutes) || 0,
+        dayLabel: bookings.niceDay(b.day), timeLabel: bookings.niceTime(b.time), by: text(bookings.person(b.owner).shown) || 'The Mock Team', state: state(b),
+        ...(b.status === 'cancelled' && b.cancelledAt ? { changedAt: text(b.cancelledAt).slice(0, 10) } : {}) }));
+  };
   // The booking links that are open (answer 76.4: an agent books its student's mock on one of them, as a student would): the link name
   // and the name students see, nothing else.
   const openLinks = () => Object.entries(bookings.all().people || {}).filter(([id]) => bookings.ownerBySlug((bookings.person(id) || {}).slug) === id).map(([id]) => ({ slug: bookings.person(id).slug, with: bookings.person(id).shown || 'The Mock Team' }));
-  return { openLinks, handle, handlePublic, tick, matchStudent, pageFor, unanswered, comingRows, openRows, nextBooked, forRow, answerFromTask, askAllFeedback, bookingOf, feedbackTaskOf };
+  return { openLinks, handle, handlePublic, tick, matchStudent, pageFor, unanswered, comingRows, openRows, nextBooked, forRow, forAgentRow, answerFromTask, askAllFeedback, bookingOf, feedbackTaskOf };
 }
 
 module.exports = { createMockTeamApi, bookingsAccess, guidelinesAccess };

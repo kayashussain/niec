@@ -753,7 +753,11 @@
     const todayIso = (data && data.today) || today();
     const inMock = String((data.student && data.student.stage) || '') === 'Mock Stage';
     // The booking of each mock (its time, who takes it, the answer after it) comes from Bookings, read only.
-    const info = Array.isArray(data.mockInfo) ? data.mockInfo : [];
+    const allInfo = Array.isArray(data.mockInfo) ? data.mockInfo : [];
+    // An agent (answer 87.1): its student's bookings come with their state; a cancelled or moved one is never taken for a mock's line.
+    const asAgent = Boolean(data.can && data.can.agent);
+    const gone = (x) => ['cancelled-team', 'cancelled-student', 'moved'].includes(x.state);
+    const info = allInfo.filter((x) => !gone(x));
     const rows = [1, 2, 3, 4].map((n) => {
       const d0 = isoDay(r[`MOCK SCHEDULE ${n}`]);
       const b = info.find((x) => x.mock === n) || (d0 ? info.find((x) => x.day === d0 && !x.mock) : null) || null;
@@ -785,13 +789,23 @@
     };
     rows.forEach((m) => {
       let chip = ['Not yet', ''];
+      const ans = m.b && m.b.state;
       if (m.fb) chip = ['Done', 'is-done'];
+      // An agent is never sent the feedback (Teams.AGENT_HIDDEN): a mock the Mock Team recorded (its day on the student, or the booking
+      // answered as joined) reads Held; one the student did not join says so; a booking whose time has passed waits for the Mock Team.
+      else if (asAgent && ans === 'missed') chip = ['Did not join', 'is-late'];
+      else if (asAgent && m.d && m.d <= todayIso && (ans === 'held' || m.raw)) chip = ['Held', 'is-done'];
+      else if (asAgent && m.d && m.d <= todayIso) chip = ['Booked', 'is-booked'];
       else if (m.d && m.d <= todayIso) chip = ['Held, feedback not written', 'is-late'];
       else if (m.d) chip = ['Booked', 'is-booked'];
       else if (m.raw) chip = ['Day noted', ''];
       else if (inMock && nextOpen && nextOpen.n === m.n) chip = ['Not booked', 'is-late'];
       const bits = [];
-      if (m.b) {
+      if (m.b && asAgent) {
+        // The agent reads with whom and how long, as the booking saved them; never the result or who answered it.
+        bits.push(`With ${m.b.by || 'the Mock Team'}${m.b.minutes ? ` (${m.b.minutes} minutes)` : ''}`);
+        if (ans === 'booked' && m.d && m.d <= todayIso) bits.push('The Mock Team records it after the mock');
+      } else if (m.b) {
         const a = m.b.answer;
         if (a && a.joined === false) bits.push('Did not join');
         else if (a) { if (a.by || m.b.by) bits.push(`Taken by ${a.by || m.b.by}`); if (/^ready/i.test(a.result)) bits.push('Ready for the final interview'); else if (/^again/i.test(a.result)) bits.push('Needs another mock'); }
@@ -801,6 +815,31 @@
     });
     // Mock 5, 6 and 7 (the owner, 26 Nov 2026): kept on the card, not on All Students; each shows its day and what was written.
     ((data.card && data.card.extraMocks) || []).forEach((m) => mockLine(m.n, ['Done', 'is-done'], m.day ? day(m.day) : '', m.feedback, m.by ? [`Taken by ${m.by}`] : []));
+    // An agent (answer 87.1), read only: a booking not on a mock's line yet, then each booking the Mock Team or the student cancelled, or
+    // moved to another time, in its own line, newest first, so the agent knows the mock it booked is no longer on.
+    if (asAgent) {
+      // A booking not tied to a mock line yet (made before the student reached Mock Stage) is shown as it was saved.
+      allInfo.filter((x) => !gone(x) && !rows.some((m) => m.b === x)).forEach((x) => {
+        const row = el('div', 'nc-row lg-mock-item is-booked');
+        row.append(el('dt', 'nc-k', 'Booking'));
+        const body = el('dd', 'nc-v nc-wrap');
+        const words = x.state === 'held' ? 'Held' : x.state === 'missed' ? 'Did not join' : 'Booked';
+        body.append(el('div', `nc-mock-state${x.state === 'held' ? ' is-good' : x.state === 'missed' ? ' is-warn' : ''}`, `${words} ${x.day ? day(x.day) : ''}${x.time ? `, ${time12(x.time)}` : ''}`));
+        body.append(el('div', 'nc-mock-who', `With ${x.by || 'the Mock Team'}${x.minutes ? ` (${x.minutes} minutes)` : ''}`));
+        row.append(body);
+        list.append(row);
+      });
+      const STATE = { 'cancelled-team': 'Cancelled by the Mock Team', 'cancelled-student': 'Cancelled by the student', moved: 'Moved to another time' };
+      allInfo.filter(gone).forEach((x) => {
+        const row = el('div', 'nc-row lg-mock-item is-changed');
+        row.append(el('dt', 'nc-k', 'Booking'));
+        const body = el('dd', 'nc-v nc-wrap');
+        body.append(el('div', 'nc-mock-state is-none', `${STATE[x.state]}: ${x.day ? day(x.day) : ''}${x.time ? `, ${time12(x.time)}` : ''}`));
+        body.append(el('div', 'nc-mock-who', `With ${x.by || 'the Mock Team'}${x.changedAt ? `, changed ${day(x.changedAt)}` : ''}`));
+        row.append(body);
+        list.append(row);
+      });
+    }
     const pre = String(r['PRE CAS INTERVIEW'] || '').trim();
     const pciFailed = String((data.student && data.student.stage) || '') === 'PCI Failed';
     const preRow = el('div', 'nc-row lg-mock-pre');

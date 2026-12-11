@@ -1796,7 +1796,7 @@ const agentPortal = require('./agent-portal').createAgentPortal({
 // Answer 81 (10 Dec 2026, agent-sic.js): the agent's outcomes and applications, its earnings and payment requests, Payments to the agent
 // on Partners > Agents. The student sign-up link of answer 81 is removed (answer 82: no student access).
 // Answer 84 (10 Dec 2026, agent-shared.js): the portal's own Today, Dashboard and student card answered for an agent's login.
-const agentShared = require('./agent-shared').createAgentShared({ agentPortal, portal, cards, activity, b2b, studentFiles, facts, getWorkbook: () => current });
+const agentShared = require('./agent-shared').createAgentShared({ agentPortal, portal, cards, activity, b2b, studentFiles, facts, mockTeam: () => portalBookings, getWorkbook: () => current });
 const agentSic = require('./agent-sic').createAgentSic({ agents, activity, portal, cards, agentPortal, dataDir: DATA_DIR });
 // Proposed answer 85 (10 to 11 Dec 2026, bd-api.js): Business Development's tools (health list, attention lines, onboarding, contact log).
 const bdApi = require('./bd-api').createBdApi({ accounts, agents, portal, cards, getWorkbook: () => current, agentPortal, requests: agentRequests, activity, dataDir: DATA_DIR, waitingOn: (card) => agentShared.waitingOnYou(card) });

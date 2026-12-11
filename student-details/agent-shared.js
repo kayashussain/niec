@@ -51,7 +51,7 @@ const ENDED_WORDS = {
   'Visa Issued': 'The visa is received: nothing more to ask for this student.',
 };
 
-function createAgentShared({ agentPortal: A, portal, cards, activity, b2b, studentFiles = null, getWorkbook, facts = null, now = () => new Date() }) {
+function createAgentShared({ agentPortal: A, portal, cards, activity, b2b, studentFiles = null, getWorkbook, facts = null, mockTeam = () => null, now = () => new Date() }) {
   const today = () => cards.today();
   // The agent's card on Partners > Agents for this login, or null (agent-portal.js checks the same before every answer).
   const cardFor = (u) => { const c = A.cardOf(u); return c && c.status !== 'Ended' ? c : null; };
@@ -242,7 +242,7 @@ function createAgentShared({ agentPortal: A, portal, cards, activity, b2b, stude
     const list = A.ownRows(card).map(({ sheet, row }) => { const c = all[row._id] || {}; return { id: row._id, name: nameOf(row), row, card: c, apps: portal.applicationsOf(row, c), intake: text(sheet.name), moved: null }; });
     let cur = portal.workedIntake();
     if (cur && !list.some((s) => s.intake === text(cur.name))) { const held = sheets.filter((sh) => list.some((s) => s.intake === text(sh.name))); if (held.length) cur = Teams.newestSheet(held); }
-    const made = branchInsights(list, today(), [...new Set(sheets.map((sh) => text(sh.name)))], cur ? text(cur.name) : undefined);
+    const made = branchInsights(list, today(), [...new Set(sheets.map((sh) => text(sh.name)))], cur ? text(cur.name) : undefined, { agent: true }); // answer 87.2: a mock counts only when saved
     // Only that each step happened (answer 38's rule, decision 2): never the day of a payment, a CAS or a visa.
     const hidden = { paid: '', cas: '', lodged: '', visa: '' };
     made.intakes.forEach((it) => { it.todo = []; if (Array.isArray(it.people)) it.people = it.people.map((p) => ({ ...p, ...hidden })); });
@@ -281,7 +281,9 @@ function createAgentShared({ agentPortal: A, portal, cards, activity, b2b, stude
     return {
       student: { id: row._id, sheetId: sheet.id, intake: sheet.name, name: portal.nameOf(row) || 'Student with no name yet', stage: text(row[STATUS]), university: text(row['UNIVERSITY NAME']), course: text(row['COURSE NAME']), email: text(row.EMAIL), phone: text(row['CONTACT NUMBER']), source: '', color: '', remarks: '', columns, row: Object.fromEntries(columns.map((col) => [col, shown[col] ?? ''])) },
       card: { profile, notes, tasks, options, messages: [], extraMocks: [], medical: {} },
-      checks: [], mockInfo: [],
+      // Answer 87.1 (11 Dec 2026): the student's mock bookings as the booking saved them (day, time, with whom) and their state, read only;
+      // only for this agent's own student (the caller found it with A.ownRow). No feedback, result or who answered.
+      checks: [], mockInfo: (() => { try { const mt = mockTeam(); return mt && mt.forAgentRow ? mt.forAgentRow(row) : []; } catch (e) { return []; } })(),
       steps: { paid: Boolean(r.paid), casAsked: Boolean(r.cas), cas: Boolean(r.cas), lodged: Boolean(r.lodged), visa: Boolean(r.visa) },
       // Each application's status history (round 2, research idea 6): only the events saved (decision 2), and for payment, CAS and visa
       // only that they happened, never their days (as the agent's Dashboard, answer 38's rule).

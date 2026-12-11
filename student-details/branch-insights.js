@@ -129,7 +129,7 @@ function mergeApplications(list) {
 // a deposit amount or a CAS requested day. One student is then one figure on both pages.
 const FROM_STAGE = Object.fromEntries(STEPS.filter((s) => s.fromStage).map((s) => [s.key, s.stage]));
 const byStage = (e, key) => (e.rank ?? -1) >= FROM_STAGE[key];
-function reachedOf(e) {
+function reachedOf(e, opts = {}) {
   const r = {};
   r.visa = Boolean(e.visa);
   r.lodged = Boolean(e.lodged) || r.visa || e.rejected;
@@ -140,6 +140,14 @@ function reachedOf(e) {
   r.passed = e.passed || r.paid || r.cas || Boolean(e.casRequested);
   r.fin = e.passed || e.failed || r.passed;
   r.mocked = e.mocks.length > 0 || r.fin || byStage(e, 'mock');
+  // An agent's Dashboard (the owner, 11 Dec 2026, answer 87.2): a mock, and the final interview after it, count only when a mock is saved
+  // (its day come and its feedback written, or a Mock 5 to 7 on the card), never because a payment, a CAS, a later step or the stage is
+  // saved. A branch keeps the count above.
+  if (opts.agent) {
+    r.mocked = e.mocks.length > 0;
+    r.passed = r.mocked && Boolean(e.passed);
+    r.fin = r.mocked && Boolean(e.passed || e.failed);
+  }
   r.offered = e.apps.some((a) => a.offer) || r.mocked || byStage(e, 'offer');
   r.applied = e.apps.length > 0 || r.offered || byStage(e, 'applied');
   r.visaNo = e.rejected && !r.visa;
@@ -197,8 +205,8 @@ const span = (a, b) => (a && b && b >= a ? dayNo(b) - dayNo(a) : null);
 const growthOf = (now, before) => (before ? Math.round(((now - before) / before) * 100) : null);
 
 // The numbers of one intake, from the parts of the students that belong to it.
-function figuresOf(parts) {
-  const reach = parts.map((e) => ({ e, r: reachedOf(e) }));
+function figuresOf(parts, opts = {}) {
+  const reach = parts.map((e) => ({ e, r: reachedOf(e, opts) }));
   const count = (key) => reach.filter((x) => x.r[key]).length;
   const apps = reach.flatMap(({ e }) => e.apps);
   const offers = apps.filter((a) => a.offer);
@@ -267,14 +275,14 @@ function listsOf(reach, today) {
 // in the order they were made; they are put in the order of their start here (byStart). `currentName`: the portal's current intake
 // (the newest sheet, as Today and All Students take it); without it, the last one. Only the current intake gets names and lists,
 // the others are numbers.
-function branchInsights(students, today, intakes, currentName) {
+function branchInsights(students, today, intakes, currentName, opts = {}) {
   const given = intakes && intakes.length ? intakes : [...new Set(students.map((s) => s.intake))];
   const names = byStart(given);
   const known = new Set(names);
   const parts = students.flatMap((s) => episodesOf(s, today, known).map((e) => ({ ...e, id: s.id, name: s.name })));
   const current = names.includes(currentName) ? currentName : given[given.length - 1];
   const ci = names.indexOf(current); // intakes from here on are still running (an intake that starts later than the current one too)
-  const made = names.map((name) => ({ name, label: intakeLabel(name), ...figuresOf(parts.filter((e) => e.intake === name)) }));
+  const made = names.map((name) => ({ name, label: intakeLabel(name), ...figuresOf(parts.filter((e) => e.intake === name), opts) }));
   const best = (list) => list.reduce((a, b) => ((b.m.conversion == null ? -1 : b.m.conversion) > (a.m.conversion == null ? -1 : a.m.conversion) ? b : a), list[0]);
   const worst = (list) => list.reduce((a, b) => ((b.m.conversion == null ? 101 : b.m.conversion) < (a.m.conversion == null ? 101 : a.m.conversion) ? b : a), list[0]);
   const COLUMNS = [['students', 'Students'], ['applications', 'Applications submitted'], ['offers', 'Offers received'], ['fin', 'Final interviews'], ['passed', 'Interviews passed'], ['lodged', 'Applied for visa'], ['visas', 'Visas received']];
