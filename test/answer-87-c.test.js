@@ -32,7 +32,7 @@ test('short column names, and the rate helpers are the commission view\'s own', 
   assert.deepStrictEqual(tries('Heriot-Watt Example'), ['Heriot-Watt Example'], 'a hyphen inside a name stays');
   const V = view();
   assert.strictEqual(V.rateView({ commission: '1-3 students: 12% 4+ students: 15%', kind: 'tiers' }).kind, 'ladder');
-  assert.ok(!/[–—]/.test(read('student-details/apply-through-compare.js') + read('student-details/apply-through-page.js') + read('scripts/chrome-apply-compare.js')), 'no long dashes');
+  assert.ok(!/[\u2013\u2014]/.test(read('student-details/apply-through-compare.js') + read('student-details/apply-through-page.js') + read('scripts/chrome-apply-compare.js')), 'no long dashes');
   assert.match(read('scripts/build-chrome.js'), /boost\(APPLY_COMPARE\)/, 'the styles are joined into chrome.css');
 });
 
@@ -103,11 +103,14 @@ async function setUp(t) {
 
 test('the route: Admin and the Manager only; one row per place; rates, ranges, ladders, no rate, not offered and the best', { timeout: 120000 }, async (t) => {
   const { base, owner, jan, other } = await setUp(t);
+  const intakes0 = (await owner('GET', '/api/commission-structures')).json.intakes;
   const c = await owner('GET', '/api/apply-through/compare');
   assert.strictEqual(c.status, 200);
   const m = c.json;
   assert.strictEqual(m.intake, jan, 'opens on the season worked now');
-  assert.deepStrictEqual(m.intakes.slice().sort(), [jan, other].sort(), 'only the intakes with a table');
+  // The demo may already hold tables of its own (the agent portal's demo rates); every intake listed has a table, ours included.
+  assert.ok(m.intakes.includes(jan) && m.intakes.includes(other), 'the intakes with a table');
+  assert.ok(m.intakes.every((n) => intakes0.includes(n)), 'only intakes the portal knows');
   assert.deepStrictEqual(m.levels, ['Undergraduate', 'Postgraduate', 'Foundation']);
   const at = (await owner('GET', '/api/apply-through')).json;
   assert.strictEqual(m.rows.length, at.choices.length, 'every place on Apply through, one row each');
