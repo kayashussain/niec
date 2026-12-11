@@ -4123,6 +4123,8 @@ ${L} body :is(.tda-pill, .tda-view, .tabs > :is(button, a), .bd-tab, .bd-view):f
 
 // Answer 72 (10 Dec 2026): the commission structure by intake on a partner and its windows (scripts/chrome-commission.js).
 const COMMISSION = require('./chrome-commission')({ L, A });
+// Answer 87 C: Apply through, the commission of every partner side by side (its own file, so the Partners work of others merges cleanly).
+const APPLY_COMPARE = require('./chrome-apply-compare')({ L, A });
 
 const LEAKS = /^(?:table|thead|tbody|tfoot|tr|td|th)\b/;
 function scopeSel(sel, mark) {
@@ -4158,7 +4160,7 @@ function buildChrome() {
     const part = chromeNodes(D.parseBlock(D.stripComments(blocks)));
     if (part) body += `/* ---- ${f} (its own style block) ---- */\n${part}`;
   });
-  return greenFocus(withLiveHand(HEAD + body + darkLayer() + boost(HAND) + boost(HAND2) + boost(HAND3) + boost(HAND4) + boost(HAND5) + boost(HAND6) + boost(HAND7) + boost(HAND8) + '\n' + LIVE_B + FIELDS.slice(1) + PLEX + boost(HAND9) + boost(HAND_IG) + boost(HAND_TODAY) + boost(EVENTS) + boost(HAND10) + boost(MENU_FIT) + boost(HAND_BOOKINGS) + boost(HAND_FOLLOWUP_WIN) + boost(HAND_TEAMS_TODAY) + boost(HAND_STATES) + boost(HAND_WINDOWS) + boost(CARD_WINDOWS) + boost(HAND_FOCUS) + boost(COMMISSION)));
+  return greenFocus(withLiveHand(HEAD + body + darkLayer() + boost(HAND) + boost(HAND2) + boost(HAND3) + boost(HAND4) + boost(HAND5) + boost(HAND6) + boost(HAND7) + boost(HAND8) + '\n' + LIVE_B + FIELDS.slice(1) + PLEX + boost(HAND9) + boost(HAND_IG) + boost(HAND_TODAY) + boost(EVENTS) + boost(HAND10) + boost(MENU_FIT) + boost(HAND_BOOKINGS) + boost(HAND_FOLLOWUP_WIN) + boost(HAND_TEAMS_TODAY) + boost(HAND_STATES) + boost(HAND_WINDOWS) + boost(CARD_WINDOWS) + boost(HAND_FOCUS) + boost(COMMISSION) + boost(APPLY_COMPARE)));
 }
 
 // 🔴 CSS CHANGED (2026-12-08): the focus ring, on every page of every team (light) | from: Chrome's blue (#0b57d0, #2f6feb, Apple's

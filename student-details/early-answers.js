@@ -24,7 +24,7 @@ const BY_FILE = {
   '/b2b.html': ['/api/partner-access', '/api/b2b', '/api/direct', '/api/agents', '/api/apply-through'],
   '/agents.html': ['/api/partner-access', '/api/agents', '/api/direct', '/api/b2b', '/api/apply-through'],
   '/direct.html': ['/api/partner-access', '/api/direct', '/api/b2b', '/api/agents', '/api/apply-through', '/api/direct-stats'],
-  '/apply-through.html': ['/api/partner-access', '/api/apply-through', '/api/direct', '/api/b2b', '/api/agents'],
+  '/apply-through.html': ['/api/partner-access', '/api/apply-through', '/api/apply-through/compare', '/api/direct', '/api/b2b', '/api/agents'],
   '/interview-guidelines.html': ['/api/guidelines'],
   '/bulk.html': ['/api/my-mail', '/api/templates'],
   '/bulk-add.html': ['/api/card-lists'],

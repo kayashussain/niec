@@ -16,27 +16,43 @@
 </head>
 <body class="p-body sr360-apply-through">
   <header class="niec-header" data-page="apply-through"></header>
-  <main class="p-page">
+  <main class="p-page atc-page">
     <div class="p-head">
       <div>
         <h1>Apply through <span class="p-chip" id="chip" hidden>View only</span></h1>
-        <p id="intro">Every university and international college, and the partner each one is applied through. Choose another partner from the list when an agreement changes: Universities shows it under Apply now, with that partner's portal and login.</p>
+        <p id="intro">Every university and international college, and the partner each one is applied through.</p>
       </div>
-      <div class="p-actions"><input id="q" class="p-input" type="search" placeholder="Find a university" aria-label="Find a university" /></div>
     </div>
-    <div class="p-tabs" role="tablist" id="tabs">
-      <button type="button" role="tab" data-type="university" aria-selected="true">Universities <span class="p-count" id="nUni"></span></button>
-      <button type="button" role="tab" data-type="college" aria-selected="false">International colleges <span class="p-count" id="nCol"></span></button>
-    </div>
-    <div class="p-card">
-      <div class="p-table-wrap">
-        <table class="p-table">
-          <thead><tr><th>University or college</th><th>Offered by</th><th>Apply through</th><th>Last changed</th></tr></thead>
-          <tbody id="rows"><tr><td colspan="4" class="p-empty">Loading…</td></tr></tbody>
+    <!-- Answer 87 C (the owner, 11 Dec 2026): each partner's commission for the intake side by side; the star is who we apply through. -->
+    <section class="atc" aria-labelledby="atcTitle">
+      <div class="atc-head">
+        <span class="atc-eyebrow">Partners · Apply through</span>
+        <h2 id="atcTitle">Compare commission, choose who applies</h2>
+        <p class="atc-lead" id="atcLead">Every university our B2B partners offer, one row each, with each partner's commission for the intake side by side. The star marks who we apply through: click another star to change it.</p>
+      </div>
+      <div class="p-tabs" role="tablist" id="tabs" aria-label="Universities or international colleges">
+        <button type="button" role="tab" data-type="university" aria-selected="true">Universities <span class="p-count" id="nUni"></span></button>
+        <button type="button" role="tab" data-type="college" aria-selected="false">International colleges <span class="p-count" id="nCol"></span></button>
+      </div>
+      <div class="atc-tools">
+        <label class="atc-find"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg><input id="atcFind" type="search" aria-label="Search a university" placeholder="Search a university, e.g. york" autocomplete="off" /></label>
+        <label class="atc-pick">Intake<select id="atcIntake" aria-label="Intake"></select></label>
+        <label class="atc-pick">Level<select id="atcLevel" aria-label="Level"><option value="">All levels (range)</option></select></label>
+        <div class="atc-show" role="group" aria-label="Show" id="atcShow">
+          <button type="button" data-show="all" aria-pressed="true">All <span id="atcAll"></span></button>
+          <button type="button" data-show="better" aria-pressed="false">A better rate exists <span id="atcBetter"></span></button>
+          <button type="button" data-show="one" aria-pressed="false">One partner only <span id="atcOne"></span></button>
+        </div>
+      </div>
+      <div class="atc-wrap" id="atcWrap" tabindex="0" aria-label="Commission by partner">
+        <table class="atc-table" id="atcTable">
+          <thead><tr id="atcHeadRow"><th scope="col" class="atc-uni">University</th></tr></thead>
+          <tbody id="rows"><tr><td class="atc-empty">Loading…</td></tr></tbody>
         </table>
       </div>
+      <p class="atc-foot" id="atcFoot"></p>
       <p class="p-msg" id="msg" role="status"></p>
-    </div>
+    </section>
   </main>
 <script src="motion.js" defer></script>
 <script src="phone-link.js" defer></script>
