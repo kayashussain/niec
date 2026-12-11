@@ -16,6 +16,7 @@ const { launchOffline } = require('./helpers/offline-browser');
 let playwright = null;
 try { playwright = require('playwright'); } catch (e) { /* skipped below */ }
 const { freePort } = require('./helpers/free-port'); // a port nothing else takes meanwhile (helpers/free-port.js)
+const { settled, eventually } = require('./helpers/settle');
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const trimmed = async (locator) => (await locator.allInnerTexts()).map((x) => x.replace(/\s+/g, ' ').trim());
 
@@ -148,11 +149,10 @@ test('a branch: Today, All Students and the Dashboard', { timeout: 180000, skip:
   const yes = sheet.getByRole('button', { name: 'Yes, move on' });
   if (await yes.isVisible().catch(() => false)) await yes.click();
   const stageNow = async () => (await (await admin.request.get(`/api/cards/${own}`)).json());
-  let saved = false;
-  for (let i = 0; i < 40 && !saved; i += 1) { await wait(250); saved = /"Hold"/.test(JSON.stringify(await stageNow())); }
+  const saved = await eventually(async () => /"Hold"/.test(JSON.stringify(await stageNow())), { every: 250 });
   assert.ok(saved, 'the new status is saved');
   await sheet.setViewportSize({ width: 375, height: 780 });
-  await wait(600);
+  await settled(sheet);
   assert.ok(await noSideScroll(sheet), 'no sideways scroll');
   await sheet.close();
 
@@ -179,7 +179,7 @@ test('a branch: Today, All Students and the Dashboard', { timeout: 180000, skip:
   const pageText = await dash.locator('#view').innerText();
   assert.ok(![8211, 8212].some((code) => pageText.includes(String.fromCharCode(code))), 'no long dash on the page');
   await dash.setViewportSize({ width: 375, height: 780 });
-  await wait(400);
+  await settled(dash);
   assert.ok(await noSideScroll(dash), 'no sideways scroll');
   await dash.close();
 
@@ -192,7 +192,7 @@ test('a branch: Today, All Students and the Dashboard', { timeout: 180000, skip:
   for (const ctx of [admin, asha, branch]) {
     const card = await open(ctx, `/student?id=${own}`);
     await card.getByRole('button', { name: 'Assign a task' }).first().click();
-    await card.locator('dialog[open] .p-assign').waitFor({ timeout: 8000 });
+    await card.locator('dialog[open] .p-assign').waitFor();
     assert.strictEqual(await card.locator('dialog[open] .bt-about').count(), 0, 'the card knows its student');
     await card.close();
   }

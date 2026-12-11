@@ -21,7 +21,9 @@ try { axeSource = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8'
 const { freePort } = require('./helpers/free-port'); // a port nothing else takes meanwhile (helpers/free-port.js)
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-test('screens: log in, edit, delete, search, team rules, Universities', { timeout: 180000, skip: !playwright && 'Playwright is not installed' }, async (t) => {
+// The time limit is for all 23 parts below together, each waiting for its own page: 2 minutes on a busy machine in a full npm test
+// (11 Dec 2026), over 3 with many browser files at once. 10 minutes is a limit for a part that hangs, not the time it takes.
+test('screens: log in, edit, delete, search, team rules, Universities', { timeout: 600000, skip: !playwright && 'Playwright is not installed' }, async (t) => {
   let browser;
   try { browser = await launchOffline(playwright); } catch (e) { t.skip('no Chromium browser available'); return; }
   const dir = tempDir('niec-ui-');

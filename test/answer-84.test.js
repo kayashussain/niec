@@ -22,6 +22,7 @@ const F = require('../student-details/card-fields');
 const { tempDir } = require('./helpers/temp-dir');
 const { launchOffline } = require('./helpers/offline-browser');
 const { freePort } = require('./helpers/free-port');
+const { eventually } = require('./helpers/settle');
 
 let playwright = null;
 try { playwright = require('playwright'); } catch (e) { /* not installed: the browser test is skipped */ }
@@ -349,7 +350,7 @@ test('in the browser: Admin defers a student with an application to the chosen i
   await choose(noApp, 'Defer');
   await page.waitForSelector('.eg-box');
   await page.click('.eg-ok');
-  for (let i = 0; i < 40 && where(stored(), noApp._id).sheet.id !== sep27.id; i += 1) await wait(250);
+  await eventually(() => where(stored(), noApp._id).sheet.id === sep27.id, { every: 250 }); // the sheet's save, however long it takes
   const back = where(stored(), noApp._id);
   assert.strictEqual(back.sheet.id, sep27.id, 'the next intake');
   assert.strictEqual(back.row[S], 'Inquiry', 'back at Inquiry');

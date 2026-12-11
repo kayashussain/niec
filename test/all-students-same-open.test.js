@@ -13,6 +13,7 @@ const net = require('node:net');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 const { tempDir } = require('./helpers/temp-dir');
+const { eventually } = require('./helpers/settle');
 const { launchOffline } = require('./helpers/offline-browser');
 const heldAnswers = require('./helpers/held-answers');
 
@@ -132,7 +133,7 @@ test('in the browser: All Students opens at the same widths and with the same ro
   const drawn = async (page) => { await page.waitForSelector('#body tr:not(.pad-row)'); await frames(page); };
   const answered = (page, part) => page.waitForResponse((r) => r.url().includes(part)).then((r) => r.finished());
   // A request the page has made is being held back (the page asks for some files only once it knows the account).
-  const holding = async (hold) => { for (let i = 0; i < 150 && !hold.held(); i += 1) await wait(100); return hold.held() > 0; };
+  const holding = async (hold) => (await eventually(() => hold.held() > 0)) === true; // asked as soon as the page gets there, however busy the machine
   // What the sheet looks like: every column's width, the table's, the rows kept drawn, their height, the space kept above and below.
   const measure = (page) => page.evaluate(() => {
     const rows = [...document.querySelectorAll('#body tr:not(.pad-row)')];

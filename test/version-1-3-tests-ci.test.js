@@ -63,7 +63,9 @@ test('package.json: version 1.3.0, Node 18 or newer', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   assert.strictEqual(pkg.version, '1.3.0');
   assert.strictEqual(pkg.engines.node, '>=18');
-  assert.strictEqual(pkg.scripts.test, 'node --test');
+  // Every test file is loaded after test/helpers/setup.js: test servers keep idle connections a minute, and only a few browser test
+  // files run at once (flaky tests, 11 Dec 2026).
+  assert.strictEqual(pkg.scripts.test, 'node --test --require ./test/helpers/setup.js');
 });
 
 test('CI tests Node 20, 22 and 24, pins the browser tools and checks the test files too', () => {

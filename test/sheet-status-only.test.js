@@ -10,6 +10,7 @@ const crypto = require('node:crypto');
 const { spawn } = require('node:child_process');
 const { tempDir } = require('./helpers/temp-dir');
 const { freePort } = require('./helpers/free-port');
+const { settled, until } = require('./helpers/settle');
 const Teams = require('../shared/teams');
 
 const ROOT = path.join(__dirname, '..');
@@ -282,6 +283,9 @@ test('in the browser: a cell opens the card in the side panel, typing and pastin
     try { browser = await playwright.chromium.launch(); } catch (e) { t.skip('no Chromium browser available'); return; }
     t.after(() => browser.close());
     const { base } = await boot(t);
+    // How long a page may take to get somewhere under a full `npm test` (three files at once, each with a server and Chromium): these
+    // waits end as soon as the page is there, so a long limit costs nothing on a quiet machine (11 Dec 2026).
+    const WAIT = 60000;
     for (const name of ['owner', 'chief', 'asha', 'bikram', 'chitwan']) {
       const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 }, deviceScaleFactor: 1 });
       const errors = [];
@@ -293,40 +297,40 @@ test('in the browser: a cell opens the card in the side panel, typing and pastin
         const posts = [];
         page.on('request', (q) => { if (q.method() === 'POST' && new URL(q.url()).pathname === '/api/data') posts.push(q.postData()); });
         await page.goto(base + '/students');
-        await page.waitForSelector('#body tr[data-row-idx] td[data-col="LAST NAME"]', { timeout: 20000 });
+        await page.waitForSelector('#body tr[data-row-idx] td[data-col="LAST NAME"]', { timeout: WAIT });
         await page.waitForTimeout(800);
         const cell = page.locator('#body tr[data-row-idx] td[data-col="LAST NAME"]').first();
         const before = (await cell.textContent()).trim();
 
         // A click opens the student card in the side panel.
         await cell.click();
-        await page.waitForSelector('.p-drawer iframe', { timeout: 10000 });
+        await page.waitForSelector('.p-drawer iframe', { timeout: WAIT });
         const frame = page.frameLocator('.p-drawer iframe');
-        await frame.locator('.nc-actions').first().waitFor({ timeout: 15000 });
+        await frame.locator('.nc-actions').first().waitFor({ timeout: WAIT });
         assert.strictEqual(await frame.locator('button', { hasText: 'Move to Withdrawn' }).count(), 0, `${name}: no Move to Withdrawn on the card`);
         assert.strictEqual(await page.locator('.ui-toast', { hasText: 'You can edit this on the student card.' }).count(), 0, `${name}: no note on the click`);
         // Edit profile: the UK contact number and the Remarks for whoever could change them on All Students (not the Application or Mock Team).
         await frame.locator('button[aria-label="Edit profile"]').first().dispatchEvent('click');
-        await frame.locator('dialog[open] form').first().waitFor({ timeout: 10000 });
+        await frame.locator('dialog[open] form').first().waitFor({ timeout: WAIT });
         const sheetKept = !['asha', 'bikram'].includes(name);
         assert.strictEqual(await frame.locator('#ep-uk-contact-number').count(), sheetKept ? 1 : 0, `${name}: UK contact number in Edit profile`);
         assert.strictEqual(await frame.locator('#ep-remarks').count(), sheetKept ? 1 : 0, `${name}: Remarks in Edit profile`);
         await frame.locator('dialog[open] .p-dialog-foot button', { hasText: 'Cancel' }).first().dispatchEvent('click');
-        await frame.locator('dialog[open]').first().waitFor({ state: 'detached', timeout: 10000 });
+        await frame.locator('dialog[open]').first().waitFor({ state: 'detached', timeout: WAIT });
         await page.locator('.p-drawer-back').dispatchEvent('mousedown'); // a press beside the card closes it (card-drawer.js)
-        await page.waitForSelector('.p-drawer', { state: 'detached', timeout: 10000 });
+        await page.waitForSelector('.p-drawer', { state: 'detached', timeout: WAIT });
 
         // Typing over the cell changes nothing; Enter opens the card.
         // (the cell is still the sheet's cursor after the card closed)
         await page.keyboard.type('Zed');
-        await page.waitForTimeout(300);
+        await settled(page);
         assert.strictEqual((await cell.textContent()).trim(), before, `${name}: typing does nothing`);
         assert.strictEqual(await cell.getAttribute('contenteditable'), null, `${name}: the cell never becomes a text box`);
         await page.keyboard.press('Escape');
         await page.keyboard.press('Enter');
-        await page.waitForSelector('.p-drawer iframe', { timeout: 10000 });
+        await page.waitForSelector('.p-drawer iframe', { timeout: WAIT });
         await page.locator('.p-drawer-back').dispatchEvent('mousedown');
-        await page.waitForSelector('.p-drawer', { state: 'detached', timeout: 10000 });
+        await page.waitForSelector('.p-drawer', { state: 'detached', timeout: WAIT });
 
         // A paste outside Application Status is refused with the words; Delete there too.
         await page.evaluate(() => {
@@ -336,18 +340,18 @@ test('in the browser: a cell opens the card in the side panel, typing and pastin
           td.focus();
           document.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true }));
         });
-        await page.waitForTimeout(300);
+        await page.getByText('Only Application Status is changed here. Open the student card to change this.').first().waitFor({ timeout: WAIT });
         assert.strictEqual((await cell.textContent()).trim(), before, `${name}: paste does nothing`);
         assert.ok(await page.getByText('Only Application Status is changed here. Open the student card to change this.').first().isVisible(), `${name}: the paste message`);
         await page.keyboard.press('Delete');
-        await page.waitForTimeout(300);
+        await settled(page);
         assert.strictEqual((await cell.textContent()).trim(), before, `${name}: Delete does nothing`);
 
         // Application Status still opens its list (a real drop-down) for a student the account works on.
         const status = page.locator('#body tr[data-row-idx] td[data-col="APPLICATION STATUS"] .sel-face:not([aria-disabled="true"])').first();
         if (await status.count()) {
           await status.click();
-          await page.waitForTimeout(300);
+          await until(page, () => document.querySelectorAll('#body td[data-col="APPLICATION STATUS"] select:not([disabled])').length > 0);
           assert.ok(await page.locator('#body td[data-col="APPLICATION STATUS"] select:not([disabled])').count() > 0, `${name}: the status list opens`);
           assert.strictEqual(await page.locator('.p-drawer').count(), 0, `${name}: the status cell does not open the card`);
           await page.keyboard.press('Escape');
