@@ -589,7 +589,19 @@
     draw();
     if (justSaved) { list.reveal(justSaved); justSaved = ''; }
   }
-  load().catch((e) => { $('list').replaceChildren(h('div', { class: 'p-notice bad' }, e.message)); });
+  // Round 13 (11 Dec 2026): /agents?open=<id>#agPay (an agent's payment request opened on Today) opens that agent and goes to its
+  // Payments to the agent. Only an agent of the list this account receives; nothing else happens by itself.
+  const openAsked = () => {
+    const want = new URLSearchParams(location.search).get('open');
+    if (!want || !data || !(data.partners || []).some((x) => x && x.id === want)) return;
+    view(want).then(() => {
+      if (location.hash !== '#agPay') return;
+      let tries = 0;
+      const go = () => { const t = document.getElementById('agPay'); if (t && !t.querySelector('.ui-skeleton')) { t.scrollIntoView({ block: 'start' }); return; } if ((tries += 1) < 40) setTimeout(go, 150); };
+      go();
+    }).catch(() => {});
+  };
+  load().then(openAsked).catch((e) => { $('list').replaceChildren(h('div', { class: 'p-notice bad' }, e.message)); });
   // An approved registration (agent-requests-box.js) adds an agent: the list and its count are read again.
   window.PartnersList = { reload: () => load().catch(() => {}) };
 })();

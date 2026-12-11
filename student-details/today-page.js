@@ -189,8 +189,21 @@
     if (x.tag === 'offer' && c) return `Has an offer come from ${c.university}?`;
     // A NOC or Medical task names a university too, and may start "Apply for the NOC": it keeps its own words.
     if (c && (!x.tag || x.tag === 'application') && (x.app || /^apply\b/i.test(String(x.text || '')))) return `Apply to ${c.university}`;
+    // Round 13: an agent's "Request application submission" names its first university and how many more (its full words open below).
+    const asked = Array.isArray(x.asked) ? x.asked : [];
+    if (asked.length) return `Apply to ${asked[0].university}${asked.length > 1 ? ` and ${asked.length - 1} more` : ''}${x.contact && x.contact.agent ? `, for the agent ${x.contact.agent}` : ''}`;
     return String(x.text || '').split('\n')[0];
   }
+  // Round 13 (11 Dec 2026): the task's own words, whole, in the opened task when the line above shows only part of them (a task of several
+  // lines, as an agent's request with its courses, or a long one cut with "..."). Nothing is shown twice for a short one-line task.
+  function wordsOf(x) {
+    const words = String(x.text || '').trim();
+    if (!words || (words === titleOf(x) && !words.includes('\n') && words.length <= 90)) return null;
+    const p = el('p', 'tdx-words', words);
+    return p;
+  }
+  // Round 13: the agent a student came from, as the card says it ("From Agent, Himal Education Hub"), for those the server tells.
+  const agentOf = (x) => (x && x.contact && x.contact.agent) || '';
   // The grey line under a closed task: the course, its intake and how many updates.
   function metaOf(x) {
     const c = x.course;
@@ -215,7 +228,7 @@
       else cell('Level', c.level || 'Not saved');
     }
     const k = x.contact || {};
-    cell('Source', k.source || 'Not saved', Boolean(c));
+    cell('Source', k.agent ? `${k.source || 'Agent'}, ${k.agent}` : k.source || 'Not saved', Boolean(c));
     let phone;
     if (k.wa) {
       phone = h('a', { href: `https://wa.me/${k.wa}`, target: '_blank', rel: 'noopener', title: 'Open a WhatsApp chat with the student' }, k.phone);
@@ -237,21 +250,28 @@
   const languageShown = (v) => { const t = String(v || '').trim(); return /^\d{4}-\d{2}-\d{2}$/.test(t) ? `Test date, ${longDay(t)}` : t; };
   // What an opened task shows (sections of label and value, only the details that exist) and what is still missing before it can be submitted.
   function appInfo(x) {
-    const c = x.course || (todayData && todayData.branchTeam ? x.studies : null); const k = x.contact || {}; const d = x.details || {}; // a branch: a task with no course of its own shows the student's
+    const asked = !x.course && Array.isArray(x.asked) ? x.asked : [];
+    // Round 13: an agent's request for one course is that course; for several, each is listed under "Courses the agent asked for".
+    const c = x.course || (asked.length === 1 ? { ...asked[0], intake: asked[0].intake || x.intake } : null) || (todayData && todayData.branchTeam ? x.studies : null); const k = x.contact || {}; const d = x.details || {}; // a branch: a task with no course of its own shows the student's
+    const many = asked.length > 1;
     const email = k.emailText || ''; const phone = k.phone || '';
     const sections = []; const missing = [];
     const add = (title, list) => { const rows = list.filter(([, v]) => v); if (rows.length) sections.push({ title, rows }); };
     const student = [['WhatsApp', phone], ['Email', email]];
     // The same two lists on a Medical, NOC or Documents task (the owner, 25 Nov 2026): University (the one the task is for, else the student's own) and Student.
     const uniRows = () => [['University', (c && c.university) || d.university], ['Course', (c && c.course) || d.course], ['Level', c && c.level], ['Intake', (c && c.intake) || x.intake]];
-    const studentRows = () => [['Email', email], ['WhatsApp', phone], ['Passport number', d.passport], ['Date of birth', longDay(d.dob) || d.dob], ['Nationality', d.nationality], ['Address', d.address]];
+    // Round 13: the agent (when the student is an agent's) and the Application documents received, read from the card; never "Missing".
+    const docsLine = d.docs ? (d.docs.have >= d.docs.need ? `All ${d.docs.need} received` : `${d.docs.have} of ${d.docs.need} received`) : '';
+    const extraRows = [...(agentOf(x) ? [['Agent', agentOf(x)]] : []), ...(docsLine ? [['Documents', docsLine]] : [])];
+    const studentRows = () => [['Email', email], ['WhatsApp', phone], ['Passport number', d.passport], ['Date of birth', longDay(d.dob) || d.dob], ['Nationality', d.nationality], ['Address', d.address], ...extraRows];
+    const askedRows = () => asked.map((a, i) => [`Course ${i + 1}`, [a.course, a.university].filter(Boolean).join(' at ') + (a.level ? ` (${a.level})` : '')]);
     if (x.tag === 'application') {
       const lang = String(d.language || '').trim();
       const langOk = Boolean(lang) && lang !== 'Test Date';
       add('University', [['University', c && c.university], ['Course', c && c.course], ['Level', c && c.level], ['Intake', c && c.intake], ['Language test', langOk ? languageShown(lang) : '']]);
       add('Student', [['Email', email], ['WhatsApp', phone], ['Passport number', d.passport], ['Date of birth', longDay(d.dob) || d.dob], ['Nationality', d.nationality], ['Address', d.address]]);
       // F5: every detail of the two sections that is empty is listed first as missing (University, Course, Level, Intake, Language test, Email, WhatsApp, Passport number, Date of birth, Nationality, Address).
-      [['University', c && c.university], ['Course', c && c.course], ['Level', c && c.level], ['Intake', c && c.intake], [lang === 'Test Date' ? 'Language test date' : 'Language test', langOk], ['Email', email], ['WhatsApp number', phone], ['Passport number', d.passport], ['Date of birth', d.dob], ['Nationality', d.nationality], ['Address', d.address]].forEach(([l, v]) => { if (!v) missing.push(l); });
+      [...(many ? [] : [['University', c && c.university], ['Course', c && c.course], ['Level', c && c.level], ['Intake', c && c.intake]]), [lang === 'Test Date' ? 'Language test date' : 'Language test', langOk], ['Email', email], ['WhatsApp number', phone], ['Passport number', d.passport], ['Date of birth', d.dob], ['Nationality', d.nationality], ['Address', d.address]].forEach(([l, v]) => { if (!v) missing.push(l); });
     } else if (x.tag === 'offer') {
       add('University', [['University', c && c.university], ['Course', c && c.course], ['Intake', c && c.intake], ['Applied on', longDay(c && c.applied)]]);
       add('Student', student);
@@ -269,9 +289,11 @@
     let full = null;
     if (x.tag === 'application') {
       const lang2 = String(d.language || '').trim();
+      const langRow = [lang2 === 'Test Date' ? 'Language test date' : 'Language test', lang2 && lang2 !== 'Test Date' ? languageShown(lang2) : ''];
       full = [
-        { title: 'University', rows: [['University', c && c.university], ['Course', c && c.course], ['Level', c && c.level], ['Intake', c && c.intake], [lang2 === 'Test Date' ? 'Language test date' : 'Language test', lang2 && lang2 !== 'Test Date' ? languageShown(lang2) : '']] },
-        { title: 'Student', rows: [['Email', email], ['WhatsApp', phone], ['Passport number', d.passport], ['Date of birth', longDay(d.dob) || d.dob], ['Nationality', d.nationality], ['Address', d.address]] },
+        many ? { title: 'Courses the agent asked for', rows: [...askedRows(), ['Intake', x.intake], langRow] }
+          : { title: 'University', rows: [['University', c && c.university], ['Course', c && c.course], ['Level', c && c.level], ['Intake', c && c.intake], langRow] },
+        { title: 'Student', rows: studentRows() },
       ];
     }
     // A Medical, NOC or Documents task lists each detail, an empty one saying Missing (the owner, 25 Nov 2026): University and Student, or Student alone for Documents.
@@ -310,7 +332,7 @@
       b.setAttribute('aria-label', ok ? `Copied ${label}` : `Could not copy ${label}`);
       timer = setTimeout(() => { b.classList.remove('is-done'); b.innerHTML = COPY_ICON; b.setAttribute('aria-label', `Copy ${label}`); }, 1600);
     });
-    r.append(el('span', 'tdy-l', label), el('span', 'tdy-v', String(value).replace(/@/g, '@\u200b')), b); // a long email may break after the @, never in the middle of a word (the copy button copies the value as it is)
+    r.append(el('span', 'tdy-l', label), h('span', { class: 'tdy-v', title: String(value) }, String(value).replace(/@/g, '@\u200b')), b); // a long email may break after the @, never in the middle of a word (the copy button copies the value as it is)
     return r;
   }
   // The opened task's details: what is missing first, then the sections.
@@ -535,6 +557,15 @@
       ups.append(el('p', 'tdx-label', `Updates on this task${n ? ` · ${n}` : ''}`));
       ups.append(thread);
       body.append(ups);
+    }
+    // Round 13: the task's whole words under who gave it, and on an agent's payment request a link to Payments to the agent (Admin and the
+    // Manager: the server sends agentId to them only).
+    const words = wordsOf(x);
+    const anchor = body.querySelector(':scope > .tdy-top, :scope > .tdx-given');
+    if (words && anchor) anchor.after(words);
+    if (x.agentId) {
+      const go = h('a', { class: 'tdx-paylink', href: `/agents?open=${encodeURIComponent(x.agentId)}#agPay` }, 'Open Payments to the agent');
+      (words || anchor || body.firstChild).after(go);
     }
     if (x.unread && thread.markRead) { thread.markRead(); r.classList.remove('has-unread'); }
     r.openThread = () => { if (thread.markRead) thread.markRead(); };
@@ -943,7 +974,8 @@
       g.append(el('span', 'tdx-group-n', `· ${items.length}`));
       byMe.append(g);
       const people = ((allTeams.find((x) => x.id === id) || {}).members || []).length;
-      byMe.append(rows(items, (x) => (people ? `To ${peopleOf(x.team, x.teamLabel)}` : '')));
+      // Round 13: a task given to an agent says which agent ("To Himal Education Hub"): the agent has no people at NIEC.
+      byMe.append(rows(items, (x) => (people ? `To ${peopleOf(x.team, x.teamLabel)}` : x.team === 'agent' && agentOf(x) ? `To ${agentOf(x)}` : '')));
     });
 
     const box = el('div', 'dt-cols');

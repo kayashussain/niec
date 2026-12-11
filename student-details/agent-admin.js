@@ -21,7 +21,8 @@
     sec.innerHTML = '<div class="bp-panel-head"><h3>Registration requests <span class="ag-count" id="agReqCount"></span></h3></div><div id="agReqBody"></div>';
     sec.hidden = true;
     list.querySelector('.bp-tools').before(sec);
-    window.AgentRequests.mount(document.getElementById('agReqBody'), { onCount: (n) => { document.getElementById('agReqCount').textContent = n ? String(n) : ''; sec.hidden = false; }, onApproved: () => { if (window.PartnersList && window.PartnersList.reload) window.PartnersList.reload(); } });
+    // Round 13: opened from Today's line (/agents#agReqs), the requests come into view once drawn.
+    window.AgentRequests.mount(document.getElementById('agReqBody'), { onCount: (n) => { document.getElementById('agReqCount').textContent = n ? String(n) : ''; sec.hidden = false; if (location.hash === '#agReqs') sec.scrollIntoView({ block: 'start' }); }, onApproved: () => { if (window.PartnersList && window.PartnersList.reload) window.PartnersList.reload(); } });
   }
 
   // The Commission share and the logins, as a part of the opened agent (b2b-page.js calls this).
@@ -55,6 +56,12 @@
       });
       bar.append(editBtn);
       s.append(bar);
+    } else {
+      // Round 13 (11 Dec 2026): the Manager reads the share and is told who changes it (answer 76.5), instead of a part with no button.
+      const only = document.createElement('p');
+      only.className = 'bp-hero-sub ag-share-only';
+      only.textContent = 'Only Admin sets or changes the commission share.';
+      s.append(only);
     }
     // The agent's account manager (answers 80.2 and 84): the person at NIEC (Business Development) who looks after the agent, shown on the
     // agent's Today with Call, WhatsApp and Email. Admin and the Manager set it; the agent only reads it.

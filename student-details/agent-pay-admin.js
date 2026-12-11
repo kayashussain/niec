@@ -32,18 +32,24 @@
     const paid = d.paid.length ? `<ul class="ag-pay-list">${d.paid.map((p) => `<li data-paid="${esc(p.id)}"><div class="ag-pay-what"><b>${esc(money(p.amount, p.currency))} on ${esc(day(p.date))}</b><small>${esc([p.student, p.note].filter(Boolean).join(' · ') || 'No note')}</small><small>Entered by ${esc(p.by || 'NIEC')}</small></div><div class="ag-pay-acts">${btn('Remove', 'btn btn-sm', 'data-act="remove"')}</div></li>`).join('')}</ul>` : '<p class="bp-notes">No payment made to the agent yet.</p>';
     const own = d.students.filter((s) => !s.gone);
     const addPaid = `<form class="ag-pay-form" data-form="paid" hidden novalidate><label>Day<input name="date" type="date" max="${today()}" value="${today()}" /></label><label>Amount<input name="amount" inputmode="decimal" maxlength="14" /></label><label>Currency${currencySelect('currency', 'GBP')}</label><label>Student (optional)<select name="studentId"><option value="">Not for one student</option>${own.map((s) => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('')}</select></label><label class="ag-wide">Note (optional)<input name="note" maxlength="500" placeholder="For example: bank transfer, reference 1234" /></label><p class="ag-msg ag-wide"></p><div class="ag-pay-btns">${btn('Cancel', 'btn btn-sm', 'data-act="cancel"')}${btn('Save the payment', 'btn btn-sm btn-primary', 'data-act="save"')}</div></form>`;
-    const reqs = d.requests.length ? `<ul class="ag-pay-list">${d.requests.map((r) => `<li data-request="${esc(r.id)}"><div class="ag-pay-what"><b>${esc(money(r.amount, r.currency))}${r.student ? ` for ${esc(r.student)}` : ''}</b><small>Sent ${esc(day(r.at))} by ${esc(r.by)}${r.note ? `: ${esc(r.note)}` : ''}</small>${r.invoice ? `<small><a href="/api/agents/${esc(agent.id)}/payments/requests/${esc(r.id)}/invoice">Download the invoice</a> (${esc(r.invoice.name)})</small>` : '<small>No invoice</small>'}${r.decidedAt ? `<small>${esc(r.status)} ${esc(day(r.decidedAt))}${r.decidedBy ? ` by ${esc(r.decidedBy)}` : ''}${r.answer ? `: ${esc(r.answer)}` : ''}</small>` : ''}
-        <form class="ag-pay-form" data-form="answer" hidden novalidate><label>Status<select name="status">${['Waiting', 'Paid', 'Refused'].map((x) => `<option${x === r.status ? ' selected' : ''}>${x}</option>`).join('')}</select></label><label>Note for the agent<input name="note" maxlength="500" value="${esc(r.answer)}" placeholder="Needed when refused" /></label><p class="bp-hero-sub ag-wide" data-role="paidHint"${r.status === 'Paid' ? '' : ' hidden'}>Paid is the answer only: add the payment under Payments made too, so the agent's balance follows.</p><p class="ag-msg ag-wide"></p><div class="ag-pay-btns">${btn('Cancel', 'btn btn-sm', 'data-act="cancel"')}${btn('Save', 'btn btn-sm btn-primary', 'data-act="save"')}</div></form></div>
+    const reqs = d.requests.length ? `<ul class="ag-pay-list">${d.requests.map((r) => `<li data-request="${esc(r.id)}"><div class="ag-pay-what"><b>${esc(money(r.amount, r.currency))}${r.student ? ` for ${esc(r.student)}` : ''}</b><small>Sent ${esc(day(r.at))} by ${esc(r.by)}${r.note ? `: ${esc(r.note)}` : ''}</small>${r.invoice ? `<small>Invoice ${esc(r.invoice.name)}: <a href="/api/agents/${esc(agent.id)}/payments/requests/${esc(r.id)}/invoice?open=1" target="_blank" rel="noopener">View</a> · <a href="/api/agents/${esc(agent.id)}/payments/requests/${esc(r.id)}/invoice">Download</a></small>` : '<small>No invoice</small>'}${r.decidedAt ? `<small>${esc(r.status)} ${esc(day(r.decidedAt))}${r.decidedBy ? ` by ${esc(r.decidedBy)}` : ''}${r.answer ? `: ${esc(r.answer)}` : ''}</small>` : ''}
+        <form class="ag-pay-form" data-form="answer" hidden novalidate><label>Status<select name="status">${['Waiting', 'Paid', 'Refused'].map((x) => `<option${x === r.status ? ' selected' : ''}>${x}</option>`).join('')}</select></label><label>Note for the agent<input name="note" maxlength="500" value="${esc(r.answer)}" placeholder="Needed when refused" /></label><p class="bp-hero-sub ag-wide" data-role="paidHint"${r.status === 'Paid' ? '' : ' hidden'}>${r.status === 'Paid' ? 'Paid is the answer only: add the payment under Payments made too, so the agent\'s balance follows.' : `<label class="ag-pay-also"><input type="checkbox" name="alsoPaid" checked> Also add ${esc(money(r.amount, r.currency))} under Payments made, dated today, so the agent's balance follows</label>`}</p><p class="ag-msg ag-wide"></p><div class="ag-pay-btns">${btn('Cancel', 'btn btn-sm', 'data-act="cancel"')}${btn('Save', 'btn btn-sm btn-primary', 'data-act="save"')}</div></form></div>
         <div class="ag-pay-acts"><span class="ag-pill ${PILL[r.status] || ''}">${esc(r.status)}</span>${btn('Answer', 'btn btn-sm', 'data-act="edit"')}</div></li>`).join('')}</ul>` : '<p class="bp-notes">No payment request from the agent.</p>';
+    // Round 13 (11 Dec 2026): the requests waiting for an answer come first, under the totals (Admin opens the agent to answer them);
+    // with none waiting they stay last, after what was earned and paid.
+    const waitingN = d.requests.filter((r) => r.status === 'Waiting').length;
+    const reqPart = `<h4 id="agPayRequests">Payment requests${waitingN ? ` <span class="ag-pill warn">${waitingN} waiting</span>` : ''}</h4>${reqs}`;
     return `<div class="bp-panel-head"><h3>Payments to the agent</h3></div>
       <p class="bp-hero-sub">What ${esc(agent.name)} earned and what NIEC paid it. Its owner sees this on its Commission page (never NIEC's own commission or the partner).</p>
       ${tiles}
+      ${waitingN ? reqPart : ''}
       <h4>Amount earned, per student with the visa</h4>${students}
       <h4>Payments made</h4>${paid}${addPaid}<div class="ag-actions" data-role="addbar">${btn('Add a payment', 'btn btn-sm', 'data-act="add-paid"')}</div>
-      <h4>Payment requests${d.requests.filter((r) => r.status === 'Waiting').length ? ` <span class="ag-pill warn">${d.requests.filter((r) => r.status === 'Waiting').length} waiting</span>` : ''}</h4>${reqs}`;
+      ${waitingN ? '' : reqPart}`;
   }
 
   function wirePayments(sec, agent, d, redraw) {
+    const draw2 = () => redraw();
     const base = `/api/agents/${agent.id}/payments`;
     const formOf = (el) => el.closest('li, section').querySelector('form.ag-pay-form');
     const openForm = (form) => { sec.querySelectorAll('form.ag-pay-form').forEach((f) => { if (f !== form) f.hidden = true; }); form.hidden = false; const first = form.querySelector('input, select'); if (first) first.focus(); };
@@ -88,6 +94,22 @@
       } else if (form.dataset.form === 'answer') {
         // Refused needs its note for the agent: asked here first (the server refuses it too).
         if (v('status') === 'Refused' && !v('note')) { say(form, 'Write why the request is refused: the agent reads it.'); form.elements.note.focus(); return; }
+        // Round 13 (11 Dec 2026): answering Paid can add the payment in the same step (ticked, shown and confirmed first); nothing is
+        // added unless Admin or the Manager confirms it here.
+        const r = d.requests.find((x) => x.id === li.dataset.request);
+        const also = v('status') === 'Paid' && r && r.status !== 'Paid' && form.elements.alsoPaid && form.elements.alsoPaid.checked;
+        if (also) {
+          if (window.NiecUI && !(await window.NiecUI.confirm(`Answer Paid, and add a payment to ${agent.name} of ${money(r.amount, r.currency)} on ${day(today())}${r.student ? ` for ${r.student}` : ''} under Payments made? The agent's owner sees both.`, { title: 'Paid', confirmText: 'Save both' }))) return;
+          say(form, '');
+          form.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+          try {
+            await api(`${base}/requests/${r.id}`, { status: 'Paid', note: v('note') });
+            await api(`${base}/paid`, { date: today(), amount: String(r.amount), currency: r.currency, studentId: r.studentId || '', note: v('note') || 'Payment request answered Paid' });
+            toast('Answer and payment saved. The agent sees both.');
+            draw2();
+          } catch (e) { say(form, e.message); form.querySelectorAll('button').forEach((b) => { b.disabled = false; }); draw2(); }
+          return;
+        }
         send(form, `${base}/requests/${li.dataset.request}`, { status: v('status'), note: v('note') }, 'Answer saved. The agent sees it.');
       }
     });
@@ -102,6 +124,18 @@
       try { d = await api(`/api/agents/${agent.id}/payments`); } catch (e) { sec.innerHTML = `<div class="bp-panel-head"><h3>Payments to the agent</h3></div><p class="ag-msg">${esc(e.message)}</p>`; return; }
       sec.innerHTML = paymentsHtml(agent, d);
       wireOnce(d);
+      // Round 13: the agent's heading says how many payment requests wait, as a button to them (the panel is long at 1366 x 768).
+      const hero = page.querySelector('.bp-hero');
+      const old = page.querySelector('.ag-pay-waiting');
+      if (old) old.remove();
+      const n = d.requests.filter((r) => r.status === 'Waiting').length;
+      if (hero && n) {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'ag-pay-waiting';
+        b.textContent = `${n} payment request${n === 1 ? '' : 's'} waiting`;
+        b.addEventListener('click', () => { const t = sec.querySelector('#agPayRequests') || sec; t.scrollIntoView({ block: 'start', behavior: 'smooth' }); });
+        hero.after(b);
+      }
     };
     let current = null;
     const wireOnce = (d) => { current = d; if (!sec.dataset.wired) { sec.dataset.wired = '1'; wirePayments(sec, agent, new Proxy({}, { get: (t, k) => current[k] }), draw); } };

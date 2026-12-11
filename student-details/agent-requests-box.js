@@ -30,8 +30,9 @@
       const list = Array.isArray(a.logins) ? a.logins : [];
       return list.length ? `${esc(a.name)} already logs in as: ${list.map((l) => `${esc(l.name)}${l.owner ? ' (owner)' : ''}${l.disabled ? ' (turned off)' : ''}`).join(', ')}` : `${esc(a.name)} has no login yet.`;
     };
+    // Round 13 (11 Dec 2026): the tick to choose a request shows only when there are two or more (it serves "Refuse selected" alone).
     const one = (r) => `<div class="ag-request" data-id="${esc(r.id)}">
-        <div class="ag-request-top"><div><label class="ag-pick"><input type="checkbox" data-role="pick" aria-label="Select the request of ${esc(r.company)}"> <b>${esc(r.company)}</b></label><span class="ag-dim">Registered ${esc(when(r.at))}</span></div><span class="ag-pill warn">Waiting for approval</span></div>
+        <div class="ag-request-top"><div>${waiting.length > 1 ? `<label class="ag-pick"><input type="checkbox" data-role="pick" aria-label="Select the request of ${esc(r.company)}"> <b>${esc(r.company)}</b></label>` : `<b class="ag-pick">${esc(r.company)}</b>`}<span class="ag-dim">Registered ${esc(when(r.at))}</span></div><span class="ag-pill warn">Waiting for approval</span></div>
         <dl class="ag-kv" style="margin-top:10px"><dt>Company legal name</dt><dd>${esc(r.company)}</dd><dt>Owner</dt><dd>${esc(r.owner)}</dd><dt>Email</dt><dd>${esc(r.email)}</dd><dt>Phone</dt><dd>${esc(r.phone)}</dd><dt>City and country</dt><dd>${esc(r.place)}</dd><dt>Address</dt><dd>${esc(r.address)}</dd><dt>Website</dt><dd>${r.website ? esc(r.website) : '<span class="ag-no">None</span>'}</dd><dt>Username</dt><dd>${esc(r.username)}</dd></dl>
         <div class="agp-parts" data-role="papers"></div>
         <div class="ag-form" style="margin-top:12px"><label>On Partners > Agents<select class="ag-input" data-role="link"><option value="">Add ${esc(r.company)} as a new agent</option>${agents.map((a) => `<option value="${esc(a.id)}"${a.name === r.company ? ' selected' : ''}>Link to ${esc(a.name)}</option>`).join('')}</select></label></div>

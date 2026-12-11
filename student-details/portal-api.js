@@ -1251,9 +1251,37 @@ function createPortalApi({
   }
   // Nationality as the card shows it: Nepali until another is chosen (student-page.js FIELDS). Today listed it as Missing with an
   // "Add" that led to a card already saying Nepali, so the Application Team could never clear it (journey review, 7 Dec 2026).
+  // Round 13 (11 Dec 2026): what an agent's task brings to Today. `asked`: the courses of a "Request application submission" (its numbered
+  // lines "Course at University", each matched to the shortlisted course for its level and intake; never a partner). `agentId`: the agent's
+  // card on Partners > Agents, for a payment request opened by Admin or the Manager (its Payments to the agent). Only read, nothing written.
+  const AGENT_APPLY_LEAD = 'Please submit the application for:';
+  function agentTaskBits(user, row, card, task) {
+    const words = text(task && task.text);
+    const out = {};
+    if (/^Request from the agent /.test(words) && words.includes(AGENT_APPLY_LEAD)) {
+      const asked = [];
+      words.split('\n').forEach((line) => {
+        const m = /^\d+\.\s*(.+)$/.exec(line.trim());
+        if (!m) return;
+        const opt = ((card && card.options) || []).find((o) => [o.course, o.university].filter(Boolean).join(' at ') === m[1].trim());
+        const at = m[1].lastIndexOf(' at ');
+        const university = opt ? text(opt.university) : at > 0 ? m[1].slice(at + 4).trim() : m[1].trim();
+        const course = opt ? text(opt.course) : at > 0 ? m[1].slice(0, at).trim() : '';
+        asked.push({ university: university.slice(0, 160), course: course.slice(0, 240), level: text(opt && opt.level).slice(0, 60), intake: text(opt && opt.intake).slice(0, 60) });
+      });
+      if (asked.length) out.asked = asked.slice(0, 12);
+    }
+    if (Teams.hasAdminRights(user) && /^Payment request from the agent /.test(words)) { const a = agentCardOfRow(row); if (a) out.agentId = a.id; }
+    return out;
+  }
   function detailsOf(row, card) {
     const p = (card && card.profile) || {};
+    // Round 13: the Application documents on the card (the required types of answer 34), so the team sees on Today what has arrived.
+    const need = Fields.DOCUMENT_TYPES.filter((d) => d.tab === 'application' && d.required);
+    let have = null;
+    try { if (studentFiles) { const keys = new Set(studentFiles.listFor(row._id, ['application']).map((d) => d.key)); have = need.filter((d) => keys.has(d.key)).length; } } catch (e) { have = null; }
     return {
+      ...(have === null ? {} : { docs: { have, need: need.length } }),
       passport: text(p.passportNo).slice(0, 20), dob: text(p.dob).slice(0, 10), nationality: text(p.nationality) || 'Nepali', address: text(p.address).slice(0, 200),
       university: text(row['UNIVERSITY NAME']).slice(0, 160), course: text(row['COURSE NAME']).slice(0, 240),
       language: text(row['LANGUAGE TEST DATE']).slice(0, 40), medicalReport: text(row['MEDICAL REPORT']).slice(0, 20), medicalDate: text(card && card.medical && card.medical.date).slice(0, 10),
@@ -5294,7 +5322,10 @@ function createPortalApi({
           // only if it is handed back. It stays on the student card.
           if (!everyone && !mine && !gaveIt(req.user, t) && !(watcher && Teams.isAgentRow(row))) return;
           const tag = Fields.taskTag(t, text(row[STATUS]));
-          out.push({ ...(Teams.seesStageTabs(req.user, row) ? t : bareWrote(t)), tag, priority: Fields.taskPriorityOf(t), forMe: mine, given: !mine && gaveIt(req.user, t), had, mayHand: mayHand(req.user, t), unread: unreadOf(req.user, t, seen), news: newsOf(req.user, t, seen), history: historyOf(req.user, t, seen), teamLabel: teamLabel(t.team), routeLabels: (t.route || []).map(teamLabel), studentId: row._id, studentBranch: Teams.branchTeamOf(row), student: nameOf(row) || 'Student', stage: text(row[STATUS]), intake: sheet.name, course: courseShown(c, t, tag), contact: contactOf(row), ...(Teams.ownTeamApplication(req.user) || (ownStudents && ownStudents.has(row._id)) ? { details: detailsOf(row, c) } : {}), ...(mockLook || (ownStudents && ownStudents.has(row._id) && /^mock/.test(tag)) ? { mock: mockOf(row, booked) } : {}), ...(ownStudents && ownStudents.has(row._id) ? { studies: { university: text(row['UNIVERSITY NAME']), course: text(row['COURSE NAME']) } } : {}) });
+          // Round 13 (11 Dec 2026): a task about an agent's student says which agent (to those who see it on the card, agentShownTo), an agent's
+          // "Request application submission" carries the courses it asked for, and a payment request opens the agent on Partners (Admin and the Manager).
+          const agentBits = agentTaskBits(req.user, row, c, t);
+          out.push({ ...(Teams.seesStageTabs(req.user, row) ? t : bareWrote(t)), tag, ...agentBits, priority: Fields.taskPriorityOf(t), forMe: mine, given: !mine && gaveIt(req.user, t), had, mayHand: mayHand(req.user, t), unread: unreadOf(req.user, t, seen), news: newsOf(req.user, t, seen), history: historyOf(req.user, t, seen), teamLabel: teamLabel(t.team), routeLabels: (t.route || []).map(teamLabel), studentId: row._id, studentBranch: Teams.branchTeamOf(row), student: nameOf(row) || 'Student', stage: text(row[STATUS]), intake: sheet.name, course: courseShown(c, t, tag), contact: { ...contactOf(row), ...agentShownTo(req.user, row) }, ...(Teams.ownTeamApplication(req.user) || (ownStudents && ownStudents.has(row._id)) ? { details: detailsOf(row, c) } : {}), ...(mockLook || (ownStudents && ownStudents.has(row._id) && /^mock/.test(tag)) ? { mock: mockOf(row, booked) } : {}), ...(ownStudents && ownStudents.has(row._id) ? { studies: { university: text(row['UNIVERSITY NAME']), course: text(row['COURSE NAME']) } } : {}) });
         });
       }
       // Open first, then the one with the newest word (a comment, or the task itself) first.
@@ -5313,7 +5344,7 @@ function createPortalApi({
       shown.sort((a, b) => (a.done - b.done) || lastWord(b).localeCompare(lastWord(a)));
       // Version 1.6 (D4): Admin's bell also holds the Data readings notifications (a reading that stopped working, or works again).
       const notices = readings && Teams.isAdmin(req.user) ? readings.notices(req.user.username) : [];
-      sendJSON(res, 200, { tasks: shown, notices, today: cards.today(), mineFrom, noOwnTeam, canAssign: canAssign(req.user), seesAll: everyone, me: req.user.name, headLabel: headLabel(), isHead: Teams.hasAdminRights(req.user), teams: [...TASK_TEAMS(), { id: AGENT_TEAM, label: 'The agent' }], handTeams: handTeamsFor(req.user) });
+      sendJSON(res, 200, { tasks: shown, notices, today: cards.today(), mineFrom, noOwnTeam, canAssign: canAssign(req.user), seesAll: everyone, me: req.user.name, headLabel: headLabel(), isHead: Teams.hasAdminRights(req.user), teams: [...TASK_TEAMS(), { id: AGENT_TEAM, label: 'The agent' }], handTeams: handTeamsFor(req.user).filter((x) => process.env.SR360_BD === 'on' || !Teams.isWatchTeam(x.id)) }); // round 13: Reassign never offers Business Development while it is switched off (answer 76.7)
       return true;
     }
     // How much is new on the tasks for this person (the red dot on Today in the menu): new comments, and tasks just given to them.

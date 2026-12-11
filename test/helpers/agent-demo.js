@@ -15,7 +15,7 @@ const PASSWORD = 'Made-Up-Password-2026';
 const ROOT = path.join(__dirname, '..', '..');
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function agentDemo(t, { bd = true, mutate = null } = {}) {
+async function agentDemo(t, { bd = true, mutate = null, files = null } = {}) {
   const { buildDemo, seedDemoUniversities } = require('../../scripts/demo-data');
   const root = tempDir('niec-agent-r4-', t);
   const dir = path.join(root, 'student-details');
@@ -39,6 +39,7 @@ async function agentDemo(t, { bd = true, mutate = null } = {}) {
     person('sunita', 'staff', ['followup']), person('chitwan', 'staff', ['chitwan']), person('bd', 'staff', ['bd']),
     person('agentowner', 'agent', [], { agent: agent.id, agentOwner: true }), person('agentmember', 'agent', [], { agent: agent.id, agentOwner: false })] });
   seedDemoUniversities(dir, localDate());
+  if (files) files(dir, write); // round 13: more made-up files in the data folder before the server starts (a registration waiting)
   const port = await freePort();
   const server = spawn(process.execPath, ['server.js'], {
     cwd: path.join(ROOT, 'student-details'), stdio: 'ignore',

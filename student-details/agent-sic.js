@@ -174,12 +174,14 @@ function createAgentSic({ agents, activity, portal, cards, agentPortal, dataDir,
   }
   const invoiceDir = (agentId) => path.join(dataDir, 'agent-invoices', agentId);
   const invoicePath = (agentId, rid) => path.join(invoiceDir(agentId), `${rid}.pdf`);
-  function sendInvoice(res, card, r) {
+  // Round 13 (11 Dec 2026): `open` shows the PDF in the browser (Admin's View on Payments to the agent), in a box where nothing can run,
+  // as the registration certificate is shown (agent-portal.js sendPaper); else it is saved (Download).
+  function sendInvoice(res, card, r, open = false) {
     const file = invoicePath(card.id, r.id);
     if (!r.invoice || !fs.existsSync(file)) { sendJSON(res, 404, { error: 'No invoice was sent with this request.' }); return true; }
     const shown = r.invoice.name || 'Invoice.pdf';
-    send(res, 200, fs.readFileSync(file), { 'Content-Type': 'application/pdf', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "sandbox; default-src 'none'",
-      'Content-Disposition': `attachment; filename="invoice.pdf"; filename*=UTF-8''${encodeURIComponent(shown)}` });
+    send(res, 200, fs.readFileSync(file), { 'Content-Type': 'application/pdf', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': open ? "default-src 'none'; style-src 'unsafe-inline'" : "sandbox; default-src 'none'",
+      'Content-Disposition': `${open ? 'inline' : 'attachment'}; filename="invoice.pdf"; filename*=UTF-8''${encodeURIComponent(shown)}` });
     return true;
   }
 
@@ -241,8 +243,9 @@ function createAgentSic({ agents, activity, portal, cards, agentPortal, dataDir,
     if (inv && req.method === 'GET') {
       const r = paymentsOf(card).requests.find((x) => x.id === inv[1]);
       if (!r) { sendJSON(res, 404, { error: 'No such request.' }); return true; }
-      record(req, u, 'Downloaded', `${card.name}: downloaded the invoice of the payment request of ${money(r.amount, r.currency)}`);
-      return sendInvoice(res, card, r);
+      const open = new URL(req.url, 'http://x').searchParams.get('open') === '1';
+      record(req, u, open ? 'Opened' : 'Downloaded', `${card.name}: ${open ? 'opened' : 'downloaded'} the invoice of the payment request of ${money(r.amount, r.currency)}`);
+      return sendInvoice(res, card, r, open);
     }
     if (req.method !== 'POST') { sendJSON(res, 405, { error: 'Method not allowed' }); return true; }
     let body = {};
