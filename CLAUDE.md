@@ -442,6 +442,12 @@ works), `niec-release` (merge, test, upload, check), `niec-live-check` (live, re
        do not have is shown in the card's Universities list as the student's application (its days and, to those allowed, its partner),
        with Update. Only shown: nothing is written until Save (decision 3). See `test/uni-partner.test.js`.
 
+## Study Info Centre (B2B partner, agentsic.com): how to sign in (11 Dec 2026)
+- Read `STUDY-INFO-CENTRE-LOGIN.md` before trying (skill `niec-study-info-centre`). The login is in the portal's partner record,
+  never in the repository. A new device needs a code emailed to the owner, and the code works only from the same internet
+  address, so sign in with `scripts/partners/sic-signin.js`, which holds one connection from sign-in to code. Read only;
+  never print or commit passwords, codes or tokens.
+
 ## The owner's answer (6 Dec 2026, Interview guidelines)
 
 51. **Interview guidelines is in the canvas look** (approved from the canvas "Simple card, every stage", section "Interview guidelines
