@@ -4127,6 +4127,8 @@ const COMMISSION = require('./chrome-commission')({ L, A });
 const APPLY_COMPARE = require('./chrome-apply-compare')({ L, A });
 // Answer 87 (11 Dec 2026): Partners, design A2 (the list) and B (one partner as a full page) (scripts/chrome-partners-ab.js).
 const PARTNERS_AB = require('./chrome-partners-ab')({ L, A });
+// Proposed answer 99 (11 Dec 2026): Study Info Centre's connection on its partner page (scripts/chrome-sic.js).
+const SIC = require('./chrome-sic')({ L, A });
 
 const LEAKS = /^(?:table|thead|tbody|tfoot|tr|td|th)\b/;
 function scopeSel(sel, mark) {
@@ -4162,7 +4164,7 @@ function buildChrome() {
     const part = chromeNodes(D.parseBlock(D.stripComments(blocks)));
     if (part) body += `/* ---- ${f} (its own style block) ---- */\n${part}`;
   });
-  return greenFocus(withLiveHand(HEAD + body + darkLayer() + boost(HAND) + boost(HAND2) + boost(HAND3) + boost(HAND4) + boost(HAND5) + boost(HAND6) + boost(HAND7) + boost(HAND8) + '\n' + LIVE_B + FIELDS.slice(1) + PLEX + boost(HAND9) + boost(HAND_IG) + boost(HAND_TODAY) + boost(EVENTS) + boost(HAND10) + boost(MENU_FIT) + boost(HAND_BOOKINGS) + boost(HAND_FOLLOWUP_WIN) + boost(HAND_TEAMS_TODAY) + boost(HAND_STATES) + boost(HAND_WINDOWS) + boost(CARD_WINDOWS) + boost(HAND_FOCUS) + boost(COMMISSION) + boost(APPLY_COMPARE) + boost(PARTNERS_AB)));
+  return greenFocus(withLiveHand(HEAD + body + darkLayer() + boost(HAND) + boost(HAND2) + boost(HAND3) + boost(HAND4) + boost(HAND5) + boost(HAND6) + boost(HAND7) + boost(HAND8) + '\n' + LIVE_B + FIELDS.slice(1) + PLEX + boost(HAND9) + boost(HAND_IG) + boost(HAND_TODAY) + boost(EVENTS) + boost(HAND10) + boost(MENU_FIT) + boost(HAND_BOOKINGS) + boost(HAND_FOLLOWUP_WIN) + boost(HAND_TEAMS_TODAY) + boost(HAND_STATES) + boost(HAND_WINDOWS) + boost(CARD_WINDOWS) + boost(HAND_FOCUS) + boost(COMMISSION) + boost(APPLY_COMPARE) + boost(PARTNERS_AB) + boost(SIC)));
 }
 
 // 🔴 CSS CHANGED (2026-12-08): the focus ring, on every page of every team (light) | from: Chrome's blue (#0b57d0, #2f6feb, Apple's

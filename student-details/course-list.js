@@ -87,10 +87,20 @@ function perPartner(universities, seasons, pageData) {
       try { n = (pageData(u, s).courses || []).length; } catch (e) { n = 0; }
       row.courses[s.code] = (row.courses[s.code] || 0) + n;
     });
+    // A partner that only fills gaps (Study Info Centre, proposed answer 99): the pages it read, and its own courses per intake.
+    FILLERS.forEach((f) => {
+      const R = u.profile && u.profile.readings && u.profile.readings[f];
+      if (!R || f === partner) return;
+      const r = out[f] || (out[f] = { partner: f, universities: 0, lastRead: '', courses: {}, fills: true });
+      r.universities += 1;
+      if ((R.at || '') > r.lastRead) r.lastRead = R.at;
+      seasons.forEach((s) => { r.courses[s.code] = (r.courses[s.code] || 0) + Object.entries(R.counts || {}).filter(([m]) => s.startsWith(m)).reduce((n, [, v]) => n + v, 0); });
+    });
   });
   return out;
 }
-const ORDER = ['Real Dreams', 'Adventus', 'Apply Board', 'Navitas toolkit', 'Own page'];
+const FILLERS = ['Study Info Centre'];
+const ORDER = ['Real Dreams', 'Adventus', 'Apply Board', 'Study Info Centre', 'Navitas toolkit', 'Own page'];
 // `askOf(u)` (Admin and the Manager): for a page naming an intake with no course list, who to ask and where to look ({ partner, email,
 // website }), so the Coverage window can offer "Ask the partner" (the person's own email, written for them; nothing is sent by itself)
 // and "Check the university's page" (11 Dec 2026, the owner: "go deep on the intake").

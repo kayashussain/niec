@@ -692,7 +692,7 @@
   //   sources(u)              [{ partner, at, main, readable }]: the main partner first, then the others, each with its last reading's date
   //   differences(u, season)  { levels: { level: { tuition|scholarship|academic|english: [{ partner, value, at }] } }, deadline, intake }:
   //                           only where two or more partners give a value and the values differ
-  const READABLE = new Set(['Real Dreams', 'Adventus']); // Apply Board's sign-in asks a person to prove they are not a robot
+  const READABLE = new Set(['Real Dreams', 'Adventus', 'Study Info Centre']); // Apply Board's sign-in asks a person to prove they are not a robot
   // A page the Navitas toolkit reads (u.source.navitas) says so too, last (fix round 2 of the review of task D: a toolkit page had no
   // Sources line). It is never compared in "Partners differ": the toolkit is the college's own sheet, not a partner's portal.
   function sources(u) {
@@ -701,7 +701,10 @@
     const kit = N && N.at ? [{ partner: 'Navitas toolkit', at: N.at, main: false, readable: true, toolkit: true }] : [];
     if (!P || P.own || !P.source) return kit.map((x) => ({ ...x, main: true }));
     const R = P.readings || {};
-    return [...[P.source, ...(P.others || [])].filter(Boolean).map((x, k) => ({ partner: x.partner, at: (R[x.partner] && R[x.partner].at) || (k === 0 ? P.readAt || '' : ''), main: k === 0, readable: READABLE.has(x.partner) })), ...kit]
+    // A partner that fills gaps without being one of the page's partners (Study Info Centre, proposed answer 99) is listed by its reading.
+    const listed = [P.source, ...(P.others || [])].filter(Boolean).map((x) => x.partner);
+    const extra = Object.keys(R).filter((p) => !listed.includes(p) && R[p] && R[p].at).map((p) => ({ partner: p }));
+    return [...[P.source, ...(P.others || []), ...extra].filter(Boolean).map((x, k) => ({ partner: x.partner, at: (R[x.partner] && R[x.partner].at) || (k === 0 ? P.readAt || '' : ''), main: k === 0, readable: READABLE.has(x.partner) })), ...kit]
       .filter((x, k, all) => all.findIndex((y) => y.partner === x.partner) === k);
   }
   const sameText = (v) => String(v || '').toLowerCase().replace(/[^a-z0-9£$€.%/]+/g, ' ').replace(/\.(?=\s|$)/g, '').trim();

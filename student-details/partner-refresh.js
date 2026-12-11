@@ -14,6 +14,7 @@
 // Every run is written in Activity (how many universities were read, and anything that failed). PARTNER_REFRESH=off switches it off.
 
 const { samePartner } = require('./partner-names');
+const Names = require('./uni-names');
 const fs = require('fs');
 const path = require('path');
 const { writeFileAtomic, localDate } = require('../shared/server-utils');
@@ -73,6 +74,8 @@ const finish = (levels, courses, deadlines) => {
   return { levels: lv, courses: list, deadlines: deadlines.slice(0, 12) };
 };
 const monthKey = (x) => { const m = /^([A-Za-z]+)\s+(\d{4})/.exec(String(x).trim()); return m ? Number(m[2]) * 12 + FULL.indexOf(m[1]) : FULL.indexOf(String(x).split(' ')[0]); };
+// How many courses start in each month (kept with a partner's reading, so Coverage can count a partner that fills in other pages).
+const startCounts = (courses) => { const o = {}; (courses || []).forEach((c) => new Set(String(c.start || '').split(/,\s*/).map((x) => x.trim()).filter(Boolean)).forEach((x) => { o[x] = (o[x] || 0) + 1; })); return o; };
 const sortStarts = (s) => String(s || '').split(/,\s*/).filter(Boolean).sort((a, b) => monthKey(a) - monthKey(b)).join(', ');
 
 // ---- filling in from another partner (the owner, 20 Nov 2026) ----
@@ -222,6 +225,78 @@ function fromAdventus(list) {
   const courses = rows.map(({ c, lvl, ik, iks }) => ({ name: tidy(c.course_name), level: lvl, start: sortStarts([...new Set(iks.map((i) => month(i.term_start) || startName(String(i.name || '').replace(/ - .*$/, ''))))].join(', ')), deadline: day(ik.application_close), fee: c.cost_amount ? `${money(c.cost_amount, c.course_cost_currency)} a ${c.course_cost_unit || 'year'}` : '', duration: c.course_duration ? `${c.course_duration} ${c.course_duration_unit}` : '', campus: tidy((c.campuses || []).map((x) => x.name).join(', ')),
     scholarship: tidy(typeof c.scholarship === 'string' ? strip(c.scholarship) : ''), english: advEnglish(c.entry_requirement), academic: advAcademic(c.entry_requirement) }));
   return finish(per, courses, deadlines);
+}
+
+// ---- Study Info Centre (agentsic.com, proposed answer 99): every UK course of its course search, by university ----
+// Its intakes are months with no year ("January", Open or Closed; the year is chosen when applying), each with its own "apply by" day
+// and month. An open month is read as the next start of that month among the seasons read (January, April/May, September), so
+// "January" is January 2027 today; a closed month is left out. A year, if a course gives one, is taken as given. To check on the first
+// live reading: whether an intake carries a year, and the exact names of the fee, level and address fields (sic-reader.js).
+const SIC_UK = /united kingdom|^uk$|great britain|england|scotland|wales|northern ireland/i;
+// A month as a word ("April") or as its number ("4", as the search's own filter writes it).
+const monthIndex = (w) => { const t = String(w == null ? '' : w).trim(); if (/^\d{1,2}$/.test(t)) return Number(t) >= 1 && Number(t) <= 12 ? Number(t) - 1 : -1; const m = /^([A-Za-z]{3})/.exec(t); return m ? MON.findIndex((x) => x.toLowerCase() === m[1].toLowerCase()) : -1; };
+const sicPlace = (a) => { const x = (a && a.address) || a || {}; const c = (x.continent && x.continent.country) || {}; return { city: tidy((c.state && c.state.city && c.state.city.name) || x.city_name || x.city__name || x.city || ''), country: tidy(c.name || x.country_name || x.country__name || x.country || '') }; };
+const sicCurrency = (c) => { const t = String(c || '').trim(); return /gbp|pound|£/i.test(t) || !t ? 'GBP' : /^[A-Za-z]{3}$/.test(t) ? t.toUpperCase() : t; };
+function sicStarts(c, parts = IntakeWindow.readParts()) {
+  return (Array.isArray(c.intake) ? c.intake : []).filter((i) => i && !/closed/i.test(String(i.status || ''))).map((i) => {
+    const m = monthIndex(i.month);
+    if (m < 0) return null;
+    const y = Number(i.year) || 0;
+    const part = parts.find((p) => p.months.includes(m) && (!y || p.year === y));
+    if (!part) return null;
+    const am = monthIndex(i.apply_month);
+    const dd = Number(String(i.apply_date || '').replace(/\D/g, '')) || 0;
+    const deadline = am >= 0 && dd >= 1 && dd <= 31 ? `${dd} ${MON[am]} ${am > m ? part.year - 1 : part.year}` : '';
+    return { start: `${FULL[m]} ${part.year}`, part, deadline };
+  }).filter(Boolean);
+}
+// The UK courses grouped by their university: [{ name, courses }] (one university may come under two records; they are joined by name).
+function sicGroups(list) {
+  const by = new Map();
+  (list || []).forEach((c) => {
+    if (!c || !c.name || !c.institute) return;
+    const places = (Array.isArray(c.address) ? c.address : []).map(sicPlace);
+    if (places.length && places.every((x) => x.country && !SIC_UK.test(x.country))) return; // a course outside the UK
+    const k = tidy(c.institute).toLowerCase();
+    const g = by.get(k) || { name: tidy(c.institute), courses: [] };
+    g.courses.push(c);
+    by.set(k, g);
+  });
+  return [...by.values()];
+}
+function fromSic(list) {
+  const parts = IntakeWindow.readParts();
+  const rows = list.map((c) => {
+    const lv = c.degree_level && typeof c.degree_level === 'object' ? c.degree_level.name : c.degree_level || c.program_level || c.level || '';
+    return { c, lvl: levelOf(c.name, String(lv || '')), st: sicStarts(c, parts) };
+  }).filter((x) => x.st.length);
+  const feeOf = (c) => { const f = (Array.isArray(c.fees) ? c.fees : Array.isArray(c.course_fee) ? c.course_fee : [])[0] || {}; const n = Number(String(f.international == null ? '' : f.international).replace(/[^\d.]/g, '')) || 0; const term = String(f.fee_term || f.per_fee || (f.fee_year && !/^\d{4}/.test(String(f.fee_year)) ? f.fee_year : '') || 'Year'); return { n, cur: sicCurrency(f.currency || f.currency__name), term }; };
+  const per = {};
+  rows.forEach(({ c, lvl }) => { (per[lvl] = per[lvl] || { level: lvl, cs: [] }).cs.push(c); });
+  Object.values(per).forEach((x) => {
+    const yearly = x.cs.map(feeOf).filter((f) => f.n && /year|annum|annual/i.test(f.term));
+    delete x.cs;
+    x.tuition = range(yearly.map((f) => f.n), (yearly[0] || {}).cur || 'GBP');
+  });
+  const closes = parts.map((p, k) => ({ p, k, close: mode(rows.flatMap(({ st }) => st.filter((s) => s.part === p).map((s) => s.deadline)).filter(Boolean)) })).filter((x) => x.close);
+  const deadlines = closes.map(({ p, k, close }) => `${k === 0 && closes.length === 1 ? '' : p.label + ': '}Apply by ${close} (most courses)`);
+  const courses = rows.map(({ c, lvl, st }) => {
+    const f = feeOf(c);
+    const term = /year|annum|annual/i.test(f.term) ? 'a year' : /full/i.test(f.term) ? 'for the full course' : `a ${f.term.toLowerCase()}`;
+    const d = Number(c.duration) || 0;
+    return { name: tidy(c.name), level: lvl, start: sortStarts([...new Set(st.map((s) => s.start))].join(', ')), deadline: st[0].deadline || '',
+      fee: f.n ? `${money(f.n, f.cur)} ${term}` : '', duration: d ? `${d} ${String(c.per_duration || 'year').toLowerCase()}${d > 1 && !/s$/i.test(String(c.per_duration || '')) ? 's' : ''}` : '',
+      campus: tidy([...new Set((Array.isArray(c.address) ? c.address : []).map((a) => sicPlace(a).city).filter(Boolean))].join(', ')) };
+  });
+  return finish(per, courses, deadlines);
+}
+// What one reading of Study Info Centre gave, in plain words for Activity: the courses per intake, and the universities found in
+// Universities (gaps filled there) and not (named, for Admin).
+function sicLines(st) {
+  if (!st) return [];
+  const per = IntakeWindow.readParts().map((p) => `${p.title || p.label} ${st.byIntake[p.title || p.label] || 0}`).join(', ');
+  const miss = st.unmatched.slice(0, 8).join('; ');
+  return [`Study Info Centre: ${st.courses} UK courses of ${st.universities} universities read; courses by intake: ${per}. ${st.matched} of these universities ${st.matched === 1 ? 'is' : 'are'} in Universities (their missing details filled in), ${st.unmatched.length} ${st.unmatched.length === 1 ? 'is' : 'are'} not${miss ? ` (${miss}${st.unmatched.length > 8 ? ' ...' : ''})` : ''}.`];
 }
 
 // ---- signing in ----
@@ -376,7 +451,7 @@ function thursdayDue(runs, date = new Date()) {
 }
 
 // `onRun(out)`: told after every run, with what it found (version 1.6, D4: readings-health.js tells Admin when it stops working).
-function createPartnerRefresh({ dir, facts, b2b, record = () => {}, onRun = () => {}, fetchImpl = (url, opts = {}) => fetch(url, { signal: AbortSignal.timeout(30000), ...opts }) /* a stalled portal never holds the refresh */, enabled = true, now = () => new Date() }) {
+function createPartnerRefresh({ dir, facts, b2b, record = () => {}, onRun = () => {}, fetchImpl = (url, opts = {}) => fetch(url, { signal: AbortSignal.timeout(30000), ...opts }) /* a stalled portal never holds the refresh */, enabled = true, now = () => new Date(), sic = null }) {
   const file = path.join(dir, 'partner-refresh.json');
   const read = () => { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { return { runs: [] }; } };
   const write = (d) => writeFileAtomic(file, JSON.stringify(d, null, 1));
@@ -440,6 +515,32 @@ function createPartnerRefresh({ dir, facts, b2b, record = () => {}, onRun = () =
           throw e;
         }
       }
+      // Study Info Centre (proposed answer 99): read once, only when Admin has connected it (sic-reader.js); every UK course, by
+      // university, matched to the pages by the one-name rule (answer 30). It fills what the page lacks, as another partner does.
+      const sicPages = new Map();
+      let sicStats = null;
+      if (sic && sic.connected()) {
+        try {
+          const groups = sicGroups(await sic.readCourses());
+          sicStats = { courses: 0, universities: groups.length, matched: 0, unmatched: [], byIntake: {} };
+          groups.forEach((g) => {
+            const got = fromSic(g.courses);
+            sicStats.courses += got.courses.length;
+            IntakeWindow.readParts().forEach((part) => { const n = got.courses.filter((c) => String(c.start).split(/,\s*/).some((x) => part.startsWith(x))).length; const k = part.title || part.label; sicStats.byIntake[k] = (sicStats.byIntake[k] || 0) + n; });
+            const page = Names.find(pages, g.name);
+            if (!page) { if (got.courses.length) sicStats.unmatched.push(g.name); return; }
+            sicStats.matched += 1;
+            sicPages.set(page.id, [...(sicPages.get(page.id) || []), ...g.courses]);
+          });
+          sicStats.unmatched.sort((a, b) => a.localeCompare(b));
+          out.reads[sic.PARTNER] = { asked: 1, failed: 0, error: '' };
+        } catch (e) {
+          out.failed.push(`${sic.PARTNER}: ${e.message}`);
+          const login = Boolean(e.loginRefused || e.noLogin || e.needsCode);
+          out.sessionFailed.push({ partner: sic.PARTNER, message: String(e.message || ''), login, ...(e.needsCode ? { code: true } : {}), ...(e.pageChanged ? { changed: true } : {}) });
+          try { sic.markProblem(e.message, Boolean(e.needsCode)); } catch (err) { /* the refresh goes on */ }
+        }
+      }
       const filled = (x) => x.levels.reduce((n, L) => n + ['academic', 'english', 'tuition', 'scholarship'].filter((f) => String(L[f] || '').trim()).length, 0)
         + x.courses.reduce((n, c) => n + ['fee', 'duration', 'scholarship', 'english', 'academic'].filter((f) => String(c[f] || '').trim()).length, 0);
       for (const p of pages) {
@@ -447,7 +548,7 @@ function createPartnerRefresh({ dir, facts, b2b, record = () => {}, onRun = () =
           // Version 1.6 (D3): each partner's own answer is kept as it was read (its levels, dates and start months), so the page can say
           // where the partners differ. The page's figures are still the main partner's, gaps filled from the others.
           const readings = {};
-          const keep = (partner, got) => { if (got && ((got.levels || []).length || (got.courses || []).length || (got.deadlines || []).length)) readings[partner] = { at: now().toISOString(), levels: got.levels || [], deadlines: got.deadlines || [], starts: [...new Set((got.courses || []).flatMap((c) => String(c.start || '').split(/,\s*/)).map((x) => x.trim()).filter(Boolean))] }; };
+          const keep = (partner, got) => { if (got && ((got.levels || []).length || (got.courses || []).length || (got.deadlines || []).length)) readings[partner] = { at: now().toISOString(), levels: got.levels || [], deadlines: got.deadlines || [], starts: [...new Set((got.courses || []).flatMap((c) => String(c.start || '').split(/,\s*/)).map((x) => x.trim()).filter(Boolean))], counts: startCounts(got.courses) }; };
           // The partner the page is read from first; when it has nothing (or cannot be read), the page keeps what it has.
           let fresh = null;
           try { fresh = await readFrom(p.source); } catch (e) { out.failed.push(`${p.name} (${p.source.partner}): ${e.message}`); }
@@ -471,12 +572,17 @@ function createPartnerRefresh({ dir, facts, b2b, record = () => {}, onRun = () =
             keep(src.partner, extra);
             page = page.courses.length ? fillIn(page, extra) : fillIn(extra, page);
           }
+          if (sicPages.has(p.id)) {
+            const extra = fromSic(sicPages.get(p.id));
+            keep(sic.PARTNER, extra);
+            if (extra.courses.length) page = page.courses.length ? fillIn(page, extra) : fillIn(extra, page);
+          }
           const gained = filled(page) - before;
           const anyReading = Object.keys(readings).length > 0;
           if (!usedPrimary && gained <= 0) { if (anyReading && facts.keepReadings) facts.keepReadings(p.id, readings); if (p.courses) out.kept += 1; continue; }
           facts.refreshProfile(p.id, page, anyReading ? readings : null);
           if (usedPrimary) out.read += 1;
-          if (gained > 0 && (p.others || []).length) out.filled += 1;
+          if (gained > 0 && ((p.others || []).length || sicPages.has(p.id))) out.filled += 1;
         } catch (e) { out.failed.push(`${p.name}: ${e.message}`); }
       }
       out.skipped.push(...notes);
@@ -484,14 +590,15 @@ function createPartnerRefresh({ dir, facts, b2b, record = () => {}, onRun = () =
       if (ab) out.skipped.push(`Apply Board: ${ab} universities keep the courses read on 20 Nov 2026 (its sign-in asks a person to prove they are not a robot); their missing details come from the other partners`);
       const r2uPages = pages.filter((p) => p.source.partner === 'Real Dreams');
       const advPages = pages.filter((p) => p.source.partner === 'Adventus');
-      const ok = out.read > 0 || out.filled > 0 || (!out.failed.length && !r2uPages.length && !advPages.length);
+      const ok = out.read > 0 || out.filled > 0 || Boolean(sicStats && sicStats.courses) || (!out.failed.length && !r2uPages.length && !advPages.length);
       out.ok = ok;
       const d = read();
       write({ runs: [{ at: now().toISOString(), started, by, ok, read: out.read, kept: out.kept, failed: out.failed.slice(0, 20), ...(out.loginFailed ? { loginFailed: true } : {}), ...(out.shrunk.length ? { shrunk: out.shrunk.slice(0, 20) } : {}) }, ...(d.runs || [])].slice(0, 20) });
       if (out.shrunk.length) record([`Kept as they were, because the partner now lists far fewer courses (please check): ${out.shrunk.slice(0, 10).join('; ')}`]);
       const r2u = sessions['Real Dreams'] && sessions['Real Dreams'].stats;
       if (r2u && r2u.universities) out.route2uni = r2u;
-      record([`Read again from the partners: ${out.read} universities updated${out.filled ? `, ${out.filled} with missing details filled in from another partner` : ''}${out.kept ? `, ${out.kept} kept as they were (nothing new listed now)` : ''}`, ...out.failed.slice(0, 10).map((x) => `Could not read: ${x}`), ...out.skipped, ...route2uniLines(r2u)]);
+      if (sicStats) { out.sic = sicStats; try { sic.markRead({ courses: sicStats.courses, universities: sicStats.universities, matched: sicStats.matched, unmatched: sicStats.unmatched.length, byIntake: sicStats.byIntake }); } catch (e) { /* the refresh goes on */ } }
+      record([`Read again from the partners: ${out.read} universities updated${out.filled ? `, ${out.filled} with missing details filled in from another partner` : ''}${out.kept ? `, ${out.kept} kept as they were (nothing new listed now)` : ''}`, ...out.failed.slice(0, 10).map((x) => `Could not read: ${x}`), ...out.skipped, ...route2uniLines(r2u), ...sicLines(sicStats)]);
       console.log(`[partner refresh] ${out.read} updated, ${out.kept} kept, ${out.failed.length} failed`);
       try { await onRun(out); } catch (e) { /* telling Admin never stops the refresh */ }
       return out;
@@ -509,4 +616,4 @@ function createPartnerRefresh({ dir, facts, b2b, record = () => {}, onRun = () =
   return { run, due, tick, interrupted, isRunning: () => Boolean(running), enabled: () => enabled, lastRun: () => (read().runs || [])[0] || null, lastGood: () => (((read().runs || []).find((r) => r.ok)) || {}).at || '' };
 }
 
-module.exports = { route2uniLines, intakeWords, adventusIntakes, createPartnerRefresh, fromRoute2Uni, fromAdventus, thursdayDue, levelOf, fillIn, addSeasons, joinRoute2Uni, courseKey, sortStarts };
+module.exports = { fromSic, sicGroups, sicStarts, sicLines, route2uniLines, intakeWords, adventusIntakes, createPartnerRefresh, fromRoute2Uni, fromAdventus, thursdayDue, levelOf, fillIn, addSeasons, joinRoute2Uni, courseKey, sortStarts };

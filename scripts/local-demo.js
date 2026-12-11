@@ -39,7 +39,8 @@ if (!keep) {
   write('data.json', demo.workbook);
   write('cards.json', { cards: demo.cards });
   write('planning.json', demo.planning);
-  write('b2b-partners.json', { universities: demo.b2b });
+  // Proposed answer 99: a Study Info Centre card with a made-up login, read from the made-up portal below (scripts/sic-fake.js).
+  write('b2b-partners.json', { universities: [...demo.b2b, { ...demo.b2b[0], id: 'b2b00000000c', name: 'Study Info Centre', city: 'Online', contacts: [{ name: 'Partner desk (demo)', email: 'sic@example.com', phone: '9800099997' }], commissionStructures: [], applyPortal: 'https://agentsic.com', applyEmail: '', applyUser: 'office@example.com', applyPassword: 'Demo-SIC-password' }] });
   write('agents.json', { universities: demo.agents });
   const hash = hashPassword('Demo-Password-2026');
   const person = (username, name, role, departments) => ({ id: require('crypto').randomBytes(8).toString('hex'), username, name, email: '', role, departments, passwordHash: hash, mustChangePassword: false, disabled: false, createdAt: new Date().toISOString() });
@@ -116,7 +117,10 @@ function demoBookings(workbook, owner) {
 }
 
 console.log(`\nStarting the system at http://localhost:${port}\nLog in as owner (Admin), chief (Manager), asha, bikram, sunita, chitwan, palpa, agentowner or agentmember. The agent registration page is /agent-register. Password: Demo-Password-2026\nPress Ctrl+C to stop.\n`);
-const env = { ...process.env, SR360_DEMO: '1', HOST: '127.0.0.1', PORT: port, STUDENT_DETAILS_DATA_DIR: studentsDir, COUNSELOR_DATA_DIR: path.join(dir, 'counselor-incentive'), INCENTIVE_PASSWORD: process.env.INCENTIVE_PASSWORD || 'Demo Incentive 1' };
+// The made-up Study Info Centre portal (proposed answer 99) on the next port: the demo's Connect window signs in there (code ABC123).
+const sicPort = String(Number(port) + 1);
+require('./sic-fake').startSicFake({ port: Number(sicPort) }).catch(() => {});
+const env = { ...process.env, SIC_BASE_URL: `http://127.0.0.1:${sicPort}`, SR360_DEMO: '1', HOST: '127.0.0.1', PORT: port, STUDENT_DETAILS_DATA_DIR: studentsDir, COUNSELOR_DATA_DIR: path.join(dir, 'counselor-incentive'), INCENTIVE_PASSWORD: process.env.INCENTIVE_PASSWORD || 'Demo Incentive 1' };
 const child = spawn(process.execPath, [path.join(root, 'student-details', 'server.js')], { env, stdio: 'inherit' });
 child.on('exit', (code) => process.exit(code || 0));
 process.on('SIGINT', () => child.kill('SIGINT'));

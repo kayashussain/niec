@@ -184,7 +184,8 @@ function cleanProfile(p) {
     ...cleanReadings(p.readings),
   };
 }
-const READING_PARTNERS = ['Real Dreams', 'Adventus', 'Apply Board'];
+// Study Info Centre (proposed answer 99) fills gaps as another partner and keeps its reading too; it is never a page's main partner.
+const READING_PARTNERS = ['Real Dreams', 'Adventus', 'Apply Board', 'Study Info Centre'];
 function cleanReadings(r) {
   if (!r || typeof r !== 'object' || Array.isArray(r)) return {};
   const t = (v, max) => str(v == null ? '' : String(v), max).trim();
@@ -197,6 +198,8 @@ function cleanReadings(r) {
       levels: (Array.isArray(x.levels) ? x.levels : []).slice(0, 8).map((L) => ({ level: LEVEL_ORDER.includes(L && L.level) ? L.level : 'Other courses', tuition: t(L && L.tuition, 400), scholarship: t(L && L.scholarship, 600), academic: t(L && L.academic, 600), english: t(L && L.english, 600) })),
       deadlines: (Array.isArray(x.deadlines) ? x.deadlines : []).slice(0, 14).map((l) => t(l, 300)).filter(Boolean),
       starts: [...new Set((Array.isArray(x.starts) ? x.starts : []).map((l) => t(l, 40)).filter(Boolean))].slice(0, 12),
+      // How many courses start in each month (11 Dec 2026, for Coverage per partner); only on readings since then.
+      ...(x.counts && typeof x.counts === 'object' && !Array.isArray(x.counts) ? { counts: Object.fromEntries(Object.entries(x.counts).filter(([k, v]) => k && Number.isInteger(v) && v >= 0).slice(0, 24).map(([k, v]) => [t(k, 40), Math.min(v, 5000)])) } : {}),
     };
     if (one.at && (one.levels.length || one.deadlines.length || one.starts.length)) out[partner] = one;
   });

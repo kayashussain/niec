@@ -371,6 +371,8 @@
     if (p.notes || PT) tabs.overview.push(partEdit(section('Notes', p.notes ? el('p', 'bp-notes', p.notes) : none('No notes yet.')), 'notes', 'the notes'));
     // Contacts and login: How to submit (board R2's "Application submission", the login with its eye and copy) and the contacts.
     if (KIND === 'b2b') tabs.contacts.push(partEdit(section('How to submit', submitBox(p)), 'submit', 'how to submit'));
+    // Study Info Centre (proposed answer 99): its connection, signed in from the server with the code it emails (sic-connect.js).
+    if (KIND === 'b2b' && data.access === 'full' && window.SicConnect && window.SicConnect.isSic(p)) tabs.contacts.push(window.SicConnect.section(p));
     const contacts = (p.contacts || []).filter((c) => c.name || c.phone || c.email);
     const cl = el('div', 'bp-people');
     contacts.forEach((c) => {

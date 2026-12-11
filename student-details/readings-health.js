@@ -26,7 +26,7 @@ const DAY = 24 * 3600 * 1000;
 // Each reading: its name as Admin reads it, what it brings, how often it runs (a good run more than a day later than this is
 // overdue) and how many minutes after the server starts it first tries (server.js: 5, 3, 15 and 10).
 const READINGS = [
-  { id: 'partners', name: 'Thursday partner refresh', what: 'Courses, fees and dates read every Thursday from Real Dreams (Route2Uni) and Adventus, with the logins on their B2B cards.', everyDays: 7, firstTryMin: 5 },
+  { id: 'partners', name: 'Thursday partner refresh', what: 'Courses, fees and dates read every Thursday from Real Dreams (Route2Uni) and Adventus, with the logins on their B2B cards, and from Study Info Centre once Admin has connected it.', everyDays: 7, firstTryMin: 5 },
   { id: 'navitas', name: 'Navitas toolkit reading', what: 'The Navitas colleges read on Monday and Thursday from the Navitas product toolkit (a shared Google Sheet).', everyDays: 4, firstTryMin: 3 },
   { id: 'sitemaps', name: 'Course page links', what: "Each course's page found on the university's own website (its sitemap), every 4 days.", everyDays: 4, firstTryMin: 15 },
   { id: 'watch', name: 'Course page check', what: 'Each saved course page opened about once a week, a slice every 6 hours, to see it is still there.', everyDays: 1, firstTryMin: 10 },
@@ -48,7 +48,7 @@ const plain = (msg) => {
   return m.slice(0, 400);
 };
 // Which B2B card holds the login a message is about.
-const cardOf = (msg) => (/adventus/i.test(msg) ? 'Adventus' : /route2uni|real dreams/i.test(msg) ? 'Real Dreams' : '');
+const cardOf = (msg) => (/adventus/i.test(msg) ? 'Adventus' : /route2uni|real dreams/i.test(msg) ? 'Real Dreams' : /study info cent|agentsic/i.test(msg) ? 'Study Info Centre' : '');
 
 // ---- what each reading's result means: { ok: true } or { ok: false, kind, text, todo, items } ----
 // kind: 'login' (a sign-in refused or no login saved), 'changed' (a partner's sign-in page changed), 'error', 'empty' (nothing came
@@ -69,7 +69,10 @@ function fromPartnerRefresh(out) {
   (out.sessionFailed || []).forEach((s) => {
     const who = partnerWord(s.partner);
     const card = cardOf(s.message) || s.partner;
-    if (s.login) {
+    if (s.code) {
+      // Study Info Centre (proposed answer 99) signs in from a device it knows only after a code from its email.
+      items.push({ key: `code:${s.partner}`, kind: 'login', text: `${who} asks for the code it emailed before it can be read again.`, todo: `Open Partners, ${s.partner}, Contacts and login, press Connect ${s.partner} and enter the code from the email. Until then Universities keeps what it read last.` });
+    } else if (s.login) {
       items.push({ key: `login:${s.partner}`, kind: 'login', text: `The ${who} login on the ${card} B2B card was refused: ${s.message}`, todo: `Check the username and password on the ${card} card (Partners, B2B partners). After correcting it, press Try again now in Universities, Data readings, or the refresh tries again next Thursday; until then Universities keeps what it read last.` });
     } else if (s.changed) {
       items.push({ key: `changed:${s.partner}`, kind: 'changed', text: `The ${who} sign-in page has changed, so the refresh could not sign in.`, todo: `The login on the ${card} card is not the cause: the partner changed its website, and the refresh needs updating by whoever looks after the portal's code. Until then Universities keeps what it read last.` });

@@ -257,11 +257,11 @@
     const codes = c.intakes.map((i) => i.code);
     const change = (p, code) => { const n = p.change ? p.change[code] : null; return n ? ` (${n > 0 ? '+' : ''}${fmt(n)})` : ''; };
     out.push(table('Courses by partner reading and intake', ['Read from', 'Universities', 'Last read', ...c.intakes.map((i) => i.title)],
-      c.partners.map((p) => ({ cells: [p.partner, fmt(p.universities), p.lastRead ? dayOf(p.lastRead) : (p.partner === 'Own page' ? 'Typed or from its website' : 'Not read'), ...codes.map((k) => fmt(p.courses[k]) + change(p, k))], warn: codes.map((k, n) => (p.partner !== 'Own page' && !p.courses[k] ? 3 + n : -1)) }))));
+      c.partners.map((p) => ({ cells: [p.fills ? `${p.partner} (fills gaps)` : p.partner, fmt(p.universities), p.lastRead ? dayOf(p.lastRead) : (p.partner === 'Own page' ? 'Typed or from its website' : 'Not read'), ...codes.map((k) => fmt(p.courses[k]) + change(p, k))], warn: codes.map((k, n) => (p.partner !== 'Own page' && !p.courses[k] ? 3 + n : -1)) }))));
     const notes = [];
     if (c.lastRun) notes.push(`Last partner reading: ${dayOf(c.lastRun.at)}${c.lastRun.by === 'admin' ? ' (started by Admin)' : ''}, ${c.lastRun.ok ? 'worked' : 'did not work'}: ${fmt(c.lastRun.read)} universities updated, ${fmt(c.lastRun.kept)} kept as they were.`);
     if (c.since) notes.push(`In brackets: the change since the daily backup of ${dayOf(c.since)}, taken before that reading.`);
-    notes.push('A page is counted under the partner it is read from first; the others only fill its gaps.');
+    notes.push('A page is counted under the partner it is read from first; the others only fill its gaps. A partner marked "fills gaps" (Study Info Centre) is counted on the pages it read, with its own courses.');
     out.push(el('p', 'cv-note', notes.join(' ')));
     out.push(el('p', 'cv-note', c.duplicates ? `Possible duplicates: ${fmt(c.duplicates)} pairs of pages look like one university (see "Possible duplicates" beside Coverage).` : 'Possible duplicates: none.'));
     return out;

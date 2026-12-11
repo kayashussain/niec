@@ -830,3 +830,24 @@ Code comments and test names written on the agent branch before 11 Dec 2026 say 
     question, not a refusal; a Pre-CAS Fail is still refused (for everyone). The days these teams cannot see are checked by the server with
     the student as stored. The Follow-up Team (answers 40 and 41), Business Development, agents and read-only accounts are unchanged.
     `movesEveryStage`, `statusChoices`, `checkMove` in shared/teams.js; see `test/answer-98.test.js`.
+
+## The owner's answer (11 Dec 2026, answer 99: Study Info Centre read with its login)
+
+99. **Approved by the owner, 11 Dec 2026: "yes approve storing it"** (the device id and the sealed token and refresh token on the
+    server). **Study Info Centre (agentsic.com) is read with the login on its B2B card** (the owner,
+    11 Dec 2026: "we cannot give up ... find an answer how to log in to that system"). Its portal signs a new device in only after a
+    6-character code it emails to the login's inbox, and only from the address that asked, so the live server signs in: Admin or the
+    Manager opens Partners, Study Info Centre, **Contacts and login**, presses **Connect Study Info Centre**, types the code from the email
+    ("Enter the 6-character code Study Info Centre emailed to ..."), Verify; "Ask for a new code" at most once a minute; Disconnect asked
+    first. Nothing is read before that; once connected, the Thursday partner refresh and Read now read every UK course of its course
+    search (one request a second, searches only: nothing is applied for or changed there) and fill the gaps of the pages in Universities
+    as another partner does (answer 30: one name per university, nothing overwritten; never a page's main partner), with an Activity line
+    of the courses per intake and the universities not in Universities. Sources and "Partners differ" list it; Coverage counts it as
+    "fills gaps". **New stored data (approved):** `sic-connection.json` in the data folder (the device id, the token and refresh token
+    sealed with mail-key as the portal passwords, who connected and when, the last reading's counts), and `counts` (courses per start
+    month) on each partner's reading in Universities. `student-details/sic-reader.js`, `sic-connect.js`, `partner-refresh.js` (fromSic,
+    sicGroups), routes `/api/sic/status|connect|verify|disconnect` (Admin and the Manager); `scripts/sic-fake.js` (the demo's made-up
+    portal); `test/sic-reader.test.js`. How the sign-in works and why the code must be sent from the same address with the same
+    X-Client-Device-Id: STUDY-INFO-CENTRE-LOGIN.md (on live the server has one fixed address). The search: POST
+    /api/sic-proxy/fetch-course/?page=N&per_page=100, body { location: "United Kingdom", intakes: ["1" ... "12"] }. The first live
+    Connect and reading must still be checked.

@@ -33465,3 +33465,21 @@ html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pa0):not(#pa1) main
 html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pa0):not(#pa1) main.bp-page .bp-sheet-wrap.is-page .pa-st-c { font-size: 13px !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(#pa0):not(#pa1) main.bp-page .bp-sheet-wrap.is-page .pa-st-c { color: #5b616b !important; }
 html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(#pa0):not(#pa1) main.bp-page .bp-sheet-wrap.is-page .pa-st-yes.is-yes { color: #14532d !important; font-weight: 500 !important; }
+
+/* ---- proposed answer 99: Study Info Centre's connection (sic-connect.js) ---- */
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pa0):not(#pa1) main.bp-page .sic-connect .sic-body { display: flex !important; flex-direction: column !important; align-items: flex-start !important; gap: 8px !important; font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pa0):not(#pa1) main.bp-page .sic-connect .sic-pill { display: inline-flex !important; align-items: center !important; height: 24px !important; padding: 0 10px !important; border-radius: 999px !important; font: 500 12px "IBM Plex Sans", "Segoe UI", system-ui, sans-serif !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(#pa0):not(#pa1) main.bp-page .sic-connect .sic-pill.is-connected { background: #e8f3ec !important; color: #14532d !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(#pa0):not(#pa1) main.bp-page .sic-connect .sic-pill.is-code { background: #fdf3e7 !important; color: #b45309 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(#pa0):not(#pa1) main.bp-page .sic-connect .sic-pill.is-off { background: #f0f1f4 !important; color: #5b616b !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pa0):not(#pa1) main.bp-page .sic-connect .sic-line { margin: 0 !important; max-width: 760px !important; font: 400 14px/1.5 "IBM Plex Sans", "Segoe UI", system-ui, sans-serif !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(#pa0):not(#pa1) main.bp-page .sic-connect .sic-line { color: #16181d !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(#pa0):not(#pa1) main.bp-page .sic-connect .sic-muted { color: #6b717c !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pa0):not(#pa1) main.bp-page .sic-connect .sic-strong { font-weight: 600 !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(#pa0):not(#pa1) main.bp-page .sic-connect .sic-warn { color: #b45309 !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pa0):not(#pa1) main.bp-page .sic-connect .sic-actions { display: flex !important; flex-wrap: wrap !important; align-items: flex-end !important; gap: 10px !important; margin-top: 4px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pa0):not(#pa1) main.bp-page .sic-connect .sic-code-row .p-field { margin: 0 !important; width: 180px !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pa0):not(#pa1) main.bp-page .sic-connect input.sic-code { font: 500 18px/1 ui-monospace, "IBM Plex Mono", Consolas, monospace !important; letter-spacing: .3em !important; text-transform: uppercase !important; }
+html.app-chrome:root:not(#cr0):not(#cr1):not(#cr2) body:not(#pa0):not(#pa1) main.bp-page .sic-connect .sic-msg { margin: 10px 16px 0 !important; max-width: 760px !important; font: 400 14px/1.5 "IBM Plex Sans", "Segoe UI", system-ui, sans-serif !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(#pa0):not(#pa1) main.bp-page .sic-connect .sic-msg { color: #14532d !important; }
+html.app-chrome:not([data-theme="dark"]):root:not(#cr0):not(#cr1):not(#cr2) body:not(#pa0):not(#pa1) main.bp-page .sic-connect .sic-msg.is-bad { color: #b42318 !important; }
