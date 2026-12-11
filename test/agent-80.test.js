@@ -8,6 +8,7 @@
 //   4. Documents: the card's Application tab types, the card's storage, the agent's own students only.
 //   5. The applications without a partner, and the Dashboard from saved days only.
 // No University Partner, NIEC commission or partner name ever reaches an agent. Made-up students and accounts only.
+// Round 15: the same made-up PDF under several documents is asked about (answer 85, as for NIEC's teams); &confirm=1 is Upload anyway.
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -254,7 +255,7 @@ test('answer 80.4 (answer 84): documents of the agent\'s own students on the car
   const again = await member('POST', `/api/cards/${mine._id}/files/passport?ext=.pdf&slot=1`, undefined, PDF);
   assert.strictEqual(again.status, 200, again.text);
   assert.strictEqual(again.json.replaced, true);
-  assert.strictEqual((await ag('POST', `/api/cards/${mine._id}/files/academics?ext=.pdf&slot=3`, undefined, PDF)).status, 400);
+  assert.strictEqual((await ag('POST', `/api/cards/${mine._id}/files/academics?ext=.pdf&slot=3&confirm=1`, undefined, PDF)).status, 400);
   const got = await ag('GET', `/api/cards/${mine._id}/files/passport`);
   assert.strictEqual(got.status, 200);
   assert.ok(got.buf.equals(PDF));

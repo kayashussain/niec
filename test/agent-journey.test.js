@@ -20,6 +20,7 @@
 //  11. The profile's gaps past the Application Stage are "not on file"; an optional detail reads "Not given yet" like the rest.
 //  12. The registration's Thank you names the username and says the login page tells whether it is still waiting.
 // Made-up agency, people and student only.
+// Round 15: the same made-up PDF under several documents is asked about (answer 85, as for NIEC's teams); &confirm=1 is Upload anyway.
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -146,7 +147,7 @@ test('the agent journey: from registration to the statement, what the agent sees
   assert.strictEqual(card.agentSteps.waiting.length, 2);
   // ---- 8. The documents (every required type of the Application tab) ----
   const types = ['academics', 'passport', 'english-test-report', 'curriculum-vitae', 'letter-of-recommendation', 'statement-of-purpose']; // answer 80 (master): no Medium Of Instruction of its own
-  for (const k of types) assert.strictEqual((await member('POST', `/api/cards/${id}/files/${k}?ext=.pdf&slot=1`, undefined, PDF)).status, 200, k);
+  for (const k of types) assert.strictEqual((await member('POST', `/api/cards/${id}/files/${k}?ext=.pdf&slot=1&confirm=1`, undefined, PDF)).status, 200, k);
   card = (await member('GET', `/api/cards/${id}`)).json;
   assert.deepStrictEqual([card.agentSteps.documents, card.agentSteps.docsSent], [true, 6]);
   assert.strictEqual((await member('GET', '/api/today')).json.waitingOnYou.count, 0, 'nothing waits on the agent now');

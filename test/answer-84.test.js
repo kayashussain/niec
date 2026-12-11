@@ -298,7 +298,8 @@ test('the card: the Defer Offer days by those who change the Application tab, ch
 test('the card page: the banner on top, the Deferred offer box with the days in red until saved, the documents counted only when due', () => {
   const page = read('student-details/student-page.js');
   assert.ok(page.includes("if (data.deferral) { const b = el('div', 'nc-note sc-deferred'); b.setAttribute('role', 'note'); b.append(icon('calendar', 'sc-deferred-ico'), el('span', '', F.deferBanner(data.deferral))); frag.append(b); }"));
-  assert.ok(page.includes("return [apps, ...(data.deferral ? [deferralBox()] : []), pair(applicationDetails(), documentsBox('application')), ...under];"));
+  // Round 15: the agent's card shows the line on top but not the Deferred offer box (its days are NIEC's).
+  assert.ok(page.includes("return [apps, ...(data.deferral && !data.can.agent ? [deferralBox()] : []), pair(applicationDetails(), documentsBox('application')), ...under];"));
   const due = page.slice(page.indexOf('  function docDue(t) {'), page.indexOf('  // What the tab\'s badge counts'));
   assert.ok(due.indexOf('if (t.when) return F.documentWhen(t, deferCtx());') < due.indexOf('if (!t.required) return false;'), 'Offer Letter and Deferred Offer Letter missing only when due, "Optional" before');
   assert.ok(page.includes("const typesOf = (tab) => F.documentTypesOf(tab).filter((t) => t.when !== 'deferred' || data.deferral || docOf(t.key));"), 'the Deferred Offer Letter is listed for a deferred student only');

@@ -2,6 +2,7 @@
 // on the card, then the Documents, then Request application submission (one task to NIEC with the shortlisted courses, confirmed first).
 // The student is the agent's own; no partner, course, source or stage is ever written from the agent; nothing moves by itself.
 // Made-up students and accounts only.
+// Round 15: the same made-up PDF under several documents is asked about (answer 85, as for NIEC's teams); &confirm=1 is Upload anyway.
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -136,7 +137,7 @@ test('answer 84: step by step: Add student writes the details only, then the car
 
   // Step 3, Documents: the owner and the team member upload, another agent never.
   assert.strictEqual((await member('POST', `/api/cards/${id}/files/passport?ext=.pdf&slot=1`, undefined, PDF)).status, 200);
-  assert.strictEqual((await ag('POST', `/api/cards/${id}/files/academics?ext=.pdf&slot=1`, undefined, PDF)).status, 200);
+  assert.strictEqual((await ag('POST', `/api/cards/${id}/files/academics?ext=.pdf&slot=1&confirm=1`, undefined, PDF)).status, 200);
   assert.strictEqual((await otherAgent('POST', `/api/cards/${id}/files/english-test-report?ext=.pdf&slot=1`, undefined, PDF)).status, 404);
   const c3 = (await ag('GET', `/api/cards/${id}`)).json;
   assert.deepStrictEqual(c3.documents.map((d) => d.key).sort(), ['academics', 'passport']);

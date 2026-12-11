@@ -10,6 +10,7 @@
 //   6.  A payment request for a student without a saved Visa Received Date is told why; 0, letters and a non-PDF invoice are refused.
 //   7.  A save sent after the login ended says nothing was saved; Add team member saves once on a double press; a deferred student is
 //       never a red row on an agent's All Students.
+// Round 15: the same made-up PDF under several documents is asked about (answer 85, as for NIEC's teams); &confirm=1 is Upload anyway.
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -113,11 +114,11 @@ test('round 5, 1a: "Documents uploaded" only when every required type is sent; e
   assert.strictEqual((await ag('POST', `/api/cards/${working._id}/files/passport?ext=.pdf&slot=1`, undefined, PDF)).status, 200);
   // A second file of the same type, and the optional Additional / Supporting Document, add nothing to the count.
   assert.strictEqual((await ag('POST', `/api/cards/${working._id}/files/passport?ext=.pdf&slot=2`, undefined, PDF)).status, 200);
-  assert.strictEqual((await ag('POST', `/api/cards/${working._id}/files/additional-supporting-document?ext=.pdf&slot=1`, undefined, PDF)).status, 200);
+  assert.strictEqual((await ag('POST', `/api/cards/${working._id}/files/additional-supporting-document?ext=.pdf&slot=1&confirm=1`, undefined, PDF)).status, 200);
   s = await steps();
   assert.strictEqual(s.documents, false, 'one required type of seven is not "Documents uploaded"');
   assert.strictEqual(s.docsSent, 1);
-  for (const key of REQUIRED.filter((k) => k !== 'passport')) assert.strictEqual((await ag('POST', `/api/cards/${working._id}/files/${key}?ext=.pdf&slot=1`, undefined, PDF)).status, 200, key);
+  for (const key of REQUIRED.filter((k) => k !== 'passport')) assert.strictEqual((await ag('POST', `/api/cards/${working._id}/files/${key}?ext=.pdf&slot=1&confirm=1`, undefined, PDF)).status, 200, key);
   s = await steps();
   assert.strictEqual(s.documents, true, 'every required type sent');
   assert.strictEqual(s.docsSent, REQUIRED.length);

@@ -143,7 +143,9 @@ function createStudentFiles({ dir }) {
 
   // Answer 85 (the owner, 10 Dec 2026): the same file kept under another document of this student (the size first, then SHA-256), or
   // null. A type joined into this one (answer 80: an older Medium Of Instruction) counts as the same document, not another.
-  function sameAs(rowId, key, bytes) {
+  // `tabs` (round 15): only the documents of these card tabs are compared (an agent's upload: never a Payment, CAS or Visa document it
+  // does not see, so the answer never tells it one is kept); not given: every document, as for NIEC's teams.
+  function sameAs(rowId, key, bytes, tabs = null) {
     if (!ID_RE.test(String(rowId || '')) || !Buffer.isBuffer(bytes)) return null;
     const own = new Set(Fields.documentKeysOf(key));
     const t = Fields.documentType(key);
@@ -151,6 +153,7 @@ function createStudentFiles({ dir }) {
     let digest = null;
     for (const e of Object.values(index(rowId))) {
       if (own.has(e.key) || e.size !== bytes.length) continue;
+      if (Array.isArray(tabs) && !tabs.includes(e.tab || (Fields.documentType(e.key) || {}).tab)) continue;
       let kept;
       try { kept = fs.readFileSync(path.join(folderOf(rowId), e.stored)); } catch (err) { continue; }
       digest = digest || crypto.createHash('sha256').update(bytes).digest('hex');

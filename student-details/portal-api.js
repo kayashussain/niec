@@ -3818,7 +3818,8 @@ function createPortalApi({
     try { writeWorkbook(next, req.user && req.user.id); } catch (e) { console.error('[agent student]', e); return { status: 500, json: { error: 'The change could not be saved on the server. Please try again in a moment.' } }; }
     recordChanges(req, wb, next);
     cards.setProfile(rowId, { sourceDetail: name, sourceRemarks: '', inquiryDate: cards.today() }, by(req));
-    if (text(body && body.note)) cards.addNote(rowId, { text: text(body.note).slice(0, 2000), kind: 'note' }, by(req));
+    // Answer 86 (round 15): the agent's words as a team's note (the task to NIEC already said them so).
+    if (text(body && body.note)) cards.addNote(rowId, { text: TextCase.note(text(body.note).slice(0, 2000)), kind: 'note' }, by(req));
     return { status: 200, json: { ok: true, id: rowId, intake: sheet.name } };
   }
   // An agent typed the email or phone of a student NIEC already has (another agent's or NIEC's own): one task to NIEC on that student's card
@@ -5821,7 +5822,7 @@ function createPortalApi({
   }
 
   // factsForOption: what a shortlisted course carries by itself (read only; also run by the tests).
-  return { agentOfRow, addAgentStudent, agentTask, partnerFreeWords, AGENT_TEAM, agentNamed, nameOf, currentIntake, workedIntake, partnerPerformance, teamLabel, nobodyIn, handle, partnerReferences, inUseReason, rowIndex, applicationsOf, canSee, canChange, visibleStudents, courseIndex, brief, followUp, note, writeCardColumns, writeHeldMock, advisorChange, advisorRemoveTask, advisorDeleteStudent, factsForOption };
+  return { movedOf, agentOfRow, addAgentStudent, agentTask, partnerFreeWords, AGENT_TEAM, agentNamed, nameOf, currentIntake, workedIntake, partnerPerformance, teamLabel, nobodyIn, handle, partnerReferences, inUseReason, rowIndex, applicationsOf, canSee, canChange, visibleStudents, courseIndex, brief, followUp, note, writeCardColumns, writeHeldMock, advisorChange, advisorRemoveTask, advisorDeleteStudent, factsForOption };
 }
 
 module.exports = { createPortalApi, NEW_STUDENT_COLUMNS };

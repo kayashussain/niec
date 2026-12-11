@@ -473,11 +473,18 @@ function createAgentPortal({ accounts, agents, b2b, direct, applyThrough, facts,
     if (!ownRow(fresh, rowId)) { sendJSON(res, 404, { error: 'This student is not in your list.' }); return true; }
     const heldNow = studentFiles.index(f.row._id)[slot > 1 ? `${key}#${slot}` : key];
     if (heldNow && !uploadedByAgent(heldNow.uploadedBy, card)) { sendJSON(res, 409, { error: 'NIEC has just added this document. Add it as another file or ask NIEC.' }); return true; }
+    // Round 15 (answer 85 for an agent): the same file as one kept under another of the student's documents the agent sees is not saved
+    // until the agent says so (&confirm=1), as for NIEC's teams: a warning, never a block. Only the Application tab's documents are
+    // compared, so the answer never tells the agent of a Payment, CAS or Visa document (answer 94.3).
+    const same = studentFiles.sameAs(f.row._id, key, bytes, AGENT_DOC_TABS);
+    if (same && q.get('confirm') !== '1') { sendJSON(res, 409, { error: `This is the same file as the ${same.type} (${same.name}).`, warning: 'same-file', other: same.type, otherName: same.name }); return true; }
     const who = portal.nameOf(f.row) || 'Student';
-    const out = studentFiles.save(f.row._id, key, who, text(q.get('ext')).toLowerCase(), bytes, signed(u, card), slot);
+    // Review 7's `at` (round 15): the upload time of the file the agent's card showed in that place ("none": empty), so a file another
+    // login of the agency changed meanwhile is never replaced by mistake (409); not sent (an older page): as before.
+    const out = studentFiles.save(f.row._id, key, who, text(q.get('ext')).toLowerCase(), bytes, signed(u, card), slot, q.get('at') || null);
     if (out.error) { sendJSON(res, out.status || 400, { error: out.error }); return true; }
     counted(card, 'upload');
-    activity.record(req, u, out.replaced ? 'Replaced a document' : 'Uploaded a document', { app: 'Agent portal', changes: [`${u.name} (agent ${card.name}): ${who}: ${out.replaced ? 'replaced' : 'uploaded'} ${t.name}${out.entry.slot > 1 ? ` file ${out.entry.slot}` : ''} (${out.entry.name})`] });
+    activity.record(req, u, out.replaced ? 'Replaced a document' : 'Uploaded a document', { app: 'Agent portal', changes: [`${u.name} (agent ${card.name}): ${who}: ${out.replaced ? 'replaced' : 'uploaded'} ${t.name}${out.entry.slot > 1 ? ` file ${out.entry.slot}` : ''} (${out.entry.name})${same ? `; uploaded although it matched ${same.type} (${same.name})` : ''}`] });
     sendJSON(res, 200, { ok: true, document: out.entry, replaced: Boolean(out.replaced), documents: agentDocList(f.row._id, card) });
     return true;
   }
